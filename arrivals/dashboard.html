@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>New records · labClaudio · soundClaudio</title>
+<style>
+ body{font:14px -apple-system,system-ui,sans-serif;margin:24px;color:#222;max-width:1200px}
+ h1{font-size:20px;margin:0 0 4px} h2{font-size:15px;margin:24px 0 8px}
+ .hint{color:#666;margin:0 0 16px}
+ table{border-collapse:collapse;width:100%} td,th{padding:6px 8px;border-bottom:1px solid #eee;vertical-align:top;text-align:left}
+ th{font-weight:600;color:#555;font-size:12px}
+ tr.off td{color:#999} tr.off img{opacity:.4}
+ .src{font-size:11px;padding:1px 6px;border-radius:8px;background:#eef} .src.pending{background:#f5f0e0} .src.you{background:#e6f4ea}
+ .flag{color:#b3261e;font-size:12px} .ok{color:#1e7e34;font-size:12px}
+ select{max-width:460px} input.id{width:120px} input.cp{width:40px}
+ img.th{width:42px;height:42px;object-fit:cover;border-radius:3px}
+ button{font:inherit;padding:6px 12px;border-radius:6px;border:1px solid #bbb;background:#fff;cursor:pointer}
+ button.main{background:#222;color:#fff;border-color:#222}
+ .bar{display:flex;gap:8px;align-items:center;margin:16px 0;flex-wrap:wrap}
+ pre{background:#f6f6f6;padding:10px;white-space:pre-wrap;font-size:12px}
+ #found div{display:flex;gap:8px;align-items:center;padding:4px 0}
+</style></head><body>
+<h1>New records</h1>
+<p class="hint">Tick what's in the box, check the Discogs release (exact pressing), then add to Discogs and make the labels.
+Pre-ticked = shipment guess from the tracker. Untick anything that isn't there; tick a pending order if it came too.</p>
+
+<table><thead><tr><th>In box</th><th>Copies</th><th>Record</th><th>Discogs release</th><th></th></tr></thead>
+<tbody id="rows"></tbody></table>
+
+<h2>Something else in the box?</h2>
+<div class="bar"><input id="q" placeholder="artist title, or catalogue number" size="40">
+<button onclick="findOther()">Search Discogs</button></div>
+<div id="found"></div>
+
+<div class="bar">
+ <button onclick="save()">Save</button>
+ <button class="main" onclick="addToDiscogs()">Add ticked to Discogs</button>
+ <button class="main" onclick="makeLabels()">Make labels</button>
+ <a id="pdf" href="/pdf" target="_blank" style="display:none">Open labels PDF</a>
+</div>
+<pre id="log" style="display:none"></pre>
+
+<script>
+let rows = [], cands = {};
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const say = t => { $("#log").style.display = "block"; $("#log").textContent = t; };
+
+async function api(path, body) {
+  const r = await fetch(path, body === undefined ? {} : {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)});
+  const j = await r.json(); if (j.error) { say(j.error); throw j.error; } return j;
+}
+
+function draw() {
+  $("#rows").innerHTML = rows.map((r, i) => {
+    const c = cands[i] || [], src = r.source === "pending order" ? "pending" : (r.source === "added by you" ? "you" : "");
+    const opts = ['<option value="">— choose the exact release —</option>'].concat(c.map(x =>
+      `<option value="${x.id}" ${x.id === r.discogs_id ? "selected" : ""}>${esc(x.title)} · ${esc(x.catno)} · ${esc(x.year)} ${esc(x.country)} · ${esc(x.format)}</option>`));
+    if (r.discogs_id && !c.some(x => x.id === r.discogs_id)) opts.push(`<option value="${r.discogs_id}" selected>${esc(r.discogs_title || r.discogs_id)}</option>`);
+    const pick = c.find(x => x.id === r.discogs_id);
+    return `<tr class="${r.include ? "" : "off"}">
+      <td><input type="checkbox" ${r.include ? "checked" : ""} onchange="rows[${i}].include=this.checked;draw()"></td>
+      <td><input class="cp" type="number" min="1" value="${r.copies || 1}" onchange="rows[${i}].copies=+this.value"></td>
+      <td><b>${esc(r.artist)}</b> – ${esc(r.title)} <span style="color:#777">${esc(r.label)} ${esc(r.catno)}</span><br>
+          <span class="src ${src}">${esc(r.source)}</span> ${r.note ? `<span class="flag">${esc(r.note)}</span>` : ""}</td>
+      <td>${pick && pick.thumb ? `<img class="th" src="${esc(pick.thumb)}"> ` : ""}
+          <select onchange="rows[${i}].discogs_id=this.value;rows[${i}].discogs_title=this.selectedOptions[0].text;draw()">${opts.join("")}</select><br>
+          <input class="id" placeholder="or paste ID / URL" onchange="setId(${i},this.value)">
+          <button onclick="lookup(${i},true)">search again</button>
+          ${r.discogs_id ? `<a href="https://www.discogs.com/release/${r.discogs_id}" target="_blank">open</a>` : (r.include ? '<span class="flag">pick one</span>' : "")}
+          ${r.auto ? '<span class="ok">only vinyl match for this cat#</span>' : ""}</td>
+      <td>${r.result ? `<span class="ok">${esc(r.result)}</span>` : ""}
+          ${r.source === "added by you" ? `<button onclick="rows.splice(${i},1);draw()">remove</button>` : ""}</td></tr>`;
+  }).join("");
+}
+
+function setId(i, v) { const m = String(v).match(/(\d{4,})/); if (m) { rows[i].discogs_id = m[1]; rows[i].discogs_title = "release " + m[1]; rows[i].auto = false; draw(); } }
+
+async function lookup(i, force) {
+  const r = rows[i];
+  if (!force && (cands[i] || !r.include)) return;
+  let res = r.catno ? await api(`/api/search?catno=${encodeURIComponent(r.catno)}`) : {results: []};
+  if (!res.results.length) res = await api(`/api/search?q=${encodeURIComponent((r.artist + " " + r.title).trim())}`);
+  cands[i] = res.results;
+  if (!r.discogs_id && res.sure) { r.discogs_id = res.sure; r.auto = true; }   // one vinyl release with this exact cat#: preselect
+  draw();
+}
+
+async function findOther() {
+  const q = $("#q").value.trim(); if (!q) return;
+  const res = await api(`/api/search?q=${encodeURIComponent(q)}`);
+  $("#found").innerHTML = res.results.map((x, k) => `<div><img class="th" src="${esc(x.thumb)}">
+    <span>${esc(x.title)} · ${esc(x.catno)} · ${esc(x.year)} ${esc(x.country)} · ${esc(x.format)}</span>
+    <a href="${x.url}" target="_blank">open</a> <button onclick='addOther(${JSON.stringify(x).replace(/'/g, "&#39;")})'>this one is in the box</button></div>`).join("") || "nothing found";
+}
+
+function addOther(x) {
+  const [artist, ...t] = x.title.split(" - ");
+  rows.push({key: "", artist, title: t.join(" - "), label: "", catno: x.catno, tracker_status: "", source: "added by you",
+             include: true, copies: 1, discogs_id: x.id, discogs_title: x.title, note: "not in the record tracker", result: ""});
+  cands[rows.length - 1] = [x]; draw();
+}
+
+async function save() { await api("/api/box", rows); say("saved"); }
+
+async function addToDiscogs() {
+  const todo = rows.filter(r => r.include);
+  const missing = todo.filter(r => !r.discogs_id);
+  if (missing.length) return say("Pick a release first for:\n" + missing.map(r => `${r.artist} – ${r.title}`).join("\n"));
+  if (!confirm(`Add these ${todo.length} to your Discogs collection?\n\n` + todo.map(r => `${r.copies > 1 ? r.copies + "× " : ""}${r.discogs_title || r.discogs_id}`).join("\n"))) return;
+  say("adding…"); const j = await api("/api/add", rows); rows = j.rows; draw(); say(j.log.join("\n"));
+}
+
+async function makeLabels() {
+  await api("/api/box", rows); say("reading tracklists and BPMs, then drawing labels… (a minute or two)");
+  const j = await api("/api/run", {}); say(j.out);
+  if (j.pdf) { $("#pdf").style.display = "inline"; }
+}
+
+(async () => { rows = await api("/api/box"); draw(); for (let i = 0; i < rows.length; i++) { try { await lookup(i); } catch (e) { break; } } })();
+</script></body></html>

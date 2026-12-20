@@ -1,0 +1,20 @@
+labClaudio - installation from this folder (macOS, Terminal wizard)
+
+Most people should use the app instead: download Install-labClaudio-<version>.zip from the Releases page,
+unzip it and open "Install labClaudio" (see README.md). Use this folder only if you prefer the Terminal.
+
+1. Put this folder where you want the app to live, for example your home folder. It is called labClaudio-<version>
+   (for example ~/labClaudio-0.1.7); you may rename it to labClaudio.
+   Not in Downloads, Desktop or iCloud: the background service will point at it.
+2. Double-click  installer/install.command  (or in Terminal:  python3 installer/setup_wizard.py).
+   Because the folder comes from the internet, macOS may say it "cannot be opened". Then either:
+     - right-click install.command > Open > Open, or
+     - in Terminal:  xattr -dr com.apple.quarantine ~/labClaudio-<version>   (use the folder's real name)
+3. Follow the questions. It explains each step and asks before changing anything.
+   To see what it would do without changing anything:  python3 installer/setup_wizard.py --dry-run
+4. You will need: an account on Discogs (the wizard opens the page where you create a personal access token),
+   about 5 GB free for Docker, and a few minutes on the first run (it downloads the label-drawing image).
+
+You can run the installer again at any time: finished steps are recognised and skipped.
+An older install (formerly called djadmin-labels) is moved over automatically, with dated backups.
+Afterwards open http://127.0.0.1:8766/ to make labels.

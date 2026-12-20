@@ -1,0 +1,3 @@
+The LiberationSansNarrow-*.ttf files in this folder are Liberation Fonts, Copyright 2010 Oracle and/or its affiliates,
+licensed under the Liberation Fonts license (SIL Open Font License 1.1 with Reserved Font Names).
+See https://fedoraproject.org/wiki/Licensing/LiberationFontLicense and https://openfontlicense.org/open-font-license-official-text/

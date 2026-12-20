@@ -1,0 +1,3 @@
+# Optional: read BPMs from Rekordbox's master.db (Rekordbox must be closed). The tools work without it.
+pyrekordbox>=0.5
+sqlcipher3-wheels>=0.5.7

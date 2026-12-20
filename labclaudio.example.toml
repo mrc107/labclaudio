@@ -1,0 +1,30 @@
+# Copy to labclaudio.toml (git-ignored) and edit. Every key is optional: what you leave out uses the default.
+
+[discogs]
+user = ""                # your Discogs username (the installer fills it in)
+# token: set the DISCOGS_TOKEN environment variable, or keep a line `discogs_token: <token>` in this file:
+token_file = "~/.config/soundClaudio/labClaudio/discogs.yaml"
+user_agent = "labClaudio/1.0 +local"
+
+[paths]
+rekordbox_db = "~/Library/Pioneer/rekordbox/master.db"   # read-only; close Rekordbox first
+sheet = "labels_sheet.xlsx"                                # optional .xlsx (missing file = fine) with hand-edited names (first sheet, 'Release ID' column)
+bpm_listen = "bpm-listen"                                 # relative paths are relative to the repo root
+
+[service]
+port = 8766              # if you change it, also update any tool that links to http://127.0.0.1:8766
+dashboard_port = 8765
+generator = ""         # empty = the layout of [labels] format; a module name forces another
+
+[integration]
+# Other sites that may call this service from the browser (exact origins). Apps Script pages are refused unless listed in script_hosts.
+allowed_origins = []   # e.g. ["https://hub.example.com"]
+script_hosts = []      # Apps Script sandbox hosts allowed to call the service, e.g. ["n-abc123-0lu-script.googleusercontent.com"]; empty = none; ["*"] = any (reads only)
+site_origins = []      # sites that may only read GET /ping (a hub page showing the version), e.g. ["https://hub.example.com"]
+
+[labels]
+renderer = "docker"      # "native" draws the labels with this Python, no Docker (macOS 10.13: see legacy/README.md)
+docker_image = "labels-render"
+new_section = "New arrivals"
+old_section = "Latest labels"   # cube for older collection releases labelled from the Collection page
+format = "89x36"        # label size printed by the make-labels page: "89x36" (info label with BPM scale) or "51x29" (shelf label)

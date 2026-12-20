@@ -1,0 +1,9 @@
+# Optional: "measure the BPM with the microphone" (bpm-listen/.venv). Typing the BPM by hand works without it.
+numpy==1.26.4
+scipy==1.13.1
+numba==0.60.0
+llvmlite==0.43.0
+scikit-learn==1.5.2
+librosa==0.10.2.post1
+soundfile==0.12.1
+sounddevice==0.5.0

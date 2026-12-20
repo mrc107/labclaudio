@@ -1,0 +1,929 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>labClaudio · soundClaudio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fira+Sans:wght@400;500;600&family=Fira+Sans+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Plan: label-stock white cards on a quiet paper-grey ground, black ink, ONE accent (ultramarine) for the primary action.
+   Status colours (ok / warn / bad) are separate from the accent and always come with an icon and words.
+   Layout: top bar + main list + a right-hand print queue in shelf order; the make flow replaces the list with a stepper.
+   Type: Fira Sans (the family printed on the labels) for text, Fira Sans Condensed for names, numbers and labels. */
+:root{
+  --paper:#F2F1EC; --stock:#FFFFFF; --ink:#17181B; --ink-2:#5E6067; --rule:#DCD9CF; --accent:#2631B5; --accent-ink:#FFFFFF; --accent-soft:#E6E8F8;
+  --ok:#25704A; --ok-soft:#E1F0E7; --warn:#8F5A00; --warn-soft:#F8EBCB; --bad:#B3261E; --bad-soft:#FADFDC;
+  --label-bg:#FFFFFF; --label-ink:#111214; --shadow:0 1px 2px rgba(20,20,25,.08),0 6px 18px rgba(20,20,25,.06);
+  --font:"Fira Sans",system-ui,-apple-system,"Segoe UI",sans-serif; --cond:"Fira Sans Condensed","Arial Narrow",system-ui,sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --paper:#141519; --stock:#1D1F25; --ink:#ECEDEF; --ink-2:#A2A5AD; --rule:#31343C; --accent:#8F99FF; --accent-ink:#10122E; --accent-soft:#272B55;
+  --ok:#7CD3A1; --ok-soft:#1B3427; --warn:#E8B75B; --warn-soft:#3A2E15; --bad:#FF9C93; --bad-soft:#3E1D1A; --shadow:0 1px 2px rgba(0,0,0,.4),0 6px 18px rgba(0,0,0,.3); color-scheme:dark;}}
+:root[data-theme="dark"]{
+  --paper:#141519; --stock:#1D1F25; --ink:#ECEDEF; --ink-2:#A2A5AD; --rule:#31343C; --accent:#8F99FF; --accent-ink:#10122E; --accent-soft:#272B55;
+  --ok:#7CD3A1; --ok-soft:#1B3427; --warn:#E8B75B; --warn-soft:#3A2E15; --bad:#FF9C93; --bad-soft:#3E1D1A; --shadow:0 1px 2px rgba(0,0,0,.4),0 6px 18px rgba(0,0,0,.3); color-scheme:dark;}
+
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--paper);color:var(--ink);font:14px/1.45 var(--font);display:flex;flex-direction:column;-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
+h1,h2,h3,p{margin:0}
+h1{font:600 26px/1.15 var(--cond);letter-spacing:.005em;text-wrap:balance}
+h2{font:600 18px/1.2 var(--cond);text-wrap:balance}
+.muted{color:var(--ink-2)}
+.num{font-variant-numeric:tabular-nums}
+.cond{font-family:var(--cond)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* prototype bar */
+.pbar{display:flex;align-items:center;gap:12px;padding:6px 16px;background:var(--ink);color:var(--paper);font-size:12px;flex-wrap:wrap}
+.pbar b{font-weight:600;letter-spacing:.04em;text-transform:uppercase;font-size:11px;opacity:.75}
+.seg{display:inline-flex;border:1px solid color-mix(in srgb,var(--paper) 35%,transparent);border-radius:7px;overflow:hidden}
+.seg button{background:none;border:0;padding:4px 12px;color:inherit}
+.seg button[aria-pressed="true"]{background:var(--paper);color:var(--ink)}
+.seg2{display:inline-flex;border:1px solid var(--rule);border-radius:8px;overflow:hidden;background:var(--stock)}
+.seg2 button{border:0;background:none;padding:6px 12px}
+.seg2 button[aria-pressed="true"]{background:var(--ink);color:var(--stock)}
+.pbar .grow{flex:1}
+.pbar .note-btn{background:none;border:1px solid color-mix(in srgb,var(--paper) 35%,transparent);color:inherit;border-radius:7px;padding:4px 10px}
+.notes{position:fixed;right:16px;top:44px;z-index:30;width:min(380px,calc(100vw - 32px));background:var(--stock);color:var(--ink);border:1px solid var(--rule);border-radius:12px;box-shadow:var(--shadow);padding:16px 18px}
+.notes h2{margin-bottom:8px}.notes ol{margin:0;padding-left:18px;display:grid;gap:8px}.notes[hidden]{display:none}
+
+/* app header */
+.top{display:flex;align-items:center;gap:20px;padding:0 20px;height:54px;background:var(--stock);border-bottom:1px solid var(--rule);flex:none}
+.brand{display:flex;align-items:center;gap:9px;font:600 18px var(--cond);letter-spacing:.01em}
+.brand svg{display:block}
+.tabs{display:flex;gap:4px;height:100%}
+.tab{display:flex;align-items:center;padding:0 12px;border:0;background:none;color:var(--ink-2);font-weight:500;border-bottom:2px solid transparent;margin-bottom:-1px}
+.tab[aria-current="page"]{color:var(--ink);border-bottom-color:var(--ink)}
+.tab:hover{color:var(--ink)}
+.svc{margin-left:auto;display:flex;align-items:center;gap:8px;color:var(--ink-2);font-size:12.5px}
+.led{width:8px;height:8px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 3px var(--ok-soft)}
+main{flex:1;min-height:0;overflow:auto}
+
+/* collection */
+.wrap{display:grid;grid-template-columns:minmax(0,1fr) 352px;gap:20px;padding:20px;align-items:start;max-width:1500px;margin:0 auto}
+.head{display:flex;align-items:end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.card{background:var(--stock);border:1px solid var(--rule);border-radius:12px}
+.tools{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:12px;border-bottom:1px solid var(--rule)}
+.search{flex:1 1 220px;min-width:0;display:flex;align-items:center;gap:8px;border:1px solid var(--rule);border-radius:8px;padding:0 10px;background:var(--paper)}
+.search input{flex:1;min-width:0;border:0;background:none;padding:8px 0;outline:none}
+.search:focus-within{outline:2px solid var(--accent);outline-offset:1px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.fchip{border:1px solid var(--rule);background:var(--stock);border-radius:999px;padding:5px 11px;font-size:13px}
+.fchip[aria-pressed="true"]{background:var(--ink);color:var(--stock);border-color:var(--ink)}
+.fchip .c{opacity:.65;margin-left:5px}
+.tablewrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+th{font:500 12px var(--font);color:var(--ink-2);text-align:left;padding:9px 10px;border-bottom:1px solid var(--rule);white-space:nowrap;position:sticky;top:0;background:var(--stock)}
+td{padding:9px 10px;border-bottom:1px solid var(--rule);vertical-align:middle}
+tr:last-child td{border-bottom:0}
+tbody tr{cursor:pointer}
+tbody tr:hover td{background:color-mix(in srgb,var(--ink) 3%,transparent)}
+tbody tr.on td{background:var(--accent-soft)}
+.who{font:600 15px/1.2 var(--cond)}
+.what{color:var(--ink-2);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:360px}
+.cb{width:18px;height:18px;accent-color:var(--accent)}
+.meter{display:inline-flex;gap:2px;vertical-align:middle;margin-right:7px}
+.meter i{width:7px;height:7px;border-radius:50%;border:1.3px solid var(--ink);display:block}
+.meter i.f{background:var(--ink)}
+.pill{display:inline-flex;align-items:center;gap:5px;padding:2px 9px 2px 7px;border-radius:999px;font-size:12.5px;font-weight:500;white-space:nowrap}
+.pill svg{flex:none}
+.pill.ok{background:var(--ok-soft);color:var(--ok)}.pill.warn{background:var(--warn-soft);color:var(--warn)}.pill.none{background:var(--paper);color:var(--ink-2);border:1px solid var(--rule)}
+.shelf{font:600 13px var(--cond);letter-spacing:.03em;background:var(--paper);border:1px solid var(--rule);border-radius:5px;padding:1px 6px;white-space:nowrap}
+
+/* print queue */
+.tray{position:sticky;top:20px;display:flex;flex-direction:column;max-height:calc(100vh - 140px);min-height:300px}
+.tray .hd{padding:14px 16px 10px;border-bottom:1px solid var(--rule)}
+.tray .hd p{font-size:12.5px;margin-top:2px}
+.qlist{overflow:auto;flex:1;padding:6px 8px;margin:0;list-style:none}
+.q{display:grid;grid-template-columns:96px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px;border-radius:9px}
+.q:hover{background:color-mix(in srgb,var(--ink) 3%,transparent)}
+.q .lab{border:1px solid var(--rule);border-radius:3px;background:var(--label-bg);line-height:0;overflow:hidden}
+.q .lab svg{width:100%;height:auto;display:block}
+.q .t{font:600 14px/1.2 var(--cond);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.q .s{font-size:12px;color:var(--ink-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.q .meta{display:flex;gap:6px;align-items:center;margin-top:4px;flex-wrap:wrap}
+.x{border:0;background:none;color:var(--ink-2);width:26px;height:26px;border-radius:6px;font-size:18px;line-height:1}
+.x:hover{background:var(--paper);color:var(--ink)}
+.sum{padding:12px 16px 16px;border-top:1px solid var(--rule);display:grid;gap:10px}
+.tally{display:flex;gap:14px;flex-wrap:wrap;font-size:13px}
+.tally b{font:600 15px var(--cond)}
+.empty{padding:28px 20px;text-align:center;color:var(--ink-2)}
+.empty svg{margin-bottom:10px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:9px 16px;border-radius:9px;border:1px solid var(--rule);background:var(--stock);font-weight:500}
+.btn:hover{border-color:var(--ink-2)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.primary:hover{filter:brightness(1.08)}
+.btn.big{padding:15px 22px;font-size:16px;min-height:56px;border-radius:12px}
+.btn[disabled]{opacity:.45;cursor:not-allowed;filter:none}
+.btn.link{border:0;background:none;color:var(--accent);padding:4px 6px}
+
+/* make flow */
+.flow{max-width:860px;margin:0 auto;padding:24px 20px 60px}
+.steps{display:flex;gap:0;margin:18px 0 22px;padding:0;list-style:none;counter-reset:s}
+.steps li{flex:1;display:flex;flex-direction:column;gap:6px;font-size:12.5px;color:var(--ink-2);position:relative;min-width:0}
+.steps li .dots{display:flex;align-items:center;gap:0}
+.steps li .dot{width:14px;height:14px;border-radius:50%;border:2px solid var(--ink-2);background:var(--paper);flex:none}
+.steps li .bar{flex:1;height:2px;background:var(--rule)}
+.steps li:last-child .bar{display:none}
+.steps li.done{color:var(--ink)}.steps li.done .dot{background:var(--ink);border-color:var(--ink)}.steps li.done .bar{background:var(--ink)}
+.steps li.cur{color:var(--ink);font-weight:600}.steps li.cur .dot{border-color:var(--accent);background:var(--accent);box-shadow:0 0 0 4px var(--accent-soft)}
+.steps li.skip .dot{border-style:dashed}
+.panel{padding:22px 24px;display:grid;gap:16px}
+.rel{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 14px;padding:12px 0;border-top:1px solid var(--rule);align-items:center}
+.rel:first-of-type{border-top:0}
+.segc{display:inline-flex;border:1px solid var(--rule);border-radius:8px;overflow:hidden}
+.segc button{border:0;background:var(--stock);padding:6px 12px;border-right:1px solid var(--rule)}
+.segc button:last-child{border-right:0}
+.segc button[aria-pressed="true"]{background:var(--ink);color:var(--stock)}
+.actions{display:flex;gap:10px;flex-wrap:wrap}
+.spin{width:18px;height:18px;border-radius:50%;border:2.5px solid var(--rule);border-top-color:var(--accent);animation:sp .8s linear infinite;display:inline-block;vertical-align:-4px;margin-right:8px}
+@keyframes sp{to{transform:rotate(360deg)}}
+
+.booth{display:grid;gap:14px;text-align:left}
+.booth .what{font:700 30px/1.1 var(--cond);max-width:none;white-space:normal;color:var(--ink)}
+.booth .det{font-size:16px;color:var(--ink-2)}
+.instr{display:flex;gap:12px;align-items:flex-start;padding:14px 16px;border-radius:10px;background:var(--accent-soft);font-size:15px}
+.level{height:14px;border-radius:7px;background:var(--paper);border:1px solid var(--rule);overflow:hidden}
+.level i{display:block;height:100%;width:0;background:var(--ink);transition:width .12s}
+.recrow{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.ring{--p:0;width:64px;height:64px;border-radius:50%;background:conic-gradient(var(--accent) calc(var(--p)*1%),var(--rule) 0);display:grid;place-items:center;flex:none}
+.ring span{width:50px;height:50px;border-radius:50%;background:var(--stock);display:grid;place-items:center;font:600 17px var(--cond)}
+.result{display:grid;gap:12px;padding:16px;border:1px solid var(--rule);border-radius:12px;background:var(--paper)}
+.bigbpm{font:700 56px/1 var(--cond);letter-spacing:-.01em}
+.tapbtn{width:100%;min-height:120px;font:700 28px var(--cond);border-radius:16px;touch-action:manipulation;user-select:none}
+.tapbtn.hit{filter:brightness(1.18)}
+.tapzone{position:relative}.tapfocus{position:absolute;inset:0;z-index:2;display:block;width:100%;border:0;background:var(--accent);color:#fff;font:700 22px var(--cond);text-align:center;padding:0 18px;border-radius:12px;cursor:pointer}.tapfocus[hidden]{display:none}
+#listen{margin:12px 0}#listen .lrow{display:flex;gap:12px;flex-wrap:wrap}#listen iframe{border:0;border-radius:8px;flex:1;min-width:260px;height:200px;background:var(--bg)}
+#listen .vids{display:flex;flex-direction:column;gap:4px;max-height:200px;overflow:auto}#listen .vids button{text-align:left;border:1px solid var(--rule);background:var(--card);border-radius:8px;padding:5px 8px;cursor:pointer;font-size:12px}#listen .vids button[aria-pressed=true]{border-color:var(--accent);color:var(--accent)}
+#listen .tl{min-width:200px;font-size:13px}#listen .tl .now{font-weight:700;color:var(--accent)}
+.bigbpm small{font:500 16px var(--font);color:var(--ink-2);letter-spacing:0;margin-left:8px}
+.altrow{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.altrow button{min-height:44px}
+input[type=number],input[type=text],input[type=password],select,textarea{border:1px solid var(--rule);border-radius:8px;padding:9px 11px;background:var(--stock);min-height:40px}
+input[type=number]{width:110px}
+select{max-width:100%}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.tile{display:grid;gap:5px;font-size:12px}
+.tile .lab{border:1px solid var(--rule);border-radius:4px;background:var(--label-bg);line-height:0;overflow:hidden;position:relative}
+.tile .lab svg{width:100%;height:auto;display:block}
+.tile .ph{position:absolute;inset:0;background:color-mix(in srgb,var(--stock) 88%,transparent);display:grid;place-items:center;line-height:1.2;font-size:12px;color:var(--ink-2)}
+.tile.drawn .lab{outline:2px solid var(--accent);outline-offset:1px}
+.tile .cap{display:flex;gap:6px;align-items:center;justify-content:space-between}
+.progress{height:8px;border-radius:4px;background:var(--rule);overflow:hidden}
+.progress i{display:block;height:100%;width:0;background:var(--accent);transition:width .3s}
+.file{display:flex;gap:14px;align-items:center;padding:16px;border:1px solid var(--rule);border-radius:12px;background:var(--paper);flex-wrap:wrap}
+.file .ic{width:46px;height:56px;border:1.5px solid var(--ink);border-radius:5px;display:grid;place-items:center;font:700 11px var(--cond);background:var(--stock);flex:none}
+.note{padding:10px 12px;border-radius:9px;background:var(--paper);font-size:13px;color:var(--ink-2)}
+
+/* arrivals */
+.arr{max-width:760px;margin:0 auto;padding:28px 20px 60px;display:grid;gap:16px}
+.arr textarea{width:100%;min-height:120px;resize:vertical;font:15px/1.5 var(--font)}
+.found{display:grid;gap:8px}
+.f{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 12px;border:1px solid var(--rule);border-radius:10px;background:var(--stock)}
+.f .id{font:600 13px var(--cond);color:var(--ink-2)}
+
+/* installer */
+.stage{min-height:100%;display:grid;place-items:center;padding:28px 16px;background:radial-gradient(circle at 20% 10%,color-mix(in srgb,var(--accent) 8%,transparent),transparent 45%),var(--paper)}
+.win{width:min(560px,100%);background:var(--stock);border:1px solid var(--rule);border-radius:14px;box-shadow:var(--shadow);overflow:hidden}
+.win .bar{display:flex;align-items:center;gap:7px;padding:11px 14px;border-bottom:1px solid var(--rule);background:var(--paper);font-size:12.5px;color:var(--ink-2)}
+.win .bar i{width:11px;height:11px;border-radius:50%;background:var(--rule);display:block}
+.win .bar span{margin:0 auto;transform:translateX(-18px)}
+.win .body{padding:26px 28px 24px;display:grid;gap:16px;min-height:360px;align-content:start}
+.win .foot{display:flex;justify-content:space-between;gap:10px;padding:14px 28px;border-top:1px solid var(--rule);align-items:center}
+.log{font:12.5px/1.7 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--ink-2);min-height:130px}
+.log div::before{content:"✓ ";color:var(--ok)}
+.sizes{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.size{display:grid;gap:8px;text-align:left;border:1.5px solid var(--rule);border-radius:12px;padding:12px;background:var(--stock)}
+.size[aria-pressed="true"]{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.size .lab{border:1px solid var(--rule);border-radius:3px;background:var(--label-bg);line-height:0;display:block}
+.size .lab svg{width:100%;height:auto;display:block}
+.field{display:grid;gap:6px}
+.field label{font-weight:500}
+.hint{font-size:12.5px;color:var(--ink-2)}
+.ok-t{color:var(--ok);font-weight:500}.bad-t{color:var(--bad);font-weight:500}
+
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:10px 16px;border-radius:10px;box-shadow:var(--shadow);z-index:40;max-width:calc(100vw - 32px)}
+.toast[hidden]{display:none}
+.notes{position:fixed;right:18px;bottom:18px;display:flex;flex-direction:column;gap:8px;z-index:41;max-width:min(380px,calc(100vw - 36px))}
+.note{background:var(--paper);color:var(--ink);border:1px solid var(--rule);border-left:4px solid var(--ink-2);border-radius:10px;padding:9px 34px 9px 12px;box-shadow:var(--shadow);font-size:13.5px;position:relative}
+.note.ok{border-left-color:#2f8f4e}.note.err{border-left-color:#c0392b}.note button{position:absolute;top:5px;right:6px;border:0;background:none;cursor:pointer;font-size:15px;color:inherit}
+
+@media (max-width:1040px){.wrap{grid-template-columns:minmax(0,1fr)}.tray{position:static;max-height:none}.hide-md{display:none}}
+@media (max-width:640px){.top{padding:0 12px;gap:10px}.svc{display:none}.wrap{padding:12px}.panel{padding:16px}.steps li span.t{display:none}.sizes{grid-template-columns:1fr}.hide-sm{display:none}.win .body{padding:20px}.win .foot{padding:12px 20px}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+.hint-err{color:var(--bad);font-weight:500}
+.pbar,.notes{display:none}
+</style>
+</head>
+<body>
+<div id="root" style="display:flex;flex-direction:column;flex:1;min-height:0"></div>
+<div class="toast" id="toast" role="status" hidden></div>
+<div class="notes" id="notes" role="status" aria-live="polite"></div>
+<script src="/ui/tap.js"></script>
+<script>
+"use strict";
+/* ---------- state ---------- */
+const S = {
+  view: "collection", q: "", mode: "all", sort: "added",
+  items: [], byId: {}, page: 0, pages: 1, total: 0, loading: false, loadErr: "", all: "", allMsg: "",
+  sel: new Set(), arr: "", make: null, info: {}
+};
+let timers = [];
+const later = (fn, ms) => { const t = setTimeout(fn, ms); timers.push(t); return t; };
+const every = (fn, ms) => { const t = setInterval(fn, ms); timers.push(t); return t; };
+const clearTimers = () => { timers.forEach(t => { clearTimeout(t); clearInterval(t); }); timers = []; };
+const $ = (s, el = document) => el.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+/* background Discogs writes: one small pop-up per release when it finishes */
+function note(msg, kind, sticky) {
+  const n = document.createElement("div"); n.className = "note " + kind; n.textContent = msg;
+  const x = document.createElement("button"); x.textContent = "×"; x.setAttribute("aria-label", "Close"); x.onclick = () => n.remove(); n.appendChild(x);
+  $("#notes").appendChild(n); if (!sticky) setTimeout(() => n.remove(), 6000);
+}
+function watchPush(job, what) {
+  if (!job) return;
+  const t0 = Date.now();
+  const tick = async () => {
+    let j; try { j = await (await fetch("/bpm/push?job=" + encodeURIComponent(job), {cache: "no-store"})).json(); } catch (e) { j = {state: "queued"}; }
+    if (j.state === "done") return note(`${what}: saving to Discogs successful`, "ok");
+    if (j.state === "local") return note(`${what}: saved on this Mac for now. The release is not in your Discogs collection yet: it goes into the Discogs BPM field if you add the release at the end.`, "ok");
+    if (j.state === "failed" && /^nothing to write/.test(j.msg || "")) return note(`${what}: not sent to Discogs, ${j.msg.replace(/^nothing to write \(?|\)$/g, "")}. The BPM is saved on this Mac.`, "err", true);
+    if (j.state === "failed" || j.state === "unknown") return note(`${what}: saving to Discogs failed (${j.msg || "no answer"}). The BPM is saved on this Mac.`, "err", true);
+    if (Date.now() - t0 > 10 * 60 * 1000) return note(`${what}: no answer from Discogs after 10 minutes. The BPM is saved on this Mac.`, "err", true);
+    setTimeout(tick, 2000);
+  };
+  setTimeout(tick, 1500);
+}
+const relName = t => [t.artist, t.release].filter(Boolean).join(" – ") + (t.pos ? " " + t.pos : "");
+let toastT; const toast = m => { const t = $("#toast"); t.textContent = m; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => t.hidden = true, 3200); };
+const jget = async u => (await fetch(u)).json();
+const jpost = async (u, b) => (await fetch(u, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(b)})).json();
+
+/* ---------- data helpers ---------- */
+const stub = id => ({id, artist: "Release " + id, title: "Details are fetched from Discogs when the label is made", label: "", catno: "", year: "", tracks: 0, with_bpm: 0, best: false, recorded: false, store: "none", shelf: "", order: 1e9, added: ""});
+const rel = id => S.byId[id] || (S.byId[id] = stub(id));
+const queue = () => [...S.sel].map(rel).sort((a, b) => (a.order ?? 1e9) - (b.order ?? 1e9));
+const shelfTxt = r => r.shelf ? r.shelf : "no spot yet";
+const fmtDate = iso => { if (!iso) return ""; const d = new Date(iso + "T12:00"); return d.getDate() + " " + d.toLocaleString("en", {month: "short"}); };
+const I = {
+  ok: '<svg width="13" height="13" viewBox="0 0 14 14" aria-hidden="true"><path d="M2.5 7.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  none: '<svg width="13" height="13" viewBox="0 0 14 14" aria-hidden="true"><circle cx="7" cy="7" r="4.6" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>',
+  search: '<svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.6" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10.5 10.5L14 14" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>'
+};
+const logo = '<svg width="34" height="14" viewBox="0 0 34 14" aria-hidden="true"><circle cx="7" cy="7" r="5.2" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="17" cy="7" r="5.2" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="27" cy="7" r="5.2" fill="currentColor" stroke="currentColor" stroke-width="1.8"/></svg>';
+const statusPill = r => r.store === "stored" ? `<span class="pill ok" title="A label is on file. If its data changed since, it is drawn again.">${I.ok}Label on file</span>` : `<span class="pill none">${I.none}No label yet</span>`;
+const meter = r => {
+  if (!r.recorded) return `<span class="muted" title="not in the records file yet">–</span>`;
+  if (!r.tracks) return `<span class="muted">0</span>`;
+  const n = Math.min(r.tracks, 10), full = Math.round(r.with_bpm / r.tracks * n); let h = "";
+  for (let i = 0; i < n; i++) h += `<i class="${i < full ? "f" : ""}"></i>`;
+  const why = r.best ? "all from Rekordbox" : r.with_bpm < r.tracks ? "BPM missing on some tracks" : "all set; least precise method: " + (r.worst || "?");
+  return `<span class="meter" title="${esc(why)}">${h}</span><span class="num">${r.with_bpm}/${r.tracks}</span>`;
+};
+/* a label card: the release's own text, no invented preview of the BPM scale */
+function card(r) {
+  const fit = (t, max, w, k) => Math.min(max, w / (Math.max(String(t).length, 1) * k));
+  const lc = [r.label, r.catno].filter(Boolean).join(" · "), yr = String(r.year || "");
+  return `<svg viewBox="0 0 89 36" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${esc(r.artist)}, ${esc(r.title)}" style="font-family:var(--cond);background:#fff">
+    <rect width="89" height="36" fill="#fff"/>
+    <text x="3" y="13" font-size="${fit(r.artist, 8, 83, 0.5).toFixed(2)}" font-weight="700" fill="#111">${esc(r.artist)}</text>
+    <text x="3" y="21.5" font-size="${fit(r.title, 5, 83, 0.45).toFixed(2)}" font-weight="500" fill="#111">${esc(r.title)}</text>
+    <text x="3" y="29" font-size="${fit(lc, 3.6, 83, 0.46).toFixed(2)}" font-weight="600" fill="#111">${esc(lc)}</text>
+    <text x="86" y="33.5" font-size="3.2" text-anchor="end" fill="#111">${esc(yr)}</text></svg>`;
+}
+
+/* ---------- shell + routing ---------- */
+function shell(inner, active) {
+  return `<header class="top"><div class="brand">${logo}<span>labClaudio</span></div>
+    <nav class="tabs" aria-label="Sections"><button class="tab" data-go="new-arrivals" ${active === "new-arrivals" ? 'aria-current="page"' : ""}>New arrivals</button>
+    <button class="tab" data-go="collection" ${active === "collection" ? 'aria-current="page"' : ""}>Collection</button>
+    <a class="tab" href="/shelves" style="text-decoration:none">Shelves</a></nav>
+    <div class="svc" id="svc" title="The labels service runs on this Mac"><span class="led"></span><span>Running on this Mac</span></div>
+    <a class="btn link" href="/classic" style="margin-left:6px;font-size:12.5px;color:var(--ink-2)">Classic pages</a></header><main id="main">${inner}</main>`;
+}
+function route() {
+  clearTimers();
+  const h = location.hash.slice(1);
+  if (h === "make-labels" && S.make) S.view = "make-labels";
+  else if (h === "new-arrivals") S.view = "new-arrivals";
+  else S.view = "collection";
+  if (S.view === "collection" && S.prevSel) { S.sel = S.prevSel; S.prevSel = null; }   // restore what was ticked before "Make labels" from the editor
+  render();
+}
+function go(v) { if (location.hash.slice(1) === v) route(); else location.hash = v; }
+function render() {
+  const root = $("#root");
+  if (S.view === "collection") { root.innerHTML = shell(collection(), "collection"); if (!S.page && !S.loading) loadMore(); }
+  else if (S.view === "new-arrivals") root.innerHTML = shell(arrivals(), "new-arrivals");
+  else { root.innerHTML = shell(makeFlow(), "collection"); makeAfterRender(); }
+}
+
+/* ---------- collection + queue ---------- */
+function filtered() {
+  const q = S.q.trim().toLowerCase();
+  const l = S.items.filter(r => (!q || (r.artist + " " + r.title + " " + r.label + " " + r.catno).toLowerCase().includes(q))
+    && (S.mode === "all" || (S.mode === "nolabel" && r.store !== "stored") || (S.mode === "bpm" && r.recorded && r.with_bpm < r.tracks) || (S.mode === "stored" && r.store === "stored")));
+  return S.sort === "shelf" ? l.slice().sort((a, b) => (a.order ?? 1e9) - (b.order ?? 1e9)) : l;
+}
+const cnt = {all: () => S.items.length, nolabel: () => S.items.filter(r => r.store !== "stored").length,
+  bpm: () => S.items.filter(r => r.recorded && r.with_bpm < r.tracks).length, stored: () => S.items.filter(r => r.store === "stored").length};
+const SHOW_MAX = 300;                          // rows drawn at once; a search narrows the rest
+function collection() {
+  const hits = filtered(), shown = hits.slice(0, SHOW_MAX);
+  const rows = shown.map(r => `<tr data-row="${r.id}" class="${S.sel.has(r.id) ? "on" : ""}">
+    <td><input class="cb" type="checkbox" data-pick="${r.id}" ${S.sel.has(r.id) ? "checked" : ""} aria-label="Select ${esc(r.artist)}, ${esc(r.title)}"></td>
+    <td class="num hide-sm" style="white-space:nowrap;color:var(--ink-2)">${fmtDate(r.added)}</td>
+    <td><div class="who">${esc(r.artist)}</div><div class="what">${esc(r.title)}</div></td>
+    <td class="hide-md"><div>${esc(r.label)}</div><div class="what num">${esc(r.catno)} ${r.year ? "· " + esc(r.year) : ""}</div></td>
+    <td style="white-space:nowrap">${meter(r)} <button class="btn link" data-editbpm="${esc(r.id)}" aria-label="Edit the BPMs of ${esc(r.artist)}, ${esc(r.title)}">Edit</button></td><td>${statusPill(r)}</td><td class="hide-sm">${r.shelf ? `<span class="shelf">${esc(r.shelf)}</span>` : `<span class="muted">–</span>`}</td></tr>`).join("");
+  const chip = (m, t) => `<button class="fchip" data-mode="${m}" aria-pressed="${S.mode === m}">${t}<span class="c num">${cnt[m]()}</span></button>`;
+  const more = hits.length > SHOW_MAX ? ` · showing the first ${SHOW_MAX} of ${hits.length} matches: search to narrow it` : "";
+  const info = S.loadErr ? `<span class="hint-err">${esc(S.loadErr)}</span>` : S.allMsg ? esc(S.allMsg) : S.loading ? "loading from Discogs…"
+    : S.all === "ready" ? `Whole collection: ${S.items.length} releases${S.allAt ? `, as of ${new Date(S.allAt * 1000).toLocaleString([], {dateStyle: "short", timeStyle: "short"})}` : ""}${S.q.trim() ? ` · ${hits.length} match` : ""}${more}` : `${S.items.length} of ${S.total} loaded · searching loads the whole collection${more}`;
+  return `<div class="wrap"><section aria-labelledby="h-coll"><div class="head"><div><h1 id="h-coll">Collection</h1>
+    <p class="muted">Your Discogs collection, newest additions first. Tick releases to print their labels.</p></div>
+    <div class="seg2" role="group" aria-label="Sort"><button data-sort="added" aria-pressed="${S.sort === "added"}">Newest added</button><button data-sort="shelf" aria-pressed="${S.sort === "shelf"}">Shelf order</button></div></div>
+    <div class="card"><div class="tools"><label class="search">${I.search}<span class="sr">Search the whole collection</span><input id="q" type="search" placeholder="Search the whole collection: artist, title, label or cat#" value="${esc(S.q)}"></label>
+      <div class="chips">${chip("all", "All")}${chip("nolabel", "No label yet")}${chip("bpm", "BPM missing")}${chip("stored", "Label on file")}</div></div>
+    <div class="tablewrap"><table><thead><tr><th style="width:34px"><span class="sr">Select</span></th><th class="hide-sm">Added</th><th>Release</th><th class="hide-md">Label</th><th>BPM</th><th>Label status</th><th class="hide-sm">Shelf</th></tr></thead>
+    <tbody id="rows">${rows || `<tr><td colspan="7" class="empty">${S.loading ? "Loading…" : "Nothing matches that filter."}</td></tr>`}</tbody></table></div>
+    <div style="padding:12px;display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--rule);gap:10px;flex-wrap:wrap"><span class="muted" id="info">${info}</span>
+    <button class="btn" data-more ${S.page >= S.pages || S.loading || S.all === "ready" ? "hidden" : ""}>Load 100 more</button></div></div></section>
+    <aside class="card tray" id="tray" aria-label="Print queue">${tray()}</aside></div>`;
+}
+function tray() {
+  const q = queue();
+  if (!q.length) return `<div class="hd"><h2>Print queue</h2><p class="muted">Printed in shelf order</p></div><div class="empty"><svg width="54" height="22" viewBox="0 0 54 22" aria-hidden="true" style="color:var(--ink-2)"><circle cx="11" cy="11" r="8" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="27" cy="11" r="8" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="43" cy="11" r="8" fill="none" stroke="currentColor" stroke-width="1.6"/></svg><p>Tick releases to build a sheet. The PDF comes out in shelf order, ready to file as you peel.</p></div>`;
+  const st = q.filter(r => r.store === "stored").length, nw = q.length - st, miss = q.reduce((a, r) => a + (r.recorded ? r.tracks - r.with_bpm : 0), 0);
+  const items = q.map(r => `<li class="q"><div class="lab">${card(r)}</div><div style="min-width:0"><div class="t">${esc(r.artist)}</div><div class="s">${esc(r.title)}</div>
+    <div class="meta">${r.shelf ? `<span class="shelf">${esc(r.shelf)}</span>` : ""}${statusPill(r)}</div></div><button class="x" data-drop="${r.id}" aria-label="Remove ${esc(r.artist)} from the queue">×</button></li>`).join("");
+  return `<div class="hd"><h2>Print queue · <span class="num">${q.length}</span></h2><p class="muted">Printed in shelf order</p></div><ol class="qlist">${items}</ol>
+    <div class="sum"><div class="tally"><span><b class="num">${st}</b> on file</span><span><b class="num">${nw}</b> to draw</span></div>
+    ${miss ? `<div class="note">${miss} tracks have no BPM. You can record them next.</div>` : ""}
+    <button class="btn primary big" data-make>Make labels (${q.length})</button></div>`;
+}
+async function loadMore() {
+  if (S.loading) return; S.loading = true; S.loadErr = ""; refreshList(true);
+  try {
+    const j = await jget("/api/collection?page=" + (S.page + 1));
+    if (j.error) S.loadErr = "Discogs: " + j.error;
+    else { S.page = j.page; S.pages = j.pages; S.total = j.total; j.items.forEach(i => { S.byId[i.id] = i; if (!S.items.some(x => x.id === i.id)) S.items.push(i); }); }
+  } catch (e) { S.loadErr = "Error: " + e; }
+  S.loading = false; if (S.view === "collection") refreshList(true);
+}
+/* whole collection for search: fetched once by the service (about 1 s per 100 releases), cached on disk there */
+async function loadAll() {
+  if (S.all === "loading" || S.all === "ready") return;
+  S.all = "loading";
+  for (;;) {
+    let j;
+    try { j = await jget("/api/collection/all"); } catch (e) { j = {error: String(e)}; }
+    if (j.state !== "ready" && j.error) { S.all = ""; S.allMsg = ""; S.loadErr = "Whole collection: " + j.error + " (try again in a few minutes)"; break; }
+    if (j.state === "ready") {
+      if (j.error) toast("Could not refresh the collection from Discogs; showing the saved copy");
+      S.items = j.items; j.items.forEach(i => { S.byId[i.id] = i; });   // merge: keeps stand-ins for releases outside the collection
+      S.total = j.total; S.page = S.pages; S.all = "ready"; S.allMsg = ""; S.loadErr = ""; S.allAt = j.fetched_at || 0; break;
+    }
+    S.allMsg = `Loading the whole collection for search… page ${j.done || 0} of ${j.pages || "?"}`;
+    if (S.view === "collection") refreshList(true);
+    await new Promise(r => setTimeout(r, 1500));
+  }
+  if (S.view === "collection") refreshList(true);
+}
+function refreshList(full) {
+  if (S.view !== "collection") return;
+  if (full) { const keepMain = $("#main") ? $("#main").scrollTop : 0, f = document.activeElement && document.activeElement.id === "q"; const pos = f ? $("#q").selectionStart : 0;
+    $("#root").innerHTML = shell(collection(), "collection"); $("#main").scrollTop = keepMain; if (f) { const n = $("#q"); n.focus(); n.setSelectionRange(pos, pos); } return; }
+  document.querySelectorAll("tbody tr[data-row]").forEach(tr => { const on = S.sel.has(tr.dataset.row); tr.classList.toggle("on", on); tr.querySelector("input").checked = on; });
+  $("#tray").innerHTML = tray();
+}
+
+/* ---------- make flow ---------- */
+const SECS = 25;
+function openMake(src, from) {                          // from: where "‹ Back" goes (set when coming from the BPM editor)
+  LISTEN.failed = {};                                   // a new visit may try the player lookups again
+  const items = queue();
+  S.make = {src, from, ids: items.map(r => r.id), items, missing: [], unknown: [], partial: [], suspects: [], confirmKeep: false, fix: null, speeds: [], spd: {}, qi: 0, step: "check", checked: false, err: "",
+            rec: {phase: "idle", left: SECS, result: null, msg: "", taps: [], scale: 1}, saved: [], result: null, devOk: false};
+  go("make-labels");                                     // also renders when the hash is already make-labels (editor -> check)
+}
+function openEditor(ids, from) {                       // BPM editor: change any BPM of releases already labelled or in the collection
+  LISTEN.failed = {};
+  ids = [...new Set(ids)].filter(Boolean); if (!ids.length) return toast("Pick or paste at least one release");
+  S.make = {src: "edit", from: from === "collection" ? "collection" : "new-arrivals", ids, items: ids.map(rel), missing: [], unknown: [], partial: [], suspects: [], confirmKeep: false, fix: null, speeds: [], spd: {}, qi: 0,
+            step: "edit", checked: true, err: "", edit: {loading: true, tracks: [], err: ""}, rec: {phase: "idle", left: SECS, result: null, msg: "", taps: [], scale: 1},
+            saved: [], result: null, devOk: false};
+  location.hash = "make-labels"; loadEdit();
+}
+async function loadEdit() {
+  const m = S.make; m.edit = {loading: true, saving: m.edit && m.edit.saving, tracks: m.edit ? m.edit.tracks : [], err: ""};
+  if (S.view === "make-labels") setPanel();
+  try { const j = await jget("/bpm/tracks?ids=" + encodeURIComponent(m.ids.join(","))); if (j.error) m.edit.err = j.error; else m.edit.tracks = j.tracks; }
+  catch (e) { m.edit.err = String(e); }
+  m.edit.loading = false; if (S.make === m && S.view === "make-labels") setPanel();
+}
+function editPanel(m) {
+  const e = m.edit;
+  if (e.loading && !e.tracks.length) return `<p><span class="spin"></span>Loading the tracks…</p>`;
+  if (e.err) return `<h2>The tracks could not be loaded</h2><p class="hint-err">${esc(e.err)}</p><div class="actions"><button class="btn" data-ed-reload>Try again</button></div>`;
+  if (!e.tracks.length) return `<h2>No tracks found</h2><p class="muted">Check the release number.</p>`;
+  let last = "";
+  const rows = e.tracks.map((t, i) => { const head = t.discogs_id !== last ? `<tr><td colspan="4" style="padding-top:14px"><div class="who">${esc(t.artist)} – ${esc(t.release)}</div><div class="what">${esc(t.styles)}</div></td></tr>` : ""; last = t.discogs_id;
+    const has = t.bpm != null, b = has ? t.bpm : null, busy = e.saving || e.loading;
+    return head + `<tr><td class="num" style="white-space:nowrap">${esc(t.pos || "–")}</td><td>${esc(t.track)}${t.rpm ? ` <span class="muted">· ${esc(t.rpm)} rpm</span>` : ""}</td>
+      <td class="num" style="white-space:nowrap"><b>${has ? esc(b) : "–"}</b> <span class="muted">${has ? esc(t.source) : "no BPM"}</span></td>
+      <td><div class="altrow" style="margin:0;gap:6px">
+        <button class="btn" data-ed-retap="${i}" aria-label="${has ? "Re-tap" : "Tap"} ${esc(t.pos)}" ${busy ? "disabled" : ""}>${has ? "Re-tap" : "Tap"}</button><button class="btn" data-ed-rescan="${i}" aria-label="${has ? "Re-scan" : "Scan"} ${esc(t.pos)}" ${busy ? "disabled" : ""}>${has ? "Re-scan" : "Scan"}</button>
+        <button class="btn" data-ed-half="${i}" aria-label="Halve ${esc(t.pos)}${has ? " to " + Math.round(b * 5) / 10 + " BPM" : ""}" ${has && !busy ? "" : "disabled"} title="Half: ${has ? Math.round(b * 5) / 10 : ""}">½</button>
+        <button class="btn" data-ed-double="${i}" aria-label="Double ${esc(t.pos)}${has ? " to " + Math.round(b * 20) / 10 + " BPM" : ""}" ${has && !busy ? "" : "disabled"} title="Double: ${has ? Math.round(b * 20) / 10 : ""}">×2</button>
+        <button class="btn" data-ed-33="${i}" aria-label="Played at 33: ${esc(t.pos)}" ${has && !busy ? "" : "disabled"} title="A 45 rpm side played at 33⅓: ${has ? Math.round(b * R33 * 10) / 10 : ""}">Played at 33</button></div></td></tr>`; }).join("");
+  return `<h2>Edit BPMs</h2><p class="muted">½, ×2 and "Played at 33" (a 45 rpm side played at 33⅓, ×0.741) save the corrected value as checked. Re-tap and re-scan measure it again; the new value replaces the old one (saved as checked).</p>
+    ${e.loading ? `<p class="muted"><span class="spin"></span>Refreshing…</p>` : ""}
+    <div class="tablewrap"><table><tbody>${rows}</tbody></table></div>
+    <details id="guidebox" ${S.guideOpen ? "open" : ""}><summary class="muted" style="cursor:pointer">Tempo guide (learned from your BPMs)</summary><div id="gbody">${guideList ? guideTable(guideList) : `<p class="muted"><span class="spin"></span>Loading…</p>`}</div></details>
+    <div class="actions"><button class="btn primary" data-ed-make>Make labels for ${m.ids.length === 1 ? "this release" : "these releases"}</button><button class="btn" data-go="collection">Done</button></div>`;
+}
+const R33 = (100 / 3) / 45;                       // a 45 rpm record played at 33 1/3
+async function editFix(i, f) {
+  const m = S.make, t = m.edit.tracks[i]; if (!t || t.bpm == null || m.edit.saving) return;
+  const v = Math.round(t.bpm * f * 10) / 10;
+  if (v < 40 || v > 300) return toast(`${v} BPM is outside 40–300`);
+  m.edit.saving = true; setPanel();              // buttons look disabled while the save runs
+  let j; try { j = await jpost("/bpm/save", {id: t.discogs_id, pos: t.pos, bpm: v, source: "checked"}); } catch (e) { j = {ok: false, error: String(e)}; }
+  m.edit.saving = false;
+  if (S.make !== m) return;                      // the editor was left while saving
+  if (!j.ok) { toast("Not saved: " + (j.error || "")); return setPanel(); }
+  const was = t.bpm; t.bpm = v; t.source = "checked";   // local copy now, so a quick second click does not use the old value
+  watchPush(j.job, relName(t)); toast(`${t.pos || "Track"}: ${was} → ${v} BPM`); loadEdit();
+}
+function editMeasure(i, mode) {
+  const m = S.make, t = m.edit.tracks[i]; if (!t) return;
+  m.back = "edit"; m.mode = mode;
+  record_([t], t.bpm != null ? "checked" : null);   // replacing a BPM on purpose: saved as checked, so it wins over Rekordbox / Beatport
+}
+const STEPS = [["check", "Check"], ["speeds", "Speeds"], ["bpm", "BPM"], ["make", "Make"], ["done", "Done"]];
+function stepper() {
+  if (S.make.src === "edit") return "";
+  const m = S.make, order = STEPS.map(s => s[0]), cur = order.indexOf(["review", "suspect", "partial"].includes(m.step) ? "bpm" : m.step);
+  const skip = {speeds: !m.speeds.length, bpm: !m.missing.length};
+  return `<ol class="steps" aria-label="Progress">${STEPS.map(([k, t], i) => `<li class="${i < cur ? "done" : i === cur ? "cur" : ""} ${skip[k] && m.checked ? "skip" : ""}" ${i === cur ? 'aria-current="step"' : ""}>
+    <div class="dots"><span class="dot"></span><span class="bar"></span></div><span class="t">${t}</span></li>`).join("")}</ol>`;
+}
+function flowBack(m) {                          // measuring from the editor: back to the editor; else where the flow was opened
+  return m.back === "edit" && m.step !== "edit" ? `<button class="btn link" id="flowback" data-ed-back>‹ Back to the BPMs</button>`
+    : `<button class="btn link" id="flowback" data-go="${m.from || (m.src === "collection" ? "collection" : "new-arrivals")}">‹ Back</button>`;
+}
+function makeFlow() {
+  const m = S.make, n = m.ids.length;
+  return `<div class="flow">${flowBack(m)}<h1 style="margin-top:6px">${m.src === "edit" ? "BPMs" : "Make labels"}</h1>
+    <p class="muted">${n} release${n === 1 ? "" : "s"}${m.items[0] && m.items[0].shelf ? " · shelf order" : ""}</p>${stepper()}<div class="card panel" id="panel">${panel()}</div></div>`;
+}
+function panel() {
+  const m = S.make;
+  if (m.step === "edit") return editPanel(m);
+  if (m.step === "check") {
+    if (!m.checked) return `<p><span class="spin"></span>Checking the BPMs of ${m.ids.length} release${m.ids.length === 1 ? "" : "s"}…</p><p class="muted">New releases can take a few minutes the first time.</p>`;
+    if (m.err) return `<h2>The BPM check did not finish</h2><p class="hint-err">${esc(m.err)}</p><p class="muted">You can still make the labels. Tracks without a BPM keep empty circles.</p><div class="actions"><button class="btn primary big" data-print>Make labels anyway</button></div>`;
+    const unk = m.unknown.length ? `<div class="note"><strong>Not found on Discogs:</strong> ${m.unknown.map(id => `<a href="https://www.discogs.com/release/${encodeURIComponent(id)}" target="_blank" rel="noopener">${esc(id)}</a>`).join(", ")}. Discogs does not know ${m.unknown.length === 1 ? "this ID" : "these IDs"} (or did not answer), so no label can be made. Check the number or link.</div>` : "";
+    if (m.unknown.length >= m.ids.length) return `<h2>Not found on Discogs</h2>${unk}<p class="muted">Releases that are on Discogs but not in your collection work: they get labels, and you can add them to your collection at the end.</p><div class="actions"><button class="btn link" data-go="${m.src === "collection" ? "collection" : "new-arrivals"}">‹ Back</button></div>`;
+    if (unk && !m.missing.length) return `<h2>The other releases have every BPM</h2>${unk}<p class="muted">Labels are made for the others only.</p><div class="actions"><button class="btn primary big" data-next>Continue</button></div>`;
+    if (!m.missing.length) return `<h2>Every track has a BPM</h2><p class="muted">Nothing to ask. The labels can be made now.</p><div class="actions"><button class="btn primary big" data-next>Continue</button></div>`;
+    const ids = [...new Set(m.missing.map(t => t.discogs_id))];
+    return `<h2>The BPM is missing for ${m.missing.length} track${m.missing.length === 1 ? "" : "s"}</h2>${unk}<p class="muted">On ${ids.length} release${ids.length === 1 ? "" : "s"}. Record them now with the turntable and the microphone, or print without them.</p>
+      <div>${ids.map(id => { const ts = m.missing.filter(t => t.discogs_id === id), t0 = ts[0]; return `<div class="rel"><div><div class="who">${esc(t0.artist)} · ${esc(t0.release)}</div><div class="what">${ts.map(t => esc((t.pos || "–") + " " + t.track)).join(" · ")}</div></div></div>`; }).join("")}</div>
+      <div class="actions"><button class="btn primary big" data-next>Record and compute</button><button class="btn big" data-skipbpm>Print anyway</button></div>
+      <p class="hint">Releases with no BPM at all get no BPM label. Add them later and only those labels are redrawn.</p>`;
+  }
+  if (m.step === "speeds") return `<h2>Which speed is each side?</h2><p class="muted">These releases list both 33 and 45 rpm. The 33 rpm range is drawn only for sides that play at 45.</p>
+      <div>${m.speeds.map(r => `<div class="rel"><div class="who">${esc(r.artist)} · ${esc(r.release)}</div><div style="display:flex;gap:14px;flex-wrap:wrap">${r.sides.map(s => { const v = ((m.spd[r.discogs_id] || {})[s]) ?? ((r.current || {})[s]) ?? "";
+        return `<div style="display:flex;align-items:center;gap:8px">Side ${esc(s)}<div class="segc" role="group" aria-label="Side ${esc(s)} speed">${["33", "45"].map(x => `<button data-spd="${r.discogs_id}|${s}|${x}" aria-pressed="${v === x}">${x} rpm</button>`).join("")}</div></div>`; }).join("")}</div></div>`).join("")}</div>
+      <div class="actions"><button class="btn primary big" data-spdsave>Save and continue</button><button class="btn big" data-spdskip>Skip, no 33 rpm range</button></div>`;
+  if (m.step === "bpm") {
+    const t = m.missing[m.qi], rc = m.rec, r = rel(t.discogs_id);
+    const head = `<div class="muted">Track ${m.qi + 1} of ${m.missing.length}</div><div class="what">${esc(t.pos || "(single)")} · ${esc(t.artist)} – ${esc(t.release)}</div>
+      <div class="det">${esc(t.track)}${t.rpm ? " · " + esc(t.rpm) + " rpm" : ""}${t.catno ? " · " + esc(t.catno) : ""}${r.shelf ? ` · <span class="shelf">${esc(r.shelf)}</span>` : ""}</div>`;
+    if (m.mode !== "mic") return `<div class="booth">${head}
+      <div class="instr"><strong>1</strong><div>Play the record at normal speed, pitch at 0, and tap along on every beat: the button below or the <strong>space bar</strong>. Save unlocks after ${Tap.MIN_TAPS} even taps; a pause of 2 s starts over.</div></div>
+      <div class="tapzone"><button type="button" class="tapfocus" data-tapfocus hidden>Click here to tap with the space bar</button>
+      <button class="btn primary tapbtn" data-tap aria-label="Tap on the beat">Tap</button></div>
+      <div id="listen" data-lk="${esc(t.discogs_id)}|${esc(t.pos)}">${listenHtml(t)}</div>
+      <div class="result" aria-live="polite"><div><span class="bigbpm num" id="tapbpm">–</span> <span class="muted" id="tapinfo">Start tapping</span></div>
+        <div class="muted" id="tphint">${esc(hintText(t))}</div>${warnBox(rc, t)}
+        <div class="altrow"><button class="btn" data-taphalf>÷2</button><button class="btn" data-tapx2>×2</button><button class="btn" data-tapreset>Reset</button>
+        <button class="btn primary big" data-tapsave disabled>Save</button><button class="btn big" data-skiptrack>Skip this track</button></div></div>
+      <p class="hint-err" role="alert" id="rcmsg"${rc.msg ? "" : " hidden"}>${esc(rc.msg)}</p>
+      <div class="altrow"><label for="manual">or type it</label><input type="number" id="manual" min="40" max="300" step="0.1"><button class="btn" data-manual>Save</button></div>
+      <div class="altrow"><button class="btn link" data-micmode>Try the microphone (experimental)</button></div></div>`;
+    const res = rc.result ? (rc.result.bpm == null ? `<div class="result"><p class="hint-err">No result: ${esc(rc.result.confidence)}</p></div>` :
+      `<div class="result"><div><span class="bigbpm num">${rc.result.bpm}<small>BPM · confidence ${esc(rc.result.confidence)}</small></span></div>
+        <div class="altrow"><span class="muted">If that is wrong, try</span>${(rc.result.alternatives || []).map(a => `<button class="btn" data-use="${a}">${a}</button>`).join("")}</div>
+        <div class="altrow"><button class="btn primary big" data-use="${rc.result.bpm}">Use ${rc.result.bpm}</button><button class="btn big" data-rec>Try again</button></div></div>`) : "";
+    const manual = rc.result || rc.msg ? `<div class="altrow"><label for="manual">or type it</label><input type="number" id="manual" min="40" max="300" step="0.1"><button class="btn" data-manual>Save</button></div>` : "";
+    return `<div class="booth"><div class="muted">Track ${m.qi + 1} of ${m.missing.length}</div><div class="what">${esc(t.pos || "(single)")} · ${esc(t.artist)} – ${esc(t.release)}</div>
+      <div class="det">${esc(t.track)}${t.rpm ? " · " + esc(t.rpm) + " rpm" : ""}${t.catno ? " · " + esc(t.catno) : ""}${r.shelf ? ` · <span class="shelf">${esc(r.shelf)}</span>` : ""}</div>
+      <div class="instr"><strong>1</strong><div>Put the record on and start the turntable at normal speed, pitch at 0. Then press Record.</div></div>
+      <div class="altrow"><label for="dev">Input</label><select id="dev"></select></div>
+      <div class="level" aria-hidden="true"><i id="lvl"></i></div>
+      ${rc.msg ? `<p class="hint-err" role="alert">${esc(rc.msg)}</p>` : ""}${warnBox(rc, t)}
+      <div class="recrow"><div class="ring" id="ring" style="--p:${(SECS - rc.left) / SECS * 100}"><span class="num" id="secs">${rc.left}</span></div>
+      <button class="btn primary big" data-rec ${rc.phase !== "idle" ? "disabled" : ""}>${rc.phase === "rec" ? "Recording…" : rc.phase === "calc" ? "Computing…" : rc.result ? "Record again" : "Record " + SECS + " s"}</button>
+      <button class="btn big" data-skiptrack>Skip this track</button></div>${res}${manual}<div class="altrow"><button class="btn link" data-tapmode>‹ Back to tap tempo</button></div></div>`;
+  }
+  if (m.step === "review") return m.err ? `<h2>The BPMs could not be checked</h2><p class="hint-err">${esc(m.err)}</p><div class="actions"><button class="btn primary big" data-review>Try again</button><button class="btn big" data-print>Make labels anyway</button></div>` : `<p><span class="spin"></span>Checking the BPMs before printing…</p>`;
+  if (m.step === "suspect") {
+    const t = m.suspects[0], who = `<div class="rel"><div><div class="who">${esc(t.pos || "–")} · ${esc(t.artist)} – ${esc(t.release)}</div><div class="what">${esc(t.track)}${t.rpm ? " · " + esc(t.rpm) + " rpm" : ""} · ${esc(t.styles)}</div></div></div>`;
+    if (m.confirmKeep) return `<h2>Print ${t.bpm} BPM although it is likely wrong?</h2>${who}<div class="actions"><button class="btn primary big" data-goback>No, go back</button><button class="btn big" data-fix="${t.bpm}">Yes, print ${t.bpm}</button></div>`;
+    return `<h2>${t.bpm} BPM looks wrong</h2>${who}<p class="muted">The other tracks are around ${t.others} BPM, and ${t.bpm} is unusual for this style. It comes from: ${esc(t.source)}.</p>
+      <div class="altrow">${t.suggestions.map(s => `<button class="btn primary big" data-fix="${s.bpm}">Use ${s.bpm} (${esc(s.why)})</button>`).join("")}<button class="btn big" data-rerec>Record it again</button></div>
+      <div class="altrow"><label for="fixv">or type it</label><input type="number" id="fixv" min="40" max="300" step="0.1"><button class="btn" data-fixtyped>Save</button></div>
+      <div class="actions"><button class="btn" data-keep>${t.bpm} is right</button></div>`;
+  }
+  if (m.step === "partial") { const list = m.missing.filter(t => m.partial.includes(t.discogs_id)), ids = [...new Set(list.map(t => t.discogs_id))];
+    return `<h2>${list.length} track${list.length === 1 ? " is" : "s are"} still without a BPM</h2><p class="muted">The other tracks on ${ids.length === 1 ? "this release" : "these releases"} have one. Analyse the rest now, or print with empty circles?</p>
+      <div>${ids.map(id => { const ts = list.filter(t => t.discogs_id === id); return `<div class="rel"><div><div class="who">${esc(ts[0].artist)} · ${esc(ts[0].release)}</div><div class="what">${ts.map(t => esc((t.pos || "–") + " " + t.track)).join(" · ")}</div></div></div>`; }).join("")}</div>
+      <div class="actions"><button class="btn primary big" data-recrest>Record them now</button><button class="btn big" data-print>Print with empty circles</button></div>`; }
+  if (m.step === "make") return `<h2>Putting the sheet together</h2><p><span class="spin"></span>Reusing labels on file and drawing the rest…</p><p class="muted">The first run starts Docker if it is stopped, which can take a minute.</p>
+      <ul class="qlist" style="list-style:none;padding:0;margin:0">${m.items.map(r => `<li class="q" style="grid-template-columns:96px minmax(0,1fr)"><div class="lab">${card(r)}</div><div style="min-width:0"><div class="t">${esc(r.artist)}</div><div class="s">${esc(r.title)}</div></div></li>`).join("")}</ul>`;
+  const j = m.result || {}, mm = /(\d+) label\(s\) reused, (\d+) drawn/.exec(j.out || "");
+  if (!j.ok) return `<h2>The labels were not made</h2><pre class="note" style="white-space:pre-wrap;margin:0">${esc(j.out || "No answer from the service.")}</pre><div class="actions"><button class="btn primary" data-retry>Try again</button><button class="btn" data-go="collection">Back to collection</button></div>`;
+  return `<h2>${j.pdf ? "Ready to print" : "Nothing to print"}</h2>${j.pdf ? `<div class="file"><div class="ic">PDF</div><div style="flex:1;min-width:160px"><div class="who">Labels, shelf order</div><div class="muted num">${m.ids.length} release${m.ids.length === 1 ? "" : "s"}${mm ? ` · ${mm[1]} reused, ${mm[2]} drawn` : ""}</div></div>
+      <div class="actions"><a class="btn primary" href="/pdf" target="_blank" rel="noopener">Open the PDF</a>${j.bpm_pdf ? `<a class="btn" href="/pdf-bpm" target="_blank" rel="noopener">Open the BPM labels</a>` : ""}</div></div>
+    <div class="note">The PDF was also opened in Preview. Print at 100%, no "fit to page".</div>` : `<div class="note">No PDF: the ticked releases are not in the records file.</div>`}
+    ${collectBox(m)}
+    ${m.saved.length ? `<div class="note">${m.saved.length} BPM${m.saved.length > 1 ? "s" : ""} saved to the records and the Discogs BPM field: ${m.saved.map(esc).join(", ")}.</div>` : ""}
+    <details><summary class="muted" style="cursor:pointer">Log</summary><pre class="note" style="white-space:pre-wrap;margin:8px 0 0">${esc(j.out || "")}</pre></details>
+    <div class="actions"><button class="btn primary" data-go="collection">Back to collection</button><button class="btn" data-clear>Clear the queue</button></div>`;
+}
+function setPanel() { const p = $("#panel"); if (!p) return; const old = $("#listen"), keep = old && old.querySelector("iframe") ? old : null; p.innerHTML = panel();
+  const nw = $("#listen"); if (keep && nw && nw.dataset.lk === keep.dataset.lk) nw.replaceWith(keep);   // LISTEN.node: the same player node goes back in, so the music keeps playing
+  if (S.make.step === "bpm" && S.make.rec.saving) { p.querySelectorAll("button").forEach(b => b.disabled = true); p.insertAdjacentHTML("beforeend", `<p class="muted" role="status"><span class="spin"></span>Saving… writing to Discogs can take a while.</p>`); } const st = $(".steps"); if (st) st.outerHTML = stepper();
+  const fb = $("#flowback"); if (fb) fb.outerHTML = flowBack(S.make); makeAfterRender(); }
+async function startCheck() {
+  const m = S.make;
+  try {
+    const j = await jget("/missing?ids=" + encodeURIComponent(m.ids.join(",")));
+    if (S.make !== m) return;
+    if (j.error) m.err = j.error; else { m.missing = j.missing || []; m.speeds = j.speeds || []; m.unknown = j.unknown || []; }
+  } catch (e) { if (S.make !== m) return; m.err = String(e); }
+  m.checked = true; if (S.view === "make-labels") setPanel();
+}
+function makeAfterRender() {
+  const m = S.make; if (!m) return;
+  if (m.step === "check" && !m.checked && !m.checking) { m.checking = true; startCheck(); }
+  if (m.step === "bpm") { if (m.mode === "mic") fillDevices(); else { tapShow(); guideAfterRender(); listenLoad(); } }
+}
+function next() {
+  const m = S.make;
+  if (m.step === "check") m.step = m.speeds.length ? "speeds" : m.missing.length ? "bpm" : "make";
+  else if (m.step === "speeds") m.step = m.missing.length ? "bpm" : "make";
+  else if (m.step === "bpm") m.step = "make";
+  if (m.step === "make") return review();           // nothing is printed before the BPMs have been checked again
+  setPanel();
+}
+function toMake() { const m = S.make; m.step = "make"; setPanel(); assemble(); }
+async function review() {
+  const m = S.make; clearTimers(); m.step = "review"; m.err = ""; m.confirmKeep = false; setPanel();
+  let j;
+  try { j = await jget("/missing?ids=" + encodeURIComponent(m.ids.join(","))); } catch (e) { j = {error: String(e)}; }
+  if (S.make !== m || m.step !== "review") return;
+  if (j.error) { m.err = j.error; return setPanel(); }
+  m.missing = j.missing || []; m.partial = j.partial || []; m.suspects = j.suspects || []; m.unknown = j.unknown || [];
+  if (m.unknown.length >= m.ids.length) { m.step = "check"; return setPanel(); }   // nothing to print: never reach "No PDF"
+  if (m.suspects.length) m.step = "suspect"; else if (m.partial.length) m.step = "partial"; else return toMake();
+  setPanel();
+}
+function record_(tracks, after) { const m = S.make; m.missing = tracks; m.qi = 0; m.fix = after; m.rec = {phase: "idle", left: SECS, result: null, msg: "", taps: [], scale: 1}; m.step = "bpm"; setPanel(); }
+async function fixBpm(v) {
+  const m = S.make, t = m.suspects[0];
+  if (m.saving) return;
+  m.saving = true;
+  let j;
+  try { j = await jpost("/bpm/save", {id: t.discogs_id, pos: t.pos, bpm: v, source: "checked"}); } catch (e) { j = {ok: false, error: String(e)}; }
+  m.saving = false;
+  if (j.ok) watchPush(j.job, relName(t));        // even if the user has moved on
+
+  if (S.make !== m || m.step !== "suspect") return;
+  if (!j.ok) return toast("Not saved: " + (j.error || ""));
+  if (v !== t.bpm) m.saved.push(`${t.pos || "–"} ${v}`);
+  review();
+}
+async function assemble() {
+  const m = S.make; if (m.running) return; m.running = true;
+  try { m.result = await jpost("/labels", {ids: m.ids, section: m.src === "collection" ? "latest" : "", no_mb: true}); }
+  catch (e) { m.result = {ok: false, out: "Error: " + e}; }
+  m.running = false; m.step = "done";
+  m.ids.forEach(id => { if (m.result.ok && m.result.pdf) rel(id).store = "stored"; });
+  if (S.make === m && S.view === "make-labels") setPanel();
+  if (m.result.ok) {                              // last step: offer to add releases that are not in the Discogs collection yet
+    await fillStubs(m.ids);
+    try { const j = await jget("/collection/outside?ids=" + encodeURIComponent(m.ids.filter(id => !(m.unknown || []).includes(id)).join(","))); m.outside = j.outside || []; } catch (e) { m.outside = []; }
+    if (S.make === m && S.view === "make-labels") setPanel();
+  }
+}
+const isStub = r => !r.tracks && r.artist === "Release " + r.id;   // a pasted id not in the collection list yet
+async function fillStubs(ids) {                 // after the labels are made the records file knows the artist and title: show them
+  const need = ids.filter(id => isStub(rel(id))); if (!need.length) return;
+  try { const j = await jget("/bpm/tracks?ids=" + encodeURIComponent(need.join(",")));
+    (j.tracks || []).forEach(t => { const r = rel(String(t.discogs_id)); if (isStub(r) && t.artist) { r.artist = t.artist; r.title = t.release || ""; } }); }
+  catch (e) { /* the box then shows the release number; nothing else depends on it */ }
+}
+async function collect() {
+  const m = S.make; if (!m.outside || !m.outside.length || (m.collect && m.collect.state !== "failed")) return;
+  m.collect = {state: "running", results: []}; setPanel();
+  const got = m.collGot = m.collGot || {};                // results already seen: a retry sends only the ids with no added/already result
+  const todo = m.outside.filter(id => !got[id]);
+  let j;
+  try { j = await jpost("/collection/add", {ids: todo.length ? todo : m.outside}); } catch (e) { j = {ok: false, error: String(e)}; }
+  if (!j.ok) { m.collect = {state: "failed", msg: j.error || "", results: []}; return setPanel(); }
+  for (let i = 0; i < 600; i++) {
+    await new Promise(r => setTimeout(r, 2000));
+    let s; try { s = await jget("/bpm/push?job=" + encodeURIComponent(j.job)); } catch (e) { continue; }
+    if (s.state === "queued" || s.state === "running") {      // per-release progress: "n of N done"
+      (s.results || []).forEach(x => { if (x.collection === "added" || x.collection === "already") got[x.id] = x; });
+      m.collect.results = s.results || []; m.collect.total = s.total || m.outside.length;
+      const pg = $("#collprog"); if (pg) pg.textContent = collProg(m.collect, m); continue;
+    }
+    m.collect = s.state === "unknown" ? {state: "failed", msg: s.msg || "The service lost track of the job (it may have restarted). Check your Discogs collection before trying again.", results: []}
+      : {state: s.state, msg: s.msg, results: s.results || []};
+    if (m.collect.state === "done") { (m.collect.results).forEach(x => { if (x.collection === "added" || x.collection === "already") got[x.id] = x; });
+      m.collect.results = m.outside.map(id => (m.collect.results.find(x => x.id === id)) || got[id]).filter(Boolean); }
+    break;
+  }
+  if (m.collect.state === "running") m.collect = {state: "failed", msg: "No answer from the service after 20 minutes. Check your Discogs collection before trying again.", results: []};
+  if (S.make === m && S.view === "make-labels") setPanel();
+}
+function collProg(c, m) { const n = (c.results || []).length, tot = c.total || (m.outside || []).length; return n ? `${n} of ${tot} done` : ""; }
+function collectBox(m) {
+  const name = id => { const r = rel(id); return esc([r.artist, r.title].filter(Boolean).join(" – ") || id); };
+  if (!m.outside || !m.outside.length) return "";
+  const c = m.collect;
+  if (!c) return `<div class="note"><strong>Not in your Discogs collection yet:</strong> ${m.outside.map(name).join(", ")}.
+      Add ${m.outside.length === 1 ? "it" : "them"} now? The BPMs saved on this Mac then go into the Discogs BPM field too.
+      <div class="actions"><button class="btn primary" data-collect>Add to my Discogs collection</button><button class="btn" data-nocollect>Not now</button></div></div>`;
+  if (c.state === "skipped") return `<div class="note">Not added to Discogs. You can add ${m.outside.length === 1 ? "it" : "them"} later by making labels again.</div>`;
+  if (c.state === "running") return `<div class="note" role="status"><span class="spin"></span>Adding to your Discogs collection… (a few seconds per release) <span id="collprog">${collProg(c, m)}</span></div>`;
+  if (c.state === "failed") return `<div class="note"><span class="hint-err">Not added: ${esc(c.msg || "error")}</span><div class="actions"><button class="btn" data-collect>Try again</button></div></div>`;
+  return `<div class="note"><strong>Discogs:</strong> ${c.results.map(x => `${name(x.id)}: ${x.collection === "failed" ? `<span class="hint-err">not added (${esc(x.discogs || "error")})</span>` : (x.collection === "added" ? "added to your collection" : "was already in your collection") + (x.discogs ? ` (${/^warning:/.test(x.discogs) ? `<span class="hint-err">warning: BPM field: ${esc(x.discogs.replace(/^warning:\s*/, ""))}</span>` : `BPM field: ${esc(x.discogs)}`})` : "")}`).join("; ")}.</div>`;
+}
+/* recording at the turntable (same method as the classic page) */
+let ctx = null, stream = null, proc = null, chunks = [], peak = 0;
+function wav(chunks, rate) {
+  const n = chunks.reduce((a, c) => a + c.length, 0), b = new ArrayBuffer(44 + n * 2), v = new DataView(b);
+  const w = (o, s) => [...s].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
+  w(0, "RIFF"); v.setUint32(4, 36 + n * 2, true); w(8, "WAVEfmt "); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+  v.setUint32(24, rate, true); v.setUint32(28, rate * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, "data"); v.setUint32(40, n * 2, true);
+  let o = 44; for (const c of chunks) for (const x of c) { v.setInt16(o, Math.max(-1, Math.min(1, x)) * 32767, true); o += 2; }
+  return new Blob([b], {type: "audio/wav"});
+}
+async function fillDevices() {
+  const sel = $("#dev"); if (!sel) return;
+  try {
+    if (!S.make.devOk) { (await navigator.mediaDevices.getUserMedia({audio: true})).getTracks().forEach(t => t.stop()); S.make.devOk = true; }
+    const list = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === "audioinput"), last = localStorage.getItem("bpmDevice");
+    sel.innerHTML = list.map(d => `<option value="${esc(d.deviceId)}" ${d.deviceId === last ? "selected" : ""}>${esc(d.label || "Input")}</option>`).join("");
+    sel.onchange = () => localStorage.setItem("bpmDevice", sel.value);
+  } catch (e) { S.make.rec.msg = "Microphone not available: " + e.message; const p = $("#panel"); if (p && !S.make.devWarned) { S.make.devWarned = true; setPanel(); } }
+}
+async function record() {
+  const m = S.make, rc = m.rec, dev = $("#dev") && $("#dev").value;
+  rc.msg = ""; rc.result = null; chunks = []; peak = 0;
+  try { stream = await navigator.mediaDevices.getUserMedia({audio: {deviceId: dev ? {exact: dev} : undefined, echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1}}); }
+  catch (e) { rc.msg = "Microphone error: " + e.message; return setPanel(); }
+  rc.phase = "rec"; rc.left = SECS; setPanel();
+  ctx = new AudioContext(); const src = ctx.createMediaStreamSource(stream); proc = ctx.createScriptProcessor(4096, 1, 1);
+  proc.onaudioprocess = e => { const d = new Float32Array(e.inputBuffer.getChannelData(0)); chunks.push(d); let k = 0; for (const x of d) k = Math.max(k, Math.abs(x)); peak = Math.max(peak, k); const lv = $("#lvl"); if (lv) lv.style.width = Math.min(100, k * 200) + "%"; };
+  src.connect(proc); proc.connect(ctx.destination);
+  const t0 = Date.now();
+  await new Promise(done => every(() => {
+    const left = Math.max(0, SECS - Math.floor((Date.now() - t0) / 1000)); rc.left = left;
+    const ring = $("#ring"), secs = $("#secs"); if (ring) ring.style.setProperty("--p", (SECS - left) / SECS * 100); if (secs) secs.textContent = left;
+    if (Date.now() - t0 >= SECS * 1000) { clearTimers(); done(); }
+  }, 250));
+  proc.disconnect(); src.disconnect(); stream.getTracks().forEach(t => t.stop()); const rate = ctx.sampleRate; ctx.close();
+  if (peak < 0.01) { rc.phase = "idle"; rc.left = SECS; rc.msg = "Almost no signal. Check the input and the volume, then try again."; return setPanel(); }
+  rc.phase = "calc"; setPanel();
+  try { const j = await (await fetch("/bpm/analyze", {method: "POST", headers: {"Content-Type": "audio/wav"}, body: wav(chunks, rate)})).json();
+    if (j.error) rc.msg = "Error: " + j.error; else rc.result = j; } catch (e) { rc.msg = "Error: " + e; }
+  rc.phase = "idle"; rc.left = SECS; setPanel();
+}
+/* ---------- tempo guide: is a tapped / typed BPM plausible for the styles? (service: /bpm/check, /bpm/guide) ---------- */
+function stylesOf(t) { return (Array.isArray(t.styles) ? t.styles : String(t.styles || "").split(",")).map(x => String(x).trim()).filter(Boolean); }
+async function checkBpm(v, t) {
+  try { const j = await jget("/bpm/check?bpm=" + encodeURIComponent(v) + "&styles=" + encodeURIComponent(stylesOf(t).join(","))); return j && !j.error ? j : {ok: true}; }
+  catch (e) { return {ok: true}; }               // a failed check never blocks saving
+}
+function warnBox(rc, t) {
+  const w = rc.warn; if (!w) return "";
+  const g = (w.guides || []).map(esc).join(" or "), v = esc(w.v), st = esc(w.style || "style");
+  const text = w.kind === "unusual" ? `${v} is unusual for ${st} (usually ${g}). Save it anyway?`
+    : `You tapped ${v}. Your ${st} is usually ${g}: ${v} looks ${w.kind}. Save ${esc(w.suggestion)} or keep ${v}?`;
+  return `<div class="note warnbox" role="alert"><p class="hint-err" style="margin-top:0">${text}</p><div class="altrow">${w.kind !== "unusual" && w.suggestion != null ? `<button class="btn primary big" data-warn-use>Save ${esc(w.suggestion)}</button>` : ""}<button class="btn big" data-warn-keep>Keep ${esc(v)}</button><button class="btn big" data-warn-cancel>Cancel</button></div></div>`;
+}
+let guideP = null;                             // one /bpm/guide request per page load
+function loadGuide() { return guideP || (guideP = jget("/bpm/guide").then(j => (j && j.styles) || []).catch(() => { guideP = null; return []; })); }
+let guideList = null;                         // the whole guide, for the editor's Tempo guide table
+const HINTS = {};                             // styles -> "Usual for …" (one /bpm/guide?styles= request per style mix)
+function hintText(t) { return HINTS[stylesOf(t).join(",")] || ""; }
+function guideHint(j) {                       // "Usual: Deep House ~124 · Dubstep ~70": each style of a mixed record with its own range
+  const ps = ((j && j.per_style) || []).filter(x => x.guides && x.guides.length).slice(0, 3);
+  return ps.length ? "Usual: " + ps.map(x => x.style + " ~" + x.guides.join(" or ~")).join(" · ") : "";
+}
+function guideAfterRender() {
+  const m = S.make; if (!m || m.step !== "bpm" || m.mode === "mic") return;
+  const t = m.missing && m.missing[m.qi]; if (!t) return;
+  const key = stylesOf(t).join(","); if (!key || key in HINTS) return;
+  HINTS[key] = "";
+  jget("/bpm/guide?styles=" + encodeURIComponent(key)).then(j => {
+    HINTS[key] = guideHint(j);
+    const h = $("#tphint"), now = S.make && S.make.missing && S.make.missing[S.make.qi]; if (h && now && stylesOf(now).join(",") === key) h.textContent = HINTS[key];
+  }).catch(() => { delete HINTS[key]; });
+}
+function guideTable(l) { return l.length ? `<table><tbody>${l.slice(0, 40).map(x => `<tr><td>${esc(x.style)}</td><td class="num">~${x.guides.map(esc).join(" / ~")}</td><td class="num muted">${esc(x.tracks)} tracks</td></tr>`).join("")}</tbody></table>` : `<p class="muted">Nothing learned yet.</p>`; }
+async function useBpm(v, source, checked) {
+  const m = S.make, rc = m.rec, t = m.missing[m.qi];
+  if (rc.saving || rc.checking) return;        // one save per track: a second click would skip the next track
+  if (!checked && (source === "tap" || source === "manual" || (source === "mic" && m.back === "edit")) && (m.fix !== "checked" || m.back === "edit")) {
+    rc.checking = true; const res = await checkBpm(v, t); rc.checking = false;
+    if (S.make !== m || m.rec !== rc) return;  // the track was left while checking
+    if (!res.ok) { rc.warn = Object.assign({}, res, {v, source}); return softPanel(rc, t); }
+  }
+  rc.warn = null; rc.saving = true; rc.msg = ""; softPanel(rc, t);
+  let j;
+  try { j = await jpost("/bpm/save", {id: t.discogs_id, pos: t.pos, bpm: v, source: m.fix || source}); }
+  catch (e) { j = {ok: false, error: String(e)}; }
+  rc.saving = false;
+  const here = S.make === m && m.rec === rc;   // false if the track was left while saving
+  if (!j.ok) { if (here) { rc.msg = "Not saved: " + (j.error || ""); softPanel(rc, t); } return; }
+  watchPush(j.job, relName(t));
+  m.saved.push(`${t.pos || "–"} ${v}`);
+  toast(`${t.pos || "Track"} saved: ${v} BPM`);
+  const r = rel(t.discogs_id); if (r.recorded && t.bpm == null) r.with_bpm = Math.min(r.tracks, r.with_bpm + 1);
+  if (here) advanceTrack();
+}
+/* ---------- tap tempo (maths in ui/tap.js) ---------- */
+function tapBpm() { const rc = S.make.rec, a = Tap.analyse(rc.taps); return a.bpm == null ? null : Tap.scale(a.bpm, rc.scale); }
+function softPanel(rc, t) {   // tap view: redraw only the message and the warning; a full setPanel would reload the player
+  const h = $("#tphint"), msg = $("#rcmsg");
+  if (!$("#listen") || !h || !msg) return setPanel();
+  dropWarn(); msg.textContent = rc.msg || ""; msg.hidden = !rc.msg;
+  if (rc.warn) h.insertAdjacentHTML("afterend", warnBox(rc, t));
+  tapShow();
+}
+function dropWarn() { const b = q1(".warnbox"); if (b) b.remove(); }
+function tapShow() {
+  const m = S.make; if (!m || m.step !== "bpm" || m.mode === "mic") return;
+  const rc = m.rec, a = Tap.analyse(rc.taps), v = tapBpm(), b = $("#tapbpm"), i = $("#tapinfo"), s = q1("[data-tapsave]");
+  if (b) b.textContent = v == null ? "–" : v;
+  if (i) i.textContent = !a.taps ? "Start tapping" : `${a.taps} tap${a.taps === 1 ? "" : "s"} · ${!a.ready ? `keep going (${Tap.MIN_TAPS - a.taps} more)` : a.steady ? "steady ✓" : "not steady yet, keep tapping"}${rc.scale !== 1 ? ` · ×${rc.scale}` : ""}`;
+  if (s) { s.disabled = !(a.ready && a.steady && !rc.saving); s.textContent = a.ready && a.steady && v ? `Save ${v}` : "Save"; }   // an uneven run is never saved
+}
+function tapNow() {
+  const m = S.make; if (!m || m.step !== "bpm" || m.mode === "mic" || m.rec.saving) return;
+  if (m.rec.warn) { m.rec.warn = null; dropWarn(); }   // a new tap makes the old warning stale
+  m.rec.taps = Tap.add(m.rec.taps, performance.now()); tapShow();
+  const btn = q1("[data-tap]"); if (btn) { btn.classList.add("hit"); setTimeout(() => btn.classList.remove("hit"), 80); }
+}
+/* ---------- listen online + Discogs tracklist (service: /shelves/clips, /bpm/tracks); never blocks tapping ---------- */
+const LISTEN = {clips: {}, tl: {}, vid: {}, failed: {}};   // failed: asked once this visit, not asked again on every render
+function listenHtml(t) {
+  const id = t.discogs_id, c = LISTEN.clips[id], tl = LISTEN.tl[id];
+  if (!c) return '<div class="muted">Listen online: looking for a player…</div>';
+  let pl;
+  if (c.bandcamp) pl = `<iframe title="Bandcamp player" src="${esc(c.bandcamp)}" loading="lazy"></iframe>`;
+  else if (c.videos && c.videos.length) { const v = LISTEN.vid[id] || c.videos[0].id;
+    pl = `<iframe title="YouTube player" src="https://www.youtube-nocookie.com/embed/${esc(v)}" allow="autoplay; encrypted-media" allowfullscreen></iframe><div class="vids">${c.videos.map(x => `<button data-lvid="${esc(id)}|${esc(x.id)}" aria-pressed="${x.id === v}">${esc(x.title)}</button>`).join("")}</div>`; }
+  else pl = '<div class="muted" style="flex:1">No online player for this release: use the turntable.</div>';
+  const list = tl && tl.length ? `<div class="tl"><div class="muted">Discogs tracklist</div>${tl.map(x => `<div${x.pos === t.pos ? ' class="now"' : ""}>${esc(x.pos)} ${esc(x.track)}</div>`).join("")}</div>` : "";
+  return `<div class="muted">Listen online</div><div class="lrow">${pl}${list}</div>${c.bandcamp || (c.videos && c.videos.length) ? `<div class="muted">Check that the player's title matches ${esc(t.pos || "")} ${esc(t.track)} before tapping.</div>` : ""}`;
+}
+async function listenLoad() {
+  const m = S.make, t = m && m.missing && m.missing[m.qi]; if (!t || m.step !== "bpm") return;
+  const id = t.discogs_id, now = () => { const e = $("#listen"), c = S.make && S.make.missing && S.make.missing[S.make.qi]; if (e && c && c.discogs_id === id && c.pos === t.pos && !e.querySelector("iframe") ) e.innerHTML = listenHtml(c); };
+  // one request per release (the promise is kept), and a failed answer is not cached, so the next visit tries again
+  const pend = LISTEN.pend = LISTEN.pend || {};
+  if (!LISTEN.clips[id] && !LISTEN.failed["c" + id]) { pend["c" + id] = pend["c" + id] || jget("/shelves/clips?id=" + encodeURIComponent(id)).then(c => { if (c && !c.error) LISTEN.clips[id] = c; else LISTEN.failed["c" + id] = true; return c; }, () => { LISTEN.failed["c" + id] = true; return null; }).finally(() => { delete pend["c" + id]; }); await pend["c" + id]; }
+  if (!LISTEN.tl[id] && !LISTEN.failed["t" + id]) { pend["t" + id] = pend["t" + id] || jget("/bpm/tracks?ids=" + encodeURIComponent(id)).then(j => { if (j && !j.error) LISTEN.tl[id] = (j.tracks || []).filter(x => String(x.discogs_id) === String(id)); else LISTEN.failed["t" + id] = true; }, () => { LISTEN.failed["t" + id] = true; }).finally(() => { delete pend["t" + id]; }); await pend["t" + id]; }
+  now();
+}
+// when the player iframe grabs the keyboard, the space bar stops reaching the page: offer a way back
+window.addEventListener("blur", () => { setTimeout(() => { const b = q1("[data-tapfocus]"), m = S.make; if (b && m && m.step === "bpm" && document.activeElement && document.activeElement.tagName === "IFRAME") b.hidden = false; }, 0); });
+window.addEventListener("focus", () => { const b = q1("[data-tapfocus]"); if (b) b.hidden = true; });
+function tapRefocus() { const b = q1("[data-tapfocus]"); if (b) b.hidden = true; window.focus(); const t = q1("[data-tap]"); if (t) t.focus(); }
+function q1(sel) { return document.querySelector(sel); }
+document.addEventListener("pointerdown", e => { if (e.button === 0 && e.target.closest("[data-tap]")) { e.preventDefault(); tapNow(); } });
+function spaceIgnored(el) {   // the Tap button itself is a tap target (the "space bar" bar focuses it); any other field or button keeps its own space
+  const tgt = el && el.closest && el.closest("input, textarea, select, button, [contenteditable]");
+  return !!tgt && !tgt.matches("[data-tap]");
+}
+document.addEventListener("keydown", e => {
+  if (e.code !== "Space" || e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
+  const m = S.make; if (!m || m.step !== "bpm" || m.mode === "mic" || !$("#tapbpm")) return;
+  if (spaceIgnored(e.target)) return;   // typing a BPM or on another button: leave the space alone
+  e.preventDefault(); tapNow();
+});
+function advanceTrack() {
+  const m = S.make; clearTimers(); m.rec = {phase: "idle", left: SECS, result: null, msg: "", taps: [], scale: 1};
+  if (m.qi + 1 >= m.missing.length) { m.fix = null; if (m.back === "edit") { m.back = null; m.step = "edit"; return loadEdit(); } review(); } else { m.qi++; setPanel(); }
+}
+
+/* ---------- new arrivals ---------- */
+function parseIds(t) { const ids = []; for (const tok of t.split(/[\s,;]+/)) { const m = tok.match(/release\/(\d+)/) || tok.match(/^(\d{4,})$/); if (m && !ids.includes(m[1])) ids.push(m[1]); } return ids; }
+function arrivals() {
+  const ids = parseIds(S.arr);
+  const list = ids.map(id => { const r = S.byId[id];
+    return `<div class="f"><span class="id num">${id}</span><div style="min-width:0">${r ? `<div class="who">${esc(r.artist)}</div><div class="what">${esc(r.title)}</div>` : `<div class="who">Release ${id}</div><div class="what">Its tracks and BPMs are fetched from Discogs when you continue.</div>`}</div>
+    ${r ? statusPill(r) : `<span class="pill none">${I.none}Will be fetched</span>`}</div>`; }).join("");
+  return `<div class="arr"><div><h1>New arrivals</h1><p class="muted" style="margin-top:4px">Paste Discogs release IDs or links, one per line or separated by commas.</p></div>
+    <div class="field"><label for="ta">Releases</label><textarea id="ta" placeholder="12345678&#10;https://www.discogs.com/release/87654321-Artist-Title">${esc(S.arr)}</textarea>
+    <span class="hint">${ids.length ? `${ids.length} release${ids.length > 1 ? "s" : ""} recognised` : "Nothing recognised yet"}</span></div>
+    <div class="found">${list}</div>
+    <div class="actions"><button class="btn primary big" data-arrmake ${ids.length ? "" : "disabled"}>Make labels${ids.length ? " (" + ids.length + ")" : ""}</button><button class="btn big" data-editbpm-arr ${ids.length ? "" : "disabled"}>Edit BPMs</button><button class="btn big" data-go="collection">Open the collection</button></div></div>`;
+}
+
+/* ---------- events ---------- */
+document.addEventListener("click", e => {
+  const t = e.target, q = sel => t.closest(sel); let el;
+  if ((el = q("[data-go]"))) return go(el.dataset.go);
+  if ((el = q("[data-pick]"))) { const id = el.dataset.pick; el.checked ? S.sel.add(id) : S.sel.delete(id); return refreshList(); }
+  if ((el = q("[data-row]")) && !q("button") && !q("input")) { const id = el.dataset.row; S.sel.has(id) ? S.sel.delete(id) : S.sel.add(id); return refreshList(); }
+  if ((el = q("[data-drop]"))) { S.sel.delete(el.dataset.drop); return refreshList(); }
+  if ((el = q("[data-mode]"))) { S.mode = el.dataset.mode; return refreshList(true); }
+  if ((el = q("[data-sort]"))) { S.sort = el.dataset.sort; return refreshList(true); }
+  if (q("[data-more]")) return loadMore();
+  if (q("[data-make]")) return openMake("collection");
+  if (q("[data-arrmake]")) { parseIds(S.arr).forEach(id => { rel(id); }); S.sel = new Set(parseIds(S.arr)); return openMake("arrivals"); }
+  if (q("[data-next]")) return next();
+  if (q("[data-skipbpm]")) { S.make.speeds = []; return review(); }
+  if (q("[data-review]")) return review();
+  if (q("[data-print]")) return toMake();
+  if (q("[data-recrest]")) return record_(S.make.missing.filter(t => S.make.partial.includes(t.discogs_id)), null);
+  if (q("[data-rerec]")) return record_([S.make.suspects[0]], "checked");
+  if (q("[data-keep]")) { S.make.confirmKeep = true; return setPanel(); }
+  if (q("[data-goback]")) { S.make.confirmKeep = false; return setPanel(); }
+  if ((el = q("[data-fix]"))) return fixBpm(+el.dataset.fix);
+  if (q("[data-fixtyped]")) { const v = parseFloat($("#fixv").value); if (v >= 40 && v <= 300) return fixBpm(v); return toast("Type a BPM between 40 and 300"); }
+  if ((el = q("[data-spd]"))) { const [id, s, v] = el.dataset.spd.split("|"); (S.make.spd[id] = S.make.spd[id] || {})[s] = v; return setPanel(); }
+  if (q("[data-spdskip]")) { S.make.speeds = []; return next(); }
+  if (q("[data-spdsave]")) { return (async () => { const m = S.make;
+    for (const r of m.speeds) { const sides = {...(r.current || {}), ...(m.spd[r.discogs_id] || {})}; Object.keys(sides).forEach(k => { if (!sides[k]) delete sides[k]; });
+      if (!Object.keys(sides).length) continue; const j = await jpost("/rpm/save", {id: r.discogs_id, sides}); if (!j.ok) return toast("Not saved: " + (j.error || "")); }
+    next(); })(); }
+  if (q("[data-tapfocus]")) return tapRefocus();
+  if ((el = q("[data-lvid]"))) { const [i, v] = el.dataset.lvid.split("|"); LISTEN.vid[i] = v; const e = $("#listen"), m = S.make; if (e && m) e.innerHTML = listenHtml(m.missing[m.qi]); return; }
+  if (q("[data-tap]")) return;                  // handled on pointerdown (more precise than click)
+  if (q("[data-tapx2]")) { S.make.rec.scale *= 2; return tapShow(); }
+  if (q("[data-taphalf]")) { S.make.rec.scale /= 2; return tapShow(); }
+  if (q("[data-tapreset]")) { S.make.rec.taps = []; S.make.rec.scale = 1; S.make.rec.warn = null; dropWarn(); return S.make.mode === "mic" ? setPanel() : tapShow(); }   // no full re-render: the player keeps playing
+  if (q("[data-warn-use]")) { const w = S.make.rec.warn; return useBpm(w.suggestion, w.source, true); }
+  if (q("[data-warn-keep]")) { const w = S.make.rec.warn; return useBpm(w.v, w.source, true); }
+  if (q("[data-warn-cancel]")) { S.make.rec.warn = null; dropWarn(); return tapShow(); }
+  if (q("[data-tapsave]")) { const v = tapBpm(); if (v && v >= 40 && v <= 300) return useBpm(v, "tap"); return toast("The tapped BPM must be between 40 and 300"); }
+  if (q("[data-micmode]")) { S.make.mode = "mic"; return setPanel(); }
+  if (q("[data-tapmode]")) { clearTimers(); S.make.mode = "tap"; S.make.rec.msg = ""; return setPanel(); }
+  if (q("[data-rec]")) return record();
+  if ((el = q("[data-use]"))) return useBpm(+el.dataset.use, "mic");
+  if (q("[data-manual]")) { const v = parseFloat($("#manual").value); if (v >= 40 && v <= 300) return useBpm(v, "manual"); return toast("Type a BPM between 40 and 300"); }
+  if (q("[data-skiptrack]")) return advanceTrack();
+  if (q("[data-retry]")) { const m = S.make; m.step = "make"; m.result = null; setPanel(); return assemble(); }
+  if ((el = q("[data-editbpm]"))) return openEditor([el.dataset.editbpm], "collection");
+  if (q("[data-editbpm-arr]")) { parseIds(S.arr).forEach(id => { rel(id); }); return openEditor(parseIds(S.arr), "new-arrivals"); }
+  if ((el = q("[data-ed-retap]"))) return editMeasure(+el.dataset.edRetap, "tap");
+  if ((el = q("[data-ed-rescan]"))) return editMeasure(+el.dataset.edRescan, "mic");
+  if ((el = q("[data-ed-half]"))) return editFix(+el.dataset.edHalf, 0.5);
+  if ((el = q("[data-ed-double]"))) return editFix(+el.dataset.edDouble, 2);
+  if ((el = q("[data-ed-33]"))) return editFix(+el.dataset.ed33, R33);
+  if (q("[data-ed-reload]")) return loadEdit();
+  if (q("[data-ed-back]")) { const m = S.make; if (m.rec.phase !== "idle") return toast("Wait until the recording has finished"); clearTimers(); m.back = null; m.fix = null; m.step = "edit"; return loadEdit(); }   // nothing is saved
+  if (q("[data-ed-make]")) { if (!S.prevSel) S.prevSel = new Set(S.sel); S.sel = new Set(S.make.ids); return openMake("arrivals", S.make.from); }   // the Collection selection comes back when the user returns there
+  if (q("[data-collect]")) return collect();
+  if (q("[data-nocollect]")) { S.make.collect = {state: "skipped", results: []}; return setPanel(); }
+  if (q("[data-clear]")) { S.sel.clear(); S.prevSel = null; S.make = null; return go("collection"); }
+});
+document.addEventListener("input", e => {
+  if (e.target.id === "q") { S.q = e.target.value; if (S.q.trim()) loadAll(); refreshList(true); }
+  if (e.target.id === "ta") { S.arr = e.target.value; const p = e.target.selectionStart; $("#main").innerHTML = arrivals(); const n = $("#ta"); n.focus(); n.setSelectionRange(p, p); }
+});
+document.addEventListener("toggle", e => {       // the tempo guide in the BPM editor loads when it is first opened
+  if (e.target.id !== "guidebox") return;
+  S.guideOpen = e.target.open; if (!e.target.open) return;
+  loadGuide().then(l => { guideList = l; const b = $("#gbody"); if (b) b.innerHTML = guideTable(l); });
+}, true);
+addEventListener("hashchange", route);
+/* entry points of the old service: /make?ids=..&src=collection, /collection, / */
+(function boot() {
+  const p = location.pathname, qs = new URLSearchParams(location.search), ids = (qs.get("ids") || "").split(",").map(s => s.replace(/\D/g, "")).filter(Boolean);
+  if (p === "/make" && ids.length) { S.sel = new Set(ids); openMake(qs.get("src") === "collection" ? "collection" : "arrivals"); return; }
+  if (p === "/" || p === "/index.html") { if (!location.hash) location.hash = "new-arrivals"; }
+  route();
+})();
+</script>
+</body>
+</html>

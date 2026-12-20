@@ -1,0 +1,9 @@
+# Labels (info + BPM label PDFs) on macOS 10.13+ Intel, Python 3.12: every pin has a wheel tagged macosx_10_9 / 10_10 / 10_13 or is pure Python.
+# Checked with: pip download --only-binary=:all: --platform macosx_10_13_x86_64 --python-version 3.12 -r legacy/requirements.txt
+reportlab==4.2.5
+pillow==10.4.0
+fonttools==4.53.1
+openpyxl==3.1.5
+segno==1.6.1
+chardet==5.2.0
+certifi

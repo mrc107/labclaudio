@@ -1,0 +1,23 @@
+labClaudio (part of soundClaudio) - manual installation for macOS 10.13 up to 14, including macOS 13 Ventura
+(no Homebrew, no Docker). Most people should use the "Install labClaudio" app instead; this package is for when the app does not work.
+Full guide with explanations: INSTALL.md at https://github.com/mrc107/labclaudio (README.md in this folder covers the app).
+
+1. Install Python 3.12 from https://www.python.org/downloads/macos/  ("macOS 64-bit universal2 installer", 3.12.6 or later).
+   Then open  Applications > Python 3.12 > Install Certificates.command  once (it is in that folder).
+2. Put this folder (labClaudio-legacy-<version>) where you want the app to live, for example your home folder:
+   ~/labClaudio-legacy-<version>
+   Not in Downloads, Desktop or iCloud: the background service will point at it.
+3. Unblock the files (macOS marks downloads as untrusted). In Terminal, with your real version number:
+       xattr -dr com.apple.quarantine ~/labClaudio-legacy-<version>
+4. Double-click  legacy/install-legacy.command .
+   If macOS still says it cannot be opened: right-click it > Open > Open, or in Terminal:
+       cd ~/labClaudio-legacy-<version>
+       python3.12 legacy/legacy_wizard.py
+5. Follow the questions. It explains each step and asks before changing anything.
+   To only see what it would do:  python3.12 legacy/legacy_wizard.py --dry-run
+6. You need a Discogs account (the wizard opens the page where you create a personal access token).
+   The token is saved in ~/.config/soundClaudio/labClaudio/discogs.yaml, readable only by you.
+
+Run it again at any time: finished steps are recognised and skipped. Old djadmin-labels installs are moved over automatically.
+Afterwards open http://127.0.0.1:8766/ (paste release IDs) or http://127.0.0.1:8766/collection (your whole collection).
+Log: ~/Library/Logs/soundClaudio/labclaudio.log

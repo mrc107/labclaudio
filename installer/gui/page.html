@@ -1,0 +1,312 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Install labClaudio</title>
+<style>
+/* Plan: label-stock white cards on a quiet paper-grey ground, black ink, ONE accent (ultramarine) for the primary action.
+   Status colours (ok / warn / bad) are separate from the accent and always come with an icon and words.
+   Layout: top bar + main list + a right-hand print queue in shelf order; the make flow replaces the list with a stepper.
+   Type: Fira Sans (the family printed on the labels) for text, Fira Sans Condensed for names, numbers and labels. */
+:root{
+  --paper:#F2F1EC; --stock:#FFFFFF; --ink:#17181B; --ink-2:#5E6067; --rule:#DCD9CF; --accent:#2631B5; --accent-ink:#FFFFFF; --accent-soft:#E6E8F8;
+  --ok:#25704A; --ok-soft:#E1F0E7; --warn:#8F5A00; --warn-soft:#F8EBCB; --bad:#B3261E; --bad-soft:#FADFDC;
+  --label-bg:#FFFFFF; --label-ink:#111214; --shadow:0 1px 2px rgba(20,20,25,.08),0 6px 18px rgba(20,20,25,.06);
+  --font:"Fira Sans",system-ui,-apple-system,"Segoe UI",sans-serif; --cond:"Fira Sans Condensed","Arial Narrow",system-ui,sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --paper:#141519; --stock:#1D1F25; --ink:#ECEDEF; --ink-2:#A2A5AD; --rule:#31343C; --accent:#8F99FF; --accent-ink:#10122E; --accent-soft:#272B55;
+  --ok:#7CD3A1; --ok-soft:#1B3427; --warn:#E8B75B; --warn-soft:#3A2E15; --bad:#FF9C93; --bad-soft:#3E1D1A; --shadow:0 1px 2px rgba(0,0,0,.4),0 6px 18px rgba(0,0,0,.3); color-scheme:dark;}}
+:root[data-theme="dark"]{
+  --paper:#141519; --stock:#1D1F25; --ink:#ECEDEF; --ink-2:#A2A5AD; --rule:#31343C; --accent:#8F99FF; --accent-ink:#10122E; --accent-soft:#272B55;
+  --ok:#7CD3A1; --ok-soft:#1B3427; --warn:#E8B75B; --warn-soft:#3A2E15; --bad:#FF9C93; --bad-soft:#3E1D1A; --shadow:0 1px 2px rgba(0,0,0,.4),0 6px 18px rgba(0,0,0,.3); color-scheme:dark;}
+
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--paper);color:var(--ink);font:14px/1.45 var(--font);display:flex;flex-direction:column;-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
+h1,h2,h3,p{margin:0}
+h1{font:600 26px/1.15 var(--cond);letter-spacing:.005em;text-wrap:balance}
+h2{font:600 18px/1.2 var(--cond);text-wrap:balance}
+.muted{color:var(--ink-2)}
+.num{font-variant-numeric:tabular-nums}
+.cond{font-family:var(--cond)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* prototype bar */
+.pbar{display:flex;align-items:center;gap:12px;padding:6px 16px;background:var(--ink);color:var(--paper);font-size:12px;flex-wrap:wrap}
+.pbar b{font-weight:600;letter-spacing:.04em;text-transform:uppercase;font-size:11px;opacity:.75}
+.seg{display:inline-flex;border:1px solid color-mix(in srgb,var(--paper) 35%,transparent);border-radius:7px;overflow:hidden}
+.seg button{background:none;border:0;padding:4px 12px;color:inherit}
+.seg button[aria-pressed="true"]{background:var(--paper);color:var(--ink)}
+.seg2{display:inline-flex;border:1px solid var(--rule);border-radius:8px;overflow:hidden;background:var(--stock)}
+.seg2 button{border:0;background:none;padding:6px 12px}
+.seg2 button[aria-pressed="true"]{background:var(--ink);color:var(--stock)}
+.pbar .grow{flex:1}
+.pbar .note-btn{background:none;border:1px solid color-mix(in srgb,var(--paper) 35%,transparent);color:inherit;border-radius:7px;padding:4px 10px}
+.notes{position:fixed;right:16px;top:44px;z-index:30;width:min(380px,calc(100vw - 32px));background:var(--stock);color:var(--ink);border:1px solid var(--rule);border-radius:12px;box-shadow:var(--shadow);padding:16px 18px}
+.notes h2{margin-bottom:8px}.notes ol{margin:0;padding-left:18px;display:grid;gap:8px}.notes[hidden]{display:none}
+
+/* app header */
+.top{display:flex;align-items:center;gap:20px;padding:0 20px;height:54px;background:var(--stock);border-bottom:1px solid var(--rule);flex:none}
+.brand{display:flex;align-items:center;gap:9px;font:600 18px var(--cond);letter-spacing:.01em}
+.brand svg{display:block}
+.tabs{display:flex;gap:4px;height:100%}
+.tab{display:flex;align-items:center;padding:0 12px;border:0;background:none;color:var(--ink-2);font-weight:500;border-bottom:2px solid transparent;margin-bottom:-1px}
+.tab[aria-current="page"]{color:var(--ink);border-bottom-color:var(--ink)}
+.tab:hover{color:var(--ink)}
+.svc{margin-left:auto;display:flex;align-items:center;gap:8px;color:var(--ink-2);font-size:12.5px}
+.led{width:8px;height:8px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 3px var(--ok-soft)}
+main{flex:1;min-height:0;overflow:auto}
+
+/* collection */
+.wrap{display:grid;grid-template-columns:minmax(0,1fr) 352px;gap:20px;padding:20px;align-items:start;max-width:1500px;margin:0 auto}
+.head{display:flex;align-items:end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.card{background:var(--stock);border:1px solid var(--rule);border-radius:12px}
+.tools{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:12px;border-bottom:1px solid var(--rule)}
+.search{flex:1 1 220px;min-width:0;display:flex;align-items:center;gap:8px;border:1px solid var(--rule);border-radius:8px;padding:0 10px;background:var(--paper)}
+.search input{flex:1;min-width:0;border:0;background:none;padding:8px 0;outline:none}
+.search:focus-within{outline:2px solid var(--accent);outline-offset:1px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.fchip{border:1px solid var(--rule);background:var(--stock);border-radius:999px;padding:5px 11px;font-size:13px}
+.fchip[aria-pressed="true"]{background:var(--ink);color:var(--stock);border-color:var(--ink)}
+.fchip .c{opacity:.65;margin-left:5px}
+.tablewrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+th{font:500 12px var(--font);color:var(--ink-2);text-align:left;padding:9px 10px;border-bottom:1px solid var(--rule);white-space:nowrap;position:sticky;top:0;background:var(--stock)}
+td{padding:9px 10px;border-bottom:1px solid var(--rule);vertical-align:middle}
+tr:last-child td{border-bottom:0}
+tbody tr{cursor:pointer}
+tbody tr:hover td{background:color-mix(in srgb,var(--ink) 3%,transparent)}
+tbody tr.on td{background:var(--accent-soft)}
+.who{font:600 15px/1.2 var(--cond)}
+.what{color:var(--ink-2);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:360px}
+.cb{width:18px;height:18px;accent-color:var(--accent)}
+.meter{display:inline-flex;gap:2px;vertical-align:middle;margin-right:7px}
+.meter i{width:7px;height:7px;border-radius:50%;border:1.3px solid var(--ink);display:block}
+.meter i.f{background:var(--ink)}
+.pill{display:inline-flex;align-items:center;gap:5px;padding:2px 9px 2px 7px;border-radius:999px;font-size:12.5px;font-weight:500;white-space:nowrap}
+.pill svg{flex:none}
+.pill.ok{background:var(--ok-soft);color:var(--ok)}.pill.warn{background:var(--warn-soft);color:var(--warn)}.pill.none{background:var(--paper);color:var(--ink-2);border:1px solid var(--rule)}
+.shelf{font:600 13px var(--cond);letter-spacing:.03em;background:var(--paper);border:1px solid var(--rule);border-radius:5px;padding:1px 6px;white-space:nowrap}
+
+/* print queue */
+.tray{position:sticky;top:20px;display:flex;flex-direction:column;max-height:calc(100vh - 140px);min-height:300px}
+.tray .hd{padding:14px 16px 10px;border-bottom:1px solid var(--rule)}
+.tray .hd p{font-size:12.5px;margin-top:2px}
+.qlist{overflow:auto;flex:1;padding:6px 8px;margin:0;list-style:none}
+.q{display:grid;grid-template-columns:96px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px;border-radius:9px}
+.q:hover{background:color-mix(in srgb,var(--ink) 3%,transparent)}
+.q .lab{border:1px solid var(--rule);border-radius:3px;background:var(--label-bg);line-height:0;overflow:hidden}
+.q .lab svg{width:100%;height:auto;display:block}
+.q .t{font:600 14px/1.2 var(--cond);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.q .s{font-size:12px;color:var(--ink-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.q .meta{display:flex;gap:6px;align-items:center;margin-top:4px;flex-wrap:wrap}
+.x{border:0;background:none;color:var(--ink-2);width:26px;height:26px;border-radius:6px;font-size:18px;line-height:1}
+.x:hover{background:var(--paper);color:var(--ink)}
+.sum{padding:12px 16px 16px;border-top:1px solid var(--rule);display:grid;gap:10px}
+.tally{display:flex;gap:14px;flex-wrap:wrap;font-size:13px}
+.tally b{font:600 15px var(--cond)}
+.empty{padding:28px 20px;text-align:center;color:var(--ink-2)}
+.empty svg{margin-bottom:10px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:9px 16px;border-radius:9px;border:1px solid var(--rule);background:var(--stock);font-weight:500}
+.btn:hover{border-color:var(--ink-2)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.primary:hover{filter:brightness(1.08)}
+.btn.big{padding:15px 22px;font-size:16px;min-height:56px;border-radius:12px}
+.btn[disabled]{opacity:.45;cursor:not-allowed;filter:none}
+.btn.link{border:0;background:none;color:var(--accent);padding:4px 6px}
+
+/* make flow */
+.flow{max-width:860px;margin:0 auto;padding:24px 20px 60px}
+.steps{display:flex;gap:0;margin:18px 0 22px;padding:0;list-style:none;counter-reset:s}
+.steps li{flex:1;display:flex;flex-direction:column;gap:6px;font-size:12.5px;color:var(--ink-2);position:relative;min-width:0}
+.steps li .dots{display:flex;align-items:center;gap:0}
+.steps li .dot{width:14px;height:14px;border-radius:50%;border:2px solid var(--ink-2);background:var(--paper);flex:none}
+.steps li .bar{flex:1;height:2px;background:var(--rule)}
+.steps li:last-child .bar{display:none}
+.steps li.done{color:var(--ink)}.steps li.done .dot{background:var(--ink);border-color:var(--ink)}.steps li.done .bar{background:var(--ink)}
+.steps li.cur{color:var(--ink);font-weight:600}.steps li.cur .dot{border-color:var(--accent);background:var(--accent);box-shadow:0 0 0 4px var(--accent-soft)}
+.steps li.skip .dot{border-style:dashed}
+.panel{padding:22px 24px;display:grid;gap:16px}
+.rel{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 14px;padding:12px 0;border-top:1px solid var(--rule);align-items:center}
+.rel:first-of-type{border-top:0}
+.segc{display:inline-flex;border:1px solid var(--rule);border-radius:8px;overflow:hidden}
+.segc button{border:0;background:var(--stock);padding:6px 12px;border-right:1px solid var(--rule)}
+.segc button:last-child{border-right:0}
+.segc button[aria-pressed="true"]{background:var(--ink);color:var(--stock)}
+.actions{display:flex;gap:10px;flex-wrap:wrap}
+.spin{width:18px;height:18px;border-radius:50%;border:2.5px solid var(--rule);border-top-color:var(--accent);animation:sp .8s linear infinite;display:inline-block;vertical-align:-4px;margin-right:8px}
+@keyframes sp{to{transform:rotate(360deg)}}
+
+.booth{display:grid;gap:14px;text-align:left}
+.booth .what{font:700 30px/1.1 var(--cond);max-width:none;white-space:normal;color:var(--ink)}
+.booth .det{font-size:16px;color:var(--ink-2)}
+.instr{display:flex;gap:12px;align-items:flex-start;padding:14px 16px;border-radius:10px;background:var(--accent-soft);font-size:15px}
+.level{height:14px;border-radius:7px;background:var(--paper);border:1px solid var(--rule);overflow:hidden}
+.level i{display:block;height:100%;width:0;background:var(--ink);transition:width .12s}
+.recrow{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.ring{--p:0;width:64px;height:64px;border-radius:50%;background:conic-gradient(var(--accent) calc(var(--p)*1%),var(--rule) 0);display:grid;place-items:center;flex:none}
+.ring span{width:50px;height:50px;border-radius:50%;background:var(--stock);display:grid;place-items:center;font:600 17px var(--cond)}
+.result{display:grid;gap:12px;padding:16px;border:1px solid var(--rule);border-radius:12px;background:var(--paper)}
+.bigbpm{font:700 56px/1 var(--cond);letter-spacing:-.01em}
+.bigbpm small{font:500 16px var(--font);color:var(--ink-2);letter-spacing:0;margin-left:8px}
+.altrow{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.altrow button{min-height:44px}
+input[type=number],input[type=text],input[type=password],select,textarea{border:1px solid var(--rule);border-radius:8px;padding:9px 11px;background:var(--stock);min-height:40px}
+input[type=number]{width:110px}
+select{max-width:100%}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.tile{display:grid;gap:5px;font-size:12px}
+.tile .lab{border:1px solid var(--rule);border-radius:4px;background:var(--label-bg);line-height:0;overflow:hidden;position:relative}
+.tile .lab svg{width:100%;height:auto;display:block}
+.tile .ph{position:absolute;inset:0;background:color-mix(in srgb,var(--stock) 88%,transparent);display:grid;place-items:center;line-height:1.2;font-size:12px;color:var(--ink-2)}
+.tile.drawn .lab{outline:2px solid var(--accent);outline-offset:1px}
+.tile .cap{display:flex;gap:6px;align-items:center;justify-content:space-between}
+.progress{height:8px;border-radius:4px;background:var(--rule);overflow:hidden}
+.progress i{display:block;height:100%;width:0;background:var(--accent);transition:width .3s}
+.file{display:flex;gap:14px;align-items:center;padding:16px;border:1px solid var(--rule);border-radius:12px;background:var(--paper);flex-wrap:wrap}
+.file .ic{width:46px;height:56px;border:1.5px solid var(--ink);border-radius:5px;display:grid;place-items:center;font:700 11px var(--cond);background:var(--stock);flex:none}
+.note{padding:10px 12px;border-radius:9px;background:var(--paper);font-size:13px;color:var(--ink-2)}
+
+/* arrivals */
+.arr{max-width:760px;margin:0 auto;padding:28px 20px 60px;display:grid;gap:16px}
+.arr textarea{width:100%;min-height:120px;resize:vertical;font:15px/1.5 var(--font)}
+.found{display:grid;gap:8px}
+.f{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 12px;border:1px solid var(--rule);border-radius:10px;background:var(--stock)}
+.f .id{font:600 13px var(--cond);color:var(--ink-2)}
+
+/* installer */
+.stage{min-height:100%;display:grid;place-items:center;padding:28px 16px;background:radial-gradient(circle at 20% 10%,color-mix(in srgb,var(--accent) 8%,transparent),transparent 45%),var(--paper)}
+.win{width:min(560px,100%);background:var(--stock);border:1px solid var(--rule);border-radius:14px;box-shadow:var(--shadow);overflow:hidden}
+.win .bar{display:flex;align-items:center;gap:7px;padding:11px 14px;border-bottom:1px solid var(--rule);background:var(--paper);font-size:12.5px;color:var(--ink-2)}
+.win .bar i{width:11px;height:11px;border-radius:50%;background:var(--rule);display:block}
+.win .bar span{margin:0 auto;transform:translateX(-18px)}
+.win .body{padding:26px 28px 24px;display:grid;gap:16px;min-height:360px;align-content:start}
+.win .foot{display:flex;justify-content:space-between;gap:10px;padding:14px 28px;border-top:1px solid var(--rule);align-items:center}
+.log{font:12.5px/1.7 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--ink-2);min-height:130px}
+.log div::before{content:"✓ ";color:var(--ok)}
+.sizes{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.size{display:grid;gap:8px;text-align:left;border:1.5px solid var(--rule);border-radius:12px;padding:12px;background:var(--stock)}
+.size[aria-pressed="true"]{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.size .lab{border:1px solid var(--rule);border-radius:3px;background:var(--label-bg);line-height:0;display:block}
+.size .lab svg{width:100%;height:auto;display:block}
+.field{display:grid;gap:6px}
+.field label{font-weight:500}
+.hint{font-size:12.5px;color:var(--ink-2)}
+.ok-t{color:var(--ok);font-weight:500}.bad-t{color:var(--bad);font-weight:500}
+
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:10px 16px;border-radius:10px;box-shadow:var(--shadow);z-index:40;max-width:calc(100vw - 32px)}
+.toast[hidden]{display:none}
+
+@media (max-width:1040px){.wrap{grid-template-columns:minmax(0,1fr)}.tray{position:static;max-height:none}.hide-md{display:none}}
+@media (max-width:640px){.top{padding:0 12px;gap:10px}.svc{display:none}.wrap{padding:12px}.panel{padding:16px}.steps li span.t{display:none}.sizes{grid-template-columns:1fr}.hide-sm{display:none}.win .body{padding:20px}.win .foot{padding:12px 20px}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+
+body{display:block;background:var(--paper)}
+.pbar,.notes{display:none}
+.win{width:min(580px,calc(100% - 32px));margin:40px auto}
+.win .body{display:block;padding:26px 28px 24px;min-height:0}
+.win .body > div{display:grid;gap:14px}
+.win .body > div[hidden]{display:none}
+p{margin:0;line-height:1.5}
+ul.st{list-style:none;padding:0;margin:0}
+ul.st li{padding:5px 0;display:flex;gap:10px;align-items:center}
+.st .dot{width:18px;text-align:center}.st .todo{color:var(--ink-2)}.st .doing{color:var(--accent);font-weight:600}.st .done{color:var(--ok)}.st .failed{color:var(--bad);font-weight:600}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+code{background:var(--paper);padding:2px 6px;border-radius:5px;font-size:13px}
+input[type=password]{width:100%}
+.fmt{display:flex;gap:10px;align-items:flex-start;border:1.5px solid var(--rule);border-radius:12px;padding:12px 14px;cursor:pointer}
+.fmt:has(input:checked){border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.fmt input{margin-top:3px;accent-color:var(--accent)}
+.ok{color:var(--ok);font-weight:500}.bad{color:var(--bad);font-weight:500}
+ol.how{margin:0;padding-left:20px;display:grid;gap:6px}
+
+</style></head><body>
+<div class="win" role="group" aria-label="Installer window">
+ <div class="bar"><i></i><i></i><i></i><span>Install labClaudio</span></div>
+ <div class="body">
+ <div id="welcome">
+  <h1>Install labClaudio</h1>
+  <p>Makes shelf labels from your Discogs collection, with a BPM scale and a QR code to the release. This takes about a minute and changes nothing outside the install folder, your login items and one settings file for Discogs.</p>
+  <p class="muted">Install folder: <code id="dest"></code></p>
+  <div class="row"><button class="btn primary big" id="go">Install</button><button class="btn big" id="quit1">Cancel</button></div>
+ </div>
+ <div id="progress" hidden>
+  <h1 id="ptitle">Installing…</h1>
+  <div class="progress" aria-hidden="true"><i id="fill"></i></div>
+  <ul class="st" id="steps" aria-live="polite"></ul>
+  <p id="perr" class="bad"></p>
+  <div class="row"><button class="btn big" id="retry" hidden>Try again</button></div>
+  <div class="row" id="repointbox" hidden><button class="btn big" id="rp_keep">Keep the current install</button> <button class="btn big" id="rp_switch">Switch to this folder</button></div>
+ </div>
+ <div id="details" hidden>
+  <h1>Your details</h1>
+  <p>Almost done. The app reads and updates your Discogs collection, so it needs your Discogs <b>personal access token</b>.</p>
+  <ol class="how">
+   <li>Press <b>Open Discogs</b>, log in if asked, then press <i>Generate new token</i> and copy it.</li>
+   <li>Paste it here. It stays on this Mac, in a file only you can read.</li>
+  </ol>
+  <div class="row"><button class="btn" id="od">Open Discogs</button></div>
+  <input type="password" id="tok" placeholder="Paste your token" autocomplete="off" aria-label="Discogs token">
+  <p id="tokmsg" class="muted"></p>
+  <p><b>Label size</b></p>
+  <label class="fmt"><input type="radio" name="fmt" value="89x36" checked><span><b>89 × 36 mm</b><br><span class="muted">Wide label with a BPM scale (recommended)</span></span></label>
+  <label class="fmt"><input type="radio" name="fmt" value="51x29"><span><b>51 × 29 mm</b><br><span class="muted">DYMO shelf label</span></span></label>
+  <label class="row" style="gap:8px"><input type="checkbox" id="mic" class="cb"> <span>Also set up measuring BPMs with the microphone <span class="muted">(downloads a few hundred MB, can be done later)</span></span></label>
+  <div class="row"><button class="btn primary big" id="fin" disabled>Finish and start</button><button class="btn big" id="skip">Skip Discogs for now</button></div>
+  <p id="finerr" class="bad"></p>
+ </div>
+ <div id="done" hidden>
+  <h1>All set</h1>
+  <p>labClaudio is running. Open it in your browser and paste Discogs release links, or browse your collection and tick what to label.</p>
+  <p id="micnote" class="muted"></p>
+  <div class="row"><button class="btn primary big" id="oa">Open labClaudio</button><button class="btn big" id="oc">Open my collection</button><button class="btn big" id="quit2">Close installer</button></div>
+  <p class="muted">It starts by itself when you log in. To change your details later, open this installer again.</p>
+ </div>
+ </div>
+</div>
+<script>
+const KEY="__KEY__", $=id=>document.getElementById(id);
+const api=async(p,b)=>{const r=await fetch(p,{method:b===undefined?"GET":"POST",headers:{"X-Key":KEY,"Content-Type":"application/json"},body:b===undefined?undefined:JSON.stringify(b)});return r.json();};
+const show=id=>["welcome","progress","details","done"].forEach(x=>$(x).hidden=x!==id);
+let stage="welcome", timer=null, checking=null;
+function drawSteps(s){
+ $("steps").innerHTML=s.steps.map(x=>`<li class="${x.state}"><span class="dot">${{todo:"○",doing:"●",done:"✓",failed:"✗"}[x.state]}</span>${x.name}</li>`).join("");
+ $("fill").style.width=s.percent+"%";}
+async function poll(){
+ const s=await api("/api/state"); drawSteps(s);
+ if(s.error){$("ptitle").textContent="Something went wrong";$("perr").textContent=s.error;$("retry").hidden=!!s.repoint;$("repointbox").hidden=!s.repoint;return;}
+ if(s.done){show("details");return;}
+ timer=setTimeout(poll,500);}
+$("dest").textContent="…";
+(async()=>{const s=await api("/api/state");$("dest").textContent=s.dest;
+ if(s.installed){$("go").textContent="Update / repair";}
+})();
+$("go").onclick=async()=>{show("progress");$("ptitle").textContent="Installing…";$("perr").textContent="";$("retry").hidden=true;await api("/api/install",{});poll();};
+$("retry").onclick=$("go").onclick;
+$("rp_keep").onclick=$("rp_switch").onclick=async function(){$("repointbox").hidden=true;$("perr").textContent="";$("ptitle").textContent="Installing…";await api("/api/repoint",{choice:this.id=="rp_keep"?"keep":"switch"});poll();};
+$("quit1").onclick=$("quit2").onclick=async()=>{await api("/api/quit",{});document.body.innerHTML="<p style='margin:60px;font:16px system-ui'>You can close this tab.</p>";};
+$("od").onclick=()=>api("/api/open",{what:"discogs"});
+$("tok").oninput=()=>{clearTimeout(checking);$("fin").disabled=true;const t=$("tok").value.trim();
+ if(t.length<20){$("tokmsg").textContent="";return;}
+ $("tokmsg").textContent="Checking with Discogs…";
+ checking=setTimeout(async()=>{const r=await api("/api/token",{token:t});
+  if(r.ok){$("tokmsg").innerHTML=`<span class="ok">✓ ${r.message}</span>`+(r.bpm_field===false?`<br><span class="muted">Your collection has no custom field named <b>BPM</b>: add one on discogs.com (Collection › Customize › Add Field) so BPMs can be saved there. The app works without it.</span>`:"");$("fin").disabled=false;}
+  else $("tokmsg").innerHTML=`<span class="bad">${r.message}. Copy the token again.</span>`;},500);};
+async function finish(skipd){$("fin").disabled=true;$("finerr").textContent="";
+ const r=await api("/api/finish",{format:document.querySelector("input[name=fmt]:checked").value,mic:$("mic").checked,skip:!!skipd});
+ if(r.ok===false||r.error){$("finerr").textContent=r.error||"failed";$("fin").disabled=false;return;}
+ show("done");micPoll();}
+$("fin").onclick=()=>finish(false);
+$("skip").onclick=async()=>{$("tok").value="";await finish(true);};
+async function micPoll(){const s=await api("/api/state");const m=s.mic;
+ $("micnote").textContent=m.state==="running"?"Setting up the microphone BPM measuring in the background: "+m.line:m.state==="failed"?"Microphone BPM measuring did not install: "+m.line:m.state==="done"?"Microphone BPM measuring is ready.":"";
+ if(m.state==="running")setTimeout(micPoll,1500);}
+$("oa").onclick=()=>api("/api/open",{what:"app"});$("oc").onclick=()=>api("/api/open",{what:"collection"});
+</script>
+</body></html>

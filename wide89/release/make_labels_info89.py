@@ -338,7 +338,10 @@ def _render(c, rid, texts, tracks=None):
 # Printable area of the DYMO LabelWriter 450 on the 89 x 36 label (measured on paper 15 Dec 2026): the head cannot reach about
 # 5.7 mm at the left end, 1.0 mm at the top and 1.5 mm at the bottom. The right 3 mm are kept free (printer setup). Nothing is
 # scaled: the label is laid out inside this area. arrivals/printpage.py turns the page for the driver.
-MARGIN_L, MARGIN_R, MARGIN_T, MARGIN_B = 6.0 * mm, 3.0 * mm, 1.4 * mm, 1.9 * mm
+# Printable area. L 7.0: Acrobat's paper (DYMO 99012/30321) cannot print the first ~6.1-6.3 mm, and at 6.0 a quarter
+# of the "A" in "A1 A2" was cut (owner's test print, 20 Dec 2026). R 1.6: the right 3 mm gap is given back (owner: "reset to 0"),
+# keeping only the ~1.5 mm the same paper cannot print at that end. T/B as measured on 15 Dec.
+MARGIN_L, MARGIN_R, MARGIN_T, MARGIN_B = 7.0 * mm, 1.6 * mm, 1.4 * mm, 1.9 * mm
 
 
 def render(c, rid, texts, tracks=None):

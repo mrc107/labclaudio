@@ -848,8 +848,11 @@ def set_override(did, pos, bpm, source="mic", path=None):
 def rows_for_ids(want, no_mb=True):
     """Track rows of the wanted releases: from the newest records file when recorded, else looked up like `run` does
     (Discogs + Rekordbox + overrides; MusicBrainz only if no_mb is False). Read-only."""
-    with open(newest_records(), newline="", encoding="utf-8") as fh:
-        recs = list(csv.DictReader(fh))
+    rec = newest_records()                    # None on a fresh install: no run yet, look everything up
+    recs = []
+    if rec:
+        with open(rec, newline="", encoding="utf-8") as fh:
+            recs = list(csv.DictReader(fh))
     known = {r["discogs_id"] for r in recs}
     rows = [r for r in recs if r["discogs_id"] in want]
     todo = set(want) - known
@@ -861,6 +864,8 @@ def rows_for_ids(want, no_mb=True):
                 seen.add(i["id"]); items.append(i)
         for rid in sorted(todo - {str(i["id"]) for i in items}):      # added long ago, or not in the collection at all
             items += instances_for(rid)[:1]
+        if not items:                         # nothing to look up (e.g. not in the collection): no Discogs/Rekordbox calls
+            return rows
         fid, rb, ov = bpm_field_id(), rekordbox_index(), load_overrides()
         for inst in items:
             rows += fill_bpm(release_rows(discogs(f"/releases/{inst['id']}"), inst), inst, fid, rb, ov, use_mb=not no_mb)

@@ -40,7 +40,7 @@ You do **not** need the Terminal, Homebrew, Docker or Python for the main instal
 ### 1. Download
 
 Go to **<https://github.com/mrc107/labclaudio/releases/latest>** (no GitHub account needed).
-Under **Assets**, click **`Install-labClaudio-<version>.zip`** (for example `Install-labClaudio-0.1.8.zip`).
+Under **Assets**, click **`Install-labClaudio-<version>.zip`** (for example `Install-labClaudio-0.1.9.zip`).
 It goes to your **Downloads** folder.
 
 The Releases page lists other files too. You only need that one:

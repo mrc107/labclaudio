@@ -4,7 +4,7 @@ Most people should use the app instead: download Install-labClaudio-<version>.zi
 unzip it and open "Install labClaudio" (see README.md). Use this folder only if you prefer the Terminal.
 
 1. Put this folder where you want the app to live, for example your home folder. It is called labClaudio-<version>
-   (for example ~/labClaudio-0.1.8); you may rename it to labClaudio.
+   (for example ~/labClaudio-0.1.9); you may rename it to labClaudio.
    Not in Downloads, Desktop or iCloud: the background service will point at it.
 2. Double-click  installer/install.command  (or in Terminal:  python3 installer/setup_wizard.py).
    Because the folder comes from the internet, macOS may say it "cannot be opened". Then either:

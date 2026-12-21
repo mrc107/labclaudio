@@ -718,7 +718,29 @@ class H(BaseHTTPRequestHandler):
         self.send_header("Vary", "Origin")
         self.end_headers()
 
+    def _guard(self, fn):
+        """Every request gets an answer. A setup problem (no Discogs token/username) ends in sys.exit() inside arrivals.py, and
+        SystemExit is not an Exception: without this the thread died silently and the page only saw "Failed to fetch"."""
+        try:
+            return fn()
+        except SystemExit as e:
+            msg, code = (str(e.code) if e.code not in (None, 0) else "the request was stopped"), 503
+        except Exception as e:                 # anything a route did not catch itself
+            msg, code = f"{e.__class__.__name__}: {e}", 500
+        sys.stderr.write(f"{self.command} {self.path} -> {code}: {msg}\n")
+        try:
+            self._headers_buffer = []          # drop a half-built response so only one status line goes out
+            self.send({"error": msg, "setup": code == 503}, code=code)
+        except Exception:                      # headers were already sent: nothing more we can do for this request
+            pass
+
     def do_GET(self):
+        return self._guard(self._get)
+
+    def do_POST(self):
+        return self._guard(self._post)
+
+    def _get(self):
         path = urlparse(self.path).path
         if path == "/ping":
             return self.send({"ok": True, "app": venvs.APP, "aliases": venvs.APP_ALIASES, "version": VERSION, "api": API_VERSION,
@@ -879,7 +901,7 @@ class H(BaseHTTPRequestHandler):
             RS.write(str(path), data)
         return self.send({"ok": True})
 
-    def do_POST(self):
+    def _post(self):
         path = urlparse(self.path).path
         if path not in ("/labels", "/bpm/analyze", "/bpm/save", "/rpm/save", "/collection/add"):
             return self.send({"error": "not found"}, code=404)

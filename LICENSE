@@ -1,12 +1,23 @@
-labClaudio personal-use licence
+MIT License
 
-Copyright (c) 2026 the labClaudio authors.
+Copyright (c) 2026 mrc107
 
-You may download, use and copy this software for your own personal, non-commercial use,
-and share unmodified copies with other people for the same purpose.
-Any other use (commercial use, selling, or publishing modified versions) needs the authors' written permission.
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
 
-The software is provided "as is", without warranty of any kind. The authors are not liable for any damage
-arising from its use.
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
 
-Third-party fonts included in this repository keep their own licences; see the notice files next to them.
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+Bundled third-party fonts keep their own licences; see the notice files next to them.

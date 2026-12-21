@@ -15,7 +15,7 @@ sys.argv = ["x", "", "", "", "", os.environ.get("LABEL_H", "29")]           # ma
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import fontmap  # noqa: E402
 fontmap.install()                                  # no Docker: Linux font paths -> the copies in legacy/fonts
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", os.environ.get("LABELS_RELEASE", "release")))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", os.environ.get("LABELS_RELEASE", "wide89/release")))
 import fit_labels as F  # noqa: E402
 from printpage import label_canvas  # noqa: E402
 

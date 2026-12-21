@@ -11,7 +11,7 @@ import sys
 
 GEN, REC, SHEET, COLL, ORDER, OUT = sys.argv[1:7]
 sys.argv = ["x", "", "", "", "", "29"]           # make_labels_v4 reads argv[5] as the height
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "release"))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "release"))
 import fit_labels as F  # noqa: E402
 from reportlab.pdfgen import canvas  # noqa: E402
 

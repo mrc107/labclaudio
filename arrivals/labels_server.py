@@ -695,6 +695,7 @@ class H(BaseHTTPRequestHandler):
         self.send_response(code)
         self.send_header("Content-Type", ctype)
         self.send_header("Content-Length", str(len(data)))
+        self.send_header("Cache-Control", "no-store")   # a label PDF or BPM list must never come from an earlier run's cache
         o = self.headers.get("Origin", "")
         if self.allowed(o) or self.ping_only(o):
             self.send_header("Access-Control-Allow-Origin", o)

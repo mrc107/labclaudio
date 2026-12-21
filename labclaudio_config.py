@@ -9,6 +9,7 @@ still start on a fresh checkout. Standard library only (tomllib, Python 3.11+). 
     C.get("service", "port")           # a value
     C.path("paths", "rekordbox_db")    # a Path: ~ expanded, relative paths are relative to the repo root
 """
+import re
 import sys
 import tomllib
 from pathlib import Path
@@ -85,7 +86,7 @@ def path(section, key):
 FORMATS = {
     "89x36": {"width": 89, "height": 36, "generator": "make_labels_info89", "release_dir": "wide89/release",
               "bpm_separate": True, "bpm_generator": "bpm_label89"},
-    "51x29": {"width": 51, "height": 29, "generator": "make_labels_v15", "release_dir": "release",
+    "51x29": {"width": 51, "height": 29, "generator": "make_labels_v15", "release_dir": "wide89/release",
               "bpm_separate": True, "bpm_generator": "bpm_label"},
 }
 
@@ -100,3 +101,10 @@ def label_format(cfg=None):
     if cfg["service"].get("generator"):
         f["generator"] = cfg["service"]["generator"]
     return f
+
+
+def newest_records(root=ROOT):
+    """The highest-numbered records_vN.csv in root (a number, not text: v11 beats v9), or None. Shared by doctor.py and arrivals."""
+    files = [(int(m.group(1)), p) for p in Path(root).glob("records_v*.csv")
+             if (m := re.fullmatch(r"records_v(\d+)\.csv", p.name))]
+    return max(files)[1] if files else None

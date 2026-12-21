@@ -71,10 +71,7 @@ def backup(path):
     return dst
 
 
-def newest_records(root=ROOT):
-    files = [(int(m.group(1)), p) for p in root.glob("records_v*.csv")
-             if (m := re.fullmatch(r"records_v(\d+)\.csv", p.name))]
-    return max(files)[1] if files else None
+newest_records = C.newest_records                      # one shared helper (doctor.py uses it too)
 
 
 def clean_name(s):
@@ -664,8 +661,8 @@ def collect(rid, dry_run=False):
     saved on this Mac into its Discogs BPM field. Called only after the user confirms on the page. Never adds a second copy.
     -> {"id", "collection": added|already|would add, "discogs": field status}"""
     rid = str(rid).strip()
-    if dry_run:
-        return {"id": rid, "collection": "would add", "discogs": "dry run"}
+    if dry_run:                                       # still asks Discogs (read-only) so the preview is true
+        return {"id": rid, "collection": "already" if instances_of(rid) else "would add", "discogs": "dry run"}
     if instances_of(rid):
         status = "already"
     else:

@@ -72,8 +72,8 @@ else:
     if code == 0:
         img = C.get("labels", "docker_image")
         check(f"image {img}", run(["docker", "image", "inspect", img])[0] == 0, "present", "./setup.sh --apply")
-recs = sorted(ROOT.glob("records_v*.csv"))
-check("records file", bool(recs), recs[-1].name if recs else "", "no records_vN.csv: run arrivals.py run, or import your collection")
+recs = C.newest_records(ROOT)
+check("records file", recs is not None, recs.name if recs else "", "no records_vN.csv: run arrivals.py run, or import your collection")
 check("shelf plan", (ROOT / "shelf" / "shelf_plan.csv").exists(), "found", "missing shelf/shelf_plan.csv", required=False)
 
 # ---- BPM sources ----

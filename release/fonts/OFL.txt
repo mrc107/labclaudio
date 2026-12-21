@@ -1,4 +1,0 @@
-Fira Sans Condensed (the *.ttf files in this folder) is the work of Carrois Type Design and the Mozilla Foundation (Fira Sans family).
-It is licensed under the SIL Open Font License, Version 1.1.
-The full licence text and FAQ: https://openfontlicense.org/open-font-license-official-text/
-The fonts are included unmodified apart from subsetting (latin and latin-ext).

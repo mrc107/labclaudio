@@ -9,7 +9,7 @@ import csv, sys, collections
 ARGS = sys.argv[1:]
 HEIGHT = ARGS[5] if len(ARGS) > 5 else "29"
 sys.argv = ["x", "", "", "", "", HEIGHT]   # make_labels_v4 reads argv[5] as the height
-sys.path.insert(0, __import__("os").path.join(__import__("os").path.dirname(__import__("os").path.abspath(__file__)), "..", "release"))
+sys.path.insert(0, __import__("os").path.join(__import__("os").path.dirname(__import__("os").path.abspath(__file__)), "..", "wide89", "release"))
 import fit_labels as F
 import make_labels_v15 as M
 import bpm_label as B

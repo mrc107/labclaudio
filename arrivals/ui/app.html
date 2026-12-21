@@ -555,7 +555,7 @@ function panel() {
   const j = m.result || {}, mm = /(\d+) label\(s\) reused, (\d+) drawn/.exec(j.out || "");
   if (!j.ok) return `<h2>The labels were not made</h2><pre class="note" style="white-space:pre-wrap;margin:0">${esc(j.out || "No answer from the service.")}</pre><div class="actions"><button class="btn primary" data-retry>Try again</button><button class="btn" data-go="collection">Back to collection</button></div>`;
   return `<h2>${j.pdf ? "Ready to print" : "Nothing to print"}</h2>${j.pdf ? `<div class="file"><div class="ic">PDF</div><div style="flex:1;min-width:160px"><div class="who">Labels, shelf order</div><div class="muted num">${m.ids.length} release${m.ids.length === 1 ? "" : "s"}${mm ? ` · ${mm[1]} reused, ${mm[2]} drawn` : ""}</div></div>
-      <div class="actions"><a class="btn primary" href="/pdf" target="_blank" rel="noopener">Open the PDF</a>${j.bpm_pdf ? `<a class="btn" href="/pdf-bpm" target="_blank" rel="noopener">Open the BPM labels</a>` : ""}</div></div>
+      <div class="actions"><a class="btn primary" href="/pdf?t=${Date.now()}" target="_blank" rel="noopener">Open the PDF</a>${j.bpm_pdf ? `<a class="btn" href="/pdf-bpm?t=${Date.now()}" target="_blank" rel="noopener">Open the BPM labels</a>` : ""}</div></div>
     <div class="note">The PDF was also opened in Preview. Print at 100%, no "fit to page".</div>` : `<div class="note">No PDF: the ticked releases are not in the records file.</div>`}
     ${collectBox(m)}
     ${m.saved.length ? `<div class="note">${m.saved.length} BPM${m.saved.length > 1 ? "s" : ""} saved to the records and the Discogs BPM field: ${m.saved.map(esc).join(", ")}.</div>` : ""}

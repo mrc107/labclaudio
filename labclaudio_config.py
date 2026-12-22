@@ -8,7 +8,9 @@ still start on a fresh checkout. Standard library only (tomllib, Python 3.11+). 
     import labclaudio_config as C
     C.get("service", "port")           # a value
     C.path("paths", "rekordbox_db")    # a Path: ~ expanded, relative paths are relative to the repo root
+    C.DATA                             # the folder with your data (records, overrides, shelf plan, labels): see data_root()
 """
+import os
 import re
 import sys
 import tomllib
@@ -20,6 +22,12 @@ import venvs  # noqa: E402  the one place that names files and folders (labclaud
 
 FILE = venvs.toml_file(ROOT)
 
+
+def in_app(root=ROOT):
+    """True when this program runs from inside a Mac app bundle (labClaudio.app/Contents/...): no Docker there."""
+    return ".app/Contents/" in str(root)
+
+
 DEFAULTS = {
     "discogs": {
         "user": "",                                   # your Discogs username (required for collection calls)
@@ -30,6 +38,7 @@ DEFAULTS = {
         "rekordbox_db": "~/Library/Pioneer/rekordbox/master.db",
         "sheet": "labels_sheet.xlsx",                 # optional .xlsx with hand-edited names; labels still print when the file is missing
         "bpm_listen": "bpm-listen",                   # folder with bpm_listen.py and its own .venv
+        "data": "",                                   # where your records, BPM overrides, shelf plan and labels live; "" = this folder
     },
     "service": {
         "port": 8766,                                 # labels service
@@ -49,7 +58,7 @@ DEFAULTS = {
         "site_origins": [],
     },
     "labels": {
-        "renderer": "docker",                         # "docker" (the labels-render image) or "native" (this Python + the fonts in legacy/fonts: old Macs)
+        "renderer": "native" if in_app() else "docker",   # "docker" (the labels-render image) or "native" (this Python + the fonts in legacy/fonts: old Macs)
         "docker_image": "labels-render",
         "new_section": "New arrivals",                # shelf-plan cube that receives new records
         "old_section": "Latest labels",               # shelf-plan cube for older releases labelled from the Collection page
@@ -71,6 +80,20 @@ def load(path=FILE):
 CFG = load()
 
 
+def data_root(env=None, cfg=None, root=ROOT):
+    """The folder with the user's data. LABCLAUDIO_DATA wins, then [paths] data, else the program folder (today's layout).
+    The Mac app keeps its program read-only inside the .app and sets LABCLAUDIO_DATA. Relative values = relative to root."""
+    env = os.environ if env is None else env
+    v = env.get("LABCLAUDIO_DATA") or (cfg if cfg is not None else CFG).get("paths", {}).get("data", "")
+    if not v:
+        return root
+    p = Path(str(v)).expanduser()
+    return p if p.is_absolute() else root / p
+
+
+DATA = data_root()
+
+
 def get(section, key):
     return CFG[section][key]
 
@@ -79,6 +102,12 @@ def path(section, key):
     """A configured path as a Path: `~` expanded, relative paths resolved against the repo root."""
     p = Path(str(get(section, key))).expanduser()
     return p if p.is_absolute() else ROOT / p
+
+
+def data_path(section, key):
+    """Like path(), but relative paths are resolved against the data folder (DATA)."""
+    p = Path(str(get(section, key))).expanduser()
+    return p if p.is_absolute() else DATA / p
 
 
 # What each label size needs: the layout module, the folder it lives in (relative to the repo), and whether the BPM goes on
@@ -103,8 +132,8 @@ def label_format(cfg=None):
     return f
 
 
-def newest_records(root=ROOT):
+def newest_records(root=None):
     """The highest-numbered records_vN.csv in root (a number, not text: v11 beats v9), or None. Shared by doctor.py and arrivals."""
-    files = [(int(m.group(1)), p) for p in Path(root).glob("records_v*.csv")
+    files = [(int(m.group(1)), p) for p in Path(root or DATA).glob("records_v*.csv")
              if (m := re.fullmatch(r"records_v(\d+)\.csv", p.name))]
     return max(files)[1] if files else None

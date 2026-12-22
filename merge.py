@@ -51,9 +51,10 @@ def rb_lookup(rb, artist, title):
     return best[1] if best else None
 
 STOP = {"the", "mix", "remix", "rmx", "version", "vs", "and", "a", "re", "edit", "original", "feat", "ft"}
-def album_match(r):
-    """Find the Rekordbox album for a Discogs release; return {track_index: bpm}."""
-    cands = ALBUMS.get(base(r["title"]), [])
+def album_match(r, albums=None):
+    """Find the Rekordbox album for a Discogs release; return {track_index: bpm} (or whatever "b" holds in `albums`,
+    default the BPM table ALBUMS; arrivals/digital.py passes its own table of files)."""
+    cands = (ALBUMS if albums is None else albums).get(base(r["title"]), [])
     if not cands or len(base(r["title"])) < 2: return {}
     at, lt = toks(r["artist"]), set(norm(r["label"]).split()) - {"records", "recordings", "music"}
     # keep album groups that share artist or label tokens with the release

@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="128" height="128" role="img" aria-label="soundClaudio">
+  <title>soundClaudio</title>
+  <!-- Root image = the main mark (a record seen from above, a C on its centre label). Monochrome-friendly: one colour + the gap colour.
+       The symbols below are for <use href="/ui/logo.svg#sc-labels"> etc. They take colour from CSS: color (the ink) and the sc-gap variable (the background). -->
+  <style>
+    :root{color:#17181B;--sc-gap:#F2F1EC}
+    @media (prefers-color-scheme:dark){:root{color:#ECEDEF;--sc-gap:#141519}}
+  </style>
+  <defs>
+    <symbol id="sc-mark" viewBox="0 0 64 64">
+      <circle cx="32" cy="32" r="30" fill="currentColor"/>
+      <circle cx="32" cy="32" r="24" fill="none" stroke="var(--sc-gap,#fff)" stroke-opacity=".35" stroke-width="1"/>
+      <circle cx="32" cy="32" r="19.5" fill="none" stroke="var(--sc-gap,#fff)" stroke-opacity=".35" stroke-width="1"/>
+      <circle cx="32" cy="32" r="14" fill="var(--sc-gap,#fff)"/>
+      <path d="M37.2 27.4A7.6 7.6 0 1 0 37.2 36.6" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round"/>
+    </symbol>
+    <!-- Labels: a record plus a label sticker -->
+    <symbol id="sc-labels" viewBox="0 0 64 64">
+      <circle cx="28" cy="28" r="25" fill="currentColor"/>
+      <circle cx="28" cy="28" r="9" fill="var(--sc-gap,#fff)"/><circle cx="28" cy="28" r="2.2" fill="currentColor"/>
+      <rect x="32" y="37" width="29" height="21" rx="3.5" fill="var(--sc-gap,#fff)" stroke="currentColor" stroke-width="3.5"/>
+      <path d="M38 45h17M38 51h10" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
+    </symbol>
+    <!-- traClaudio: a record plus an envelope (incoming arrivals) -->
+    <symbol id="sc-tracker" viewBox="0 0 64 64">
+      <circle cx="28" cy="28" r="25" fill="currentColor"/>
+      <circle cx="28" cy="28" r="9" fill="var(--sc-gap,#fff)"/><circle cx="28" cy="28" r="2.2" fill="currentColor"/>
+      <rect x="31" y="36" width="30" height="22" rx="3.5" fill="var(--sc-gap,#fff)" stroke="currentColor" stroke-width="3.5"/>
+      <path d="M33 39l13 10 13-10" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+    </symbol>
+    <!-- claudiOrg: records standing in a crate -->
+    <symbol id="sc-shelving" viewBox="0 0 64 64">
+      <circle cx="17" cy="26" r="14" fill="currentColor"/><circle cx="32" cy="21" r="14" fill="currentColor"/><circle cx="47" cy="26" r="14" fill="currentColor"/>
+      <circle cx="32" cy="21" r="4.5" fill="var(--sc-gap,#fff)"/>
+      <path d="M6 33h52l-3 25H9z" fill="var(--sc-gap,#fff)" stroke="currentColor" stroke-width="3.5" stroke-linejoin="round"/>
+      <path d="M24 44h16" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/>
+    </symbol>
+  </defs>
+  <use href="#sc-mark" width="64" height="64"/>
+</svg>

@@ -1,0 +1,51 @@
+/* soundClaudio nav bar + section colours. The ONLY styles a page with its own look (app.html, setup.html) takes from the
+   shared system: tokens and .sc-* rules, nothing that touches plain elements or the page's own classes (a test enforces it).
+   sound.css @imports this file, so pages on the shared look get it too. Base tokens (--paper, --ink, --font ...) come from the
+   page or from sound.css; their values are identical (tested). See DESIGN.md. */
+
+/* section colours. Labels = the app accent. */
+:root{
+  --labels:#2631B5; --labels-ink:#FFFFFF; --labels-soft:#E6E8F8;
+  --tracker:#0B6B6B; --tracker-ink:#FFFFFF; --tracker-soft:#DCEFEE;
+  --shelving:#8A2C66; --shelving-ink:#FFFFFF; --shelving-soft:#F3E0EC;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --labels:#8F99FF; --labels-ink:#10122E; --labels-soft:#272B55;
+  --tracker:#5CD0C8; --tracker-ink:#08201F; --tracker-soft:#133A3A;
+  --shelving:#E79BC7; --shelving-ink:#2E0F20; --shelving-soft:#47203A;}}
+:root[data-theme="dark"],[data-theme="dark"]{
+  --labels:#8F99FF; --labels-ink:#10122E; --labels-soft:#272B55;
+  --tracker:#5CD0C8; --tracker-ink:#08201F; --tracker-soft:#133A3A;
+  --shelving:#E79BC7; --shelving-ink:#2E0F20; --shelving-soft:#47203A;}
+[data-theme="light"]{
+  --labels:#2631B5; --labels-ink:#FFFFFF; --labels-soft:#E6E8F8;
+  --tracker:#0B6B6B; --tracker-ink:#FFFFFF; --tracker-soft:#DCEFEE;
+  --shelving:#8A2C66; --shelving-ink:#FFFFFF; --shelving-soft:#F3E0EC;}
+
+/* the current section colour: set data-section on <html> or any container; default Labels.
+   --sec is resolved where it is declared, so put data-section on the same element as data-theme, or inside it (never an ancestor of a data-theme island). */
+:root,[data-theme],[data-section="labels"]{--sec:var(--labels);--sec-ink:var(--labels-ink);--sec-soft:var(--labels-soft)}
+[data-section="tracker"]{--sec:var(--tracker);--sec-ink:var(--tracker-ink);--sec-soft:var(--tracker-soft)}
+[data-section="shelving"]{--sec:var(--shelving);--sec-ink:var(--shelving-ink);--sec-soft:var(--shelving-soft)}
+
+/* 3e. crate dividers: section tabs. <nav class="sc-tabs"><a class="sc-tab" aria-current="page" data-section="shelving">..</a></nav> */
+.sc-tabs{display:flex;gap:2px;align-items:flex-end;border-bottom:1px solid var(--rule);padding:0 4px}
+.sc-tab{position:relative;display:inline-flex;align-items:center;gap:7px;padding:7px 16px 8px;margin-bottom:-1px;border:1px solid var(--rule);border-bottom:0;border-radius:9px 9px 0 0;
+  background:var(--paper);color:var(--ink-2);font:600 14px var(--cond);letter-spacing:.02em;text-decoration:none;cursor:pointer;top:3px}
+.sc-tab::before{content:"";position:absolute;left:10px;right:10px;top:0;height:3px;border-radius:0 0 3px 3px;background:var(--sec);opacity:.55}
+.sc-tab:hover{color:var(--ink)}
+.sc-tab[aria-current="page"]{background:var(--stock);color:var(--ink);top:0;padding-top:10px}
+.sc-tab[aria-current="page"]::before{opacity:1}
+.sc-tab[aria-disabled="true"]{cursor:not-allowed;background:var(--paper);color:var(--ink-2)}
+.sc-tab[aria-disabled="true"]::before{opacity:.25}
+.sc-tab small{font:500 11px var(--font);letter-spacing:.02em;border:1px dashed var(--ink-2);border-radius:4px;padding:0 5px}
+
+/* 3g. top navigation bar (injected by shell.js) */
+.sc-nav{display:flex;align-items:flex-end;gap:20px;padding:0 20px;min-height:54px;background:var(--stock);border-bottom:1px solid var(--rule);font:14px/1.45 var(--font);color:var(--ink)}
+.sc-nav .sc-tabs{border-bottom:0;flex:1;padding:0}
+.sc-nav .sc-tab{margin-bottom:0;top:0;padding-top:12px;padding-bottom:12px;background:var(--stock);border-color:transparent}
+.sc-nav .sc-tab[aria-current="page"]{background:var(--paper);border-color:var(--rule);border-bottom:0;padding-top:12px}
+.sc-brand{align-self:center;display:flex;align-items:center;gap:9px;font:600 18px var(--cond);letter-spacing:.01em;color:var(--ink);text-decoration:none}
+.sc-brand svg{display:block;width:28px;height:28px}
+.sc-mark{width:1em;height:1em;display:inline-block;vertical-align:-.15em;color:var(--sec);--sc-gap:var(--stock)}
+.sc-nav{flex:none}   /* app.html and shelves.html are flex columns: the bar keeps its height */

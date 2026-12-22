@@ -42,12 +42,21 @@ import labclaudio_config as C                        # noqa: E402  per-person / 
 USER = os.environ.get("DISCOGS_USER") or C.get("discogs", "user")
 UA = C.get("discogs", "user_agent")
 API = "https://api.discogs.com"
-BATCHES = HERE / "batches"
-STATE = HERE / "state.json"
-OVERRIDES = HERE / "bpm_overrides.csv"
-FIELD_LOG = HERE / "bpm_field_log.csv"      # every Discogs BPM-field text we replaced: time, release, instance, old, new
-SHELF_PLAN = ROOT / "shelf" / "shelf_plan.csv"
-SHEET = C.path("paths", "sheet")        # optional; must be inside the repo folder (the renderer container mounts it)
+DATA = C.DATA                                       # your data (= ROOT unless LABCLAUDIO_DATA / [paths] data say otherwise)
+BATCHES = DATA / "arrivals" / "batches"
+STATE = DATA / "arrivals" / "state.json"
+OVERRIDES = DATA / "arrivals" / "bpm_overrides.csv"
+FIELD_LOG = DATA / "arrivals" / "bpm_field_log.csv"      # every Discogs BPM-field text we replaced: time, release, instance, old, new
+SHELF_PLAN = DATA / "shelf" / "shelf_plan.csv"
+SHEET = C.data_path("paths", "sheet")   # optional; relative = in the data folder, else (older setups) in the program folder
+if not SHEET.exists() and (C.path("paths", "sheet")).exists():
+    SHEET = C.path("paths", "sheet")
+RPM_SIDES = DATA / "rpm_sides.csv"      # side speeds of "33/45" releases (rpm_sides.FILE)
+try:
+    for _d in ("arrivals", "shelf"):                   # a fresh data folder: overrides/state/caches and the shelf plan go here
+        (DATA / _d).mkdir(parents=True, exist_ok=True)
+except OSError:
+    pass
 NEW_SECTION = C.get("labels", "new_section")
 OLD_SECTION = C.get("labels", "old_section")      # older collection releases labelled from the Collection page
 COLS = ["discogs_id", "artist", "release", "label", "catno", "genres", "styles", "country",
@@ -287,9 +296,61 @@ def rekordbox_index():
 
 
 def _rekordbox_index():
+    """Read master.db in a CHILD process: sqlcipher3 is compiled code, and on some Macs it crashes the whole Python
+    (a tester's service died on every BPM-editor request, no reply, nothing in the log). A crash or hang there now only
+    skips Rekordbox as a BPM source."""
     if subprocess.run(["pgrep", "-x", "rekordbox"], capture_output=True, text=True).stdout.strip():
         print("! Rekordbox is open: skipping it as a BPM source (close it and re-run for those BPMs)")
         return None
+    if not RB_DB.exists():
+        return None
+    try:
+        p = subprocess.run([sys.executable, "-X", "faulthandler", str(Path(__file__).resolve()), "rb-index", "--db", str(RB_DB)],
+                           capture_output=True, text=True, timeout=RB_TIMEOUT)
+    except subprocess.TimeoutExpired:
+        print(f"! Rekordbox database took over {RB_TIMEOUT} s to read: skipping Rekordbox", flush=True)
+        return None
+    if p.returncode != 0 or not p.stdout.strip():
+        why = f"signal {-p.returncode}" if p.returncode < 0 else f"exit {p.returncode}"
+        print(f"! Rekordbox database could not be read ({why}): skipping Rekordbox. {p.stderr.strip()[-1500:]}", flush=True)
+        return None
+    try:
+        idx = rb_index_from_json(p.stdout)
+    except (ValueError, KeyError, TypeError) as e:
+        print(f"! Rekordbox reader gave an unreadable answer ({e.__class__.__name__}): skipping Rekordbox", flush=True)
+        return None
+    if idx is None:                                    # the child's own "!" lines (Rekordbox open, pyrekordbox missing, ...)
+        for line in p.stderr.splitlines():
+            if line.startswith("!"):
+                print(line, flush=True)
+    return idx
+
+
+RB_TIMEOUT = 60
+
+
+def rb_index_to_json(idx):
+    """The index (tuple keys, tuples) + merge.ALBUMS as JSON for the parent process."""
+    if idx is None:
+        return json.dumps(None)
+    full, by_title, by_base = idx
+    return json.dumps({"full": [[a, n, b] for (a, n), b in full.items()], "by_title": by_title, "by_base": by_base,
+                       "albums": MG.ALBUMS})
+
+
+def rb_index_from_json(text):
+    d = json.loads(text)
+    if d is None:
+        return None
+    MG.ALBUMS.clear()
+    MG.ALBUMS.update(d["albums"])
+    return ({(a, n): b for a, n, b in d["full"]},
+            {k: [tuple(x) for x in v] for k, v in d["by_title"].items()},
+            {k: [tuple(x) for x in v] for k, v in d["by_base"].items()})
+
+
+def _rekordbox_index_here():
+    """The actual read (runs in the child: `arrivals.py rb-index`)."""
     try:
         import sqlcipher3
         from pyrekordbox.masterdb.database import BLOB
@@ -573,23 +634,50 @@ def add_to_shelf_plan(new, plan_path=SHELF_PLAN, added=None, section=None):
 PDF_NAME = f"labels_{C.label_format()['name']}.pdf"            # e.g. labels_89x36.pdf
 
 
+def _under(p, folder):
+    try:
+        Path(p).resolve().relative_to(Path(folder).resolve())
+        return True
+    except ValueError:
+        return False
+
+
+def render_arg(p, docker=False):
+    """A file path for the renderer: relative to the program folder when inside it (its cwd / the /labels mount),
+    else /data/... inside the container or the absolute path for the native renderer."""
+    p = Path(p)
+    if _under(p, ROOT):
+        return str(p.resolve().relative_to(ROOT.resolve()))
+    if docker and _under(p, DATA):
+        return "/data/" + str(p.resolve().relative_to(Path(DATA).resolve()))
+    return str(p)
+
+
+def docker_mounts():
+    """-v arguments: the program folder at /labels, plus the data folder at /data when it lives elsewhere."""
+    v = ["-v", f"{ROOT}:/labels"]
+    if not _under(DATA, ROOT):
+        v += ["-v", f"{DATA}:/data"]
+    return v
+
+
 def render_labels(batch, generator, order="order.txt", out=PDF_NAME):
     """Draw the labels listed in batch/<order> into batch/<out>; an `out` ending in "/" = one PDF per release inside that folder."""
     if C.get("labels", "renderer") == "native":       # no Docker: this Python, fonts from legacy/fonts (fontmap.py)
         fmt = C.label_format()
-        rel = batch.relative_to(ROOT)
+        rel = render_arg(batch)
         env = dict(os.environ, LABEL_W=str(fmt["width"]), LABEL_H=str(fmt["height"]), LABELS_RELEASE=fmt["release_dir"])
-        subprocess.run([sys.executable, "arrivals/render.py", generator, f"{rel}/tracks.csv", str(SHEET.relative_to(ROOT)),
+        subprocess.run([sys.executable, "arrivals/render.py", generator, f"{rel}/tracks.csv", render_arg(SHEET),
                         f"{rel}/collection.csv", f"{rel}/{order}", f"{rel}/{out}"], cwd=ROOT, env=env, check=True)
         return batch / out
     img = C.get("labels", "docker_image")
     if subprocess.run(["docker", "image", "inspect", img], capture_output=True).returncode:
         subprocess.run(["docker", "build", "-q", "-t", img, str(HERE / "docker")], check=True)
-    rel = batch.relative_to(ROOT)
+    rel = render_arg(batch, docker=True)
     fmt = C.label_format()
-    cmd = ["docker", "run", "--rm", "-v", f"{ROOT}:/labels", "-w", "/labels",
+    cmd = ["docker", "run", "--rm", *docker_mounts(), "-w", "/labels",
            "-e", f"LABEL_W={fmt['width']}", "-e", f"LABEL_H={fmt['height']}", "-e", f"LABELS_RELEASE={fmt['release_dir']}", img,
-           "python3", "arrivals/render.py", generator, f"{rel}/tracks.csv", str(SHEET.relative_to(ROOT)),
+           "python3", "arrivals/render.py", generator, f"{rel}/tracks.csv", render_arg(SHEET, docker=True),
            f"{rel}/collection.csv", f"{rel}/{order}", f"{rel}/{out}"]
     subprocess.run(cmd, check=True)
     return batch / out
@@ -601,8 +689,8 @@ def labels_from_store(sel, order_ids, generator):
     label can never belong to other data than the one it was drawn from. Returns the PDF path and (reused, drawn)."""
     import label_store as LS
     fmt = C.label_format()
-    store = LS.Store(ROOT, fmt["name"])
-    ctx = LS.context(ROOT, fmt, SHEET)
+    store = LS.Store(DATA, fmt["name"])
+    ctx = LS.context(ROOT, fmt, SHEET, rpm_file=RPM_SIDES)
     by = {}
     with open(sel / "tracks.csv", newline="", encoding="utf-8") as fh:
         for r in csv.DictReader(fh):
@@ -735,8 +823,8 @@ def print_selection(want, generator, dry_run, no_discogs=False):
     sel = BATCHES / dt.date.today().isoformat() / "selection"
     sel.mkdir(parents=True, exist_ok=True)
     atomic_write_csv(sel / "tracks.csv", COLS, [[r.get(c, "") for c in COLS] for r in rows])
-    if (ROOT / "rpm_sides.csv").exists():             # side speeds of "33/45" releases travel with the batch (the generator reads it next to tracks.csv)
-        shutil.copy2(ROOT / "rpm_sides.csv", sel / "rpm_sides.csv")
+    if RPM_SIDES.exists():             # side speeds of "33/45" releases travel with the batch (the generator reads it next to tracks.csv)
+        shutil.copy2(RPM_SIDES, sel / "rpm_sides.csv")
     atomic_write_csv(sel / "collection.csv", ["release_id", "Label", "Catalog#"],
                      sorted({(r["discogs_id"], r["label"], r["catno"]) for r in rows}))
     with open(SHELF_PLAN, newline="", encoding="utf-8") as fh:
@@ -903,7 +991,7 @@ def cmd_gaps(a):
     partial = sorted({t["discogs_id"] for t in missing} & {str(r["discogs_id"]).strip() for r in rows
                      if r.get("track") and (str(r["discogs_id"]).strip(), str(r["pos"]).strip()) not in gap})
     print(json.dumps({"missing": missing, "partial": partial, "suspects": suspects_for_rows(rows, ov), "unknown": sorted(want - found),
-                      "speeds": speeds_to_ask(rows, rpm_sides.read(str(ROOT / rpm_sides.FILE)))}, ensure_ascii=False))
+                      "speeds": speeds_to_ask(rows, rpm_sides.read(str(RPM_SIDES)))}, ensure_ascii=False))
 
 
 def cmd_set_bpm(a):
@@ -932,7 +1020,7 @@ def cmd_run(a):
     state = json.loads(STATE.read_text()) if STATE.exists() else {}
     today = dt.date.today().isoformat()
     redo = state.get("batches", {}).get(today)       # same-day re-run: rebuild today's batch from the same base
-    rec_path = ROOT / redo["base"] if redo else newest_records()
+    rec_path = DATA / redo["base"] if redo else newest_records()
     known = {r["discogs_id"] for r in csv.DictReader(open(rec_path, newline="", encoding="utf-8"))}
     since = a.since or (redo or {}).get("since") or state.get("last_run") or \
         (dt.date.today() - dt.timedelta(days=14)).isoformat()
@@ -941,8 +1029,8 @@ def cmd_run(a):
     old_ids = set()                                   # releases added to the collection long ago: they go to the OLD_SECTION cube
     if want:                                          # only the records confirmed in the dashboard
         keep = set(want)
-        if redo and (ROOT / redo["out"]).exists():    # keep what earlier runs added today
-            with open(ROOT / redo["out"], newline="", encoding="utf-8") as fh:
+        if redo and (DATA / redo["out"]).exists():    # keep what earlier runs added today
+            with open(DATA / redo["out"], newline="", encoding="utf-8") as fh:
                 keep |= {r["discogs_id"] for r in csv.DictReader(fh)} - known
         items = [i for i in items if str(i["id"]) in keep]
         for rid in sorted(keep - known - {str(i["id"]) for i in items}):   # older than the window, not in the collection, or kept from today's earlier run
@@ -989,10 +1077,10 @@ def cmd_run(a):
         return
     # records_vN+1 = records_vN + new rows (the old file is never touched)
     if redo:
-        out = ROOT / redo["out"]
+        out = DATA / redo["out"]
     else:
         n = int(re.search(r"v(\d+)", rec_path.name).group(1)) + 1
-        out = ROOT / f"records_v{n}.csv"
+        out = DATA / f"records_v{n}.csv"
         if out.exists():
             sys.exit(f"{out.name} already exists and is not from today's batch: not overwriting it")
     old = list(csv.reader(open(rec_path, newline="", encoding="utf-8")))
@@ -1028,6 +1116,17 @@ def cmd_run(a):
               f"{OVERRIDES.name} and re-run with --since {since} to reprint")
 
 
+def cmd_rb_index(a):
+    """Child side of _rekordbox_index: messages go to stderr, the JSON alone to stdout."""
+    import contextlib
+    global RB_DB
+    if a.db:
+        RB_DB = Path(a.db)
+    with contextlib.redirect_stdout(sys.stderr):
+        idx = _rekordbox_index_here()
+    sys.stdout.write(rb_index_to_json(idx))
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -1050,11 +1149,13 @@ def main(argv=None):
     sb.add_argument("--id", required=True); sb.add_argument("--pos", required=True)
     sb.add_argument("--bpm", required=True, type=float); sb.add_argument("--source", default="mic", choices=["mic", "manual", "checked", "tap"])
     sb.add_argument("--no-discogs", action="store_true", help="do not write the BPM into the Discogs field")
+    rbi = sub.add_parser("rb-index", help="internal: print the Rekordbox BPM index as JSON (run in a child process)")
+    rbi.add_argument("--db", help="master.db to read (default: [paths] rekordbox_db)")
     cl = sub.add_parser("collect", help="add releases to the Discogs collection (unless already there) and write their saved BPMs")
     cl.add_argument("--ids", required=True); cl.add_argument("--dry-run", action="store_true")
     a = p.parse_args(argv)
     {"find": cmd_find, "add": cmd_add, "run": cmd_run, "gaps": cmd_gaps, "set-bpm": cmd_set_bpm, "push-bpm": cmd_push_bpm,
-     "collect": cmd_collect}[a.cmd](a)
+     "collect": cmd_collect, "rb-index": cmd_rb_index}[a.cmd](a)
 
 
 if __name__ == "__main__":

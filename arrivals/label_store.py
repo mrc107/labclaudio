@@ -35,12 +35,12 @@ def file_hash(path):
     return hashlib.sha256(Path(path).read_bytes()).hexdigest()
 
 
-def context(root, fmt, sheet, extra_code_dirs=()):
+def context(root, fmt, sheet, extra_code_dirs=(), rpm_file=None):
     """What every label of this format shares: format, generator code, label sheet, side speeds of 33/45 releases."""
     root = Path(root)
     dirs = [root / fmt["release_dir"], root / "sandbox", root / "arrivals", *extra_code_dirs]
     rpm = {}
-    rp = root / "rpm_sides.csv"
+    rp = Path(rpm_file) if rpm_file else root / "rpm_sides.csv"
     if rp.is_file():
         for line in rp.read_text(encoding="utf-8").splitlines()[1:]:
             rid, _, rest = line.partition(",")

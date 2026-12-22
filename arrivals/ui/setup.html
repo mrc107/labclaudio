@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Set up · labClaudio</title>
+<style>
+/* Same palette and type as ui/app.html (label-stock cards on paper grey, one ultramarine accent), system fonts only:
+   the first run may happen offline. */
+:root{
+  --paper:#F2F1EC; --stock:#FFFFFF; --ink:#17181B; --ink-2:#5E6067; --rule:#DCD9CF; --accent:#2631B5; --accent-ink:#FFFFFF; --accent-soft:#E6E8F8;
+  --ok:#25704A; --ok-soft:#E1F0E7; --bad:#B3261E; --bad-soft:#FADFDC; --shadow:0 1px 2px rgba(20,20,25,.08),0 6px 18px rgba(20,20,25,.06);
+  --font:"Fira Sans",system-ui,-apple-system,"Segoe UI",sans-serif; --cond:"Fira Sans Condensed","Arial Narrow",system-ui,sans-serif; color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root{
+  --paper:#141519; --stock:#1D1F25; --ink:#ECEDEF; --ink-2:#A2A5AD; --rule:#31343C; --accent:#8F99FF; --accent-ink:#10122E; --accent-soft:#272B55;
+  --ok:#7CD3A1; --ok-soft:#1B3427; --bad:#FF9C93; --bad-soft:#3E1D1A; --shadow:0 1px 2px rgba(0,0,0,.4),0 6px 18px rgba(0,0,0,.3); color-scheme:dark;}}
+*{box-sizing:border-box}
+body{background:var(--paper);color:var(--ink);font:14px/1.45 var(--font);margin:0;-webkit-font-smoothing:antialiased}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
+main{max-width:620px;margin:40px auto;padding:0 20px}
+h1{font:600 26px/1.15 var(--cond);margin:0 0 6px}
+h2{font:600 18px/1.2 var(--cond);margin:0 0 8px}
+.muted{color:var(--ink-2)}
+.card{background:var(--stock);border:1px solid var(--rule);border-radius:10px;box-shadow:var(--shadow);padding:18px 20px;margin:16px 0}
+input[type=password]{width:100%;padding:8px 10px;border:1px solid var(--rule);border-radius:6px;background:var(--paper)}
+.row{display:flex;gap:8px;align-items:center;margin-top:10px;flex-wrap:wrap}
+.btn{padding:8px 16px;border-radius:6px;border:1px solid var(--rule);background:var(--stock);cursor:pointer}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.btn:disabled{opacity:.5;cursor:default}
+.msg{margin-top:10px;padding:8px 10px;border-radius:6px}
+.msg.ok{background:var(--ok-soft);color:var(--ok)}
+.msg.bad{background:var(--bad-soft);color:var(--bad)}
+label.size{display:flex;gap:10px;align-items:flex-start;padding:8px 0;cursor:pointer}
+a{color:var(--accent)}
+</style>
+</head>
+<body>
+<script src="/ui/shell.js" data-css="nav" data-current="labels"></script>
+<main>
+  <h1>Welcome to labClaudio</h1>
+  <p class="muted">Two things before you start: your Discogs login and the label size you print.</p>
+
+  <section class="card">
+    <h2>1. Discogs token</h2>
+    <p class="muted">On <a href="https://www.discogs.com/settings/developers" target="_blank" rel="noopener">discogs.com &rsaquo; Settings &rsaquo; Developers</a>
+      click <b>Generate new token</b>, copy it and paste it here. It is kept on this Mac only, in a file only you can read.</p>
+    <input type="password" id="token" autocomplete="off" spellcheck="false" placeholder="Paste your Discogs token" aria-label="Discogs token">
+    <div class="row"><button class="btn" id="check">Check</button></div>
+    <div id="who" class="msg" hidden role="status"></div>
+  </section>
+
+  <section class="card">
+    <h2>2. Label size</h2>
+    <label class="size"><input type="radio" name="fmt" value="89x36" checked>
+      <span><b>89 &times; 36 mm</b> <span class="muted">wide info label with a BPM scale (recommended)</span></span></label>
+    <label class="size"><input type="radio" name="fmt" value="51x29">
+      <span><b>51 &times; 29 mm</b> <span class="muted">DYMO shelf label</span></span></label>
+  </section>
+
+  <div class="row"><button class="btn primary" id="save" disabled>Save</button></div>
+  <div id="done" class="msg" hidden role="status"></div>
+  <p class="muted" id="data"></p>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+let checkedToken = "";
+function show(el, text, ok){ el.hidden = false; el.className = "msg " + (ok ? "ok" : "bad"); el.textContent = text; }
+async function post(body){
+  const r = await fetch("/setup/token", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)});
+  let j = {}; try { j = await r.json(); } catch (e) { j = {ok: false, error: "no answer from the service"}; }
+  return j;
+}
+function fmt(){ return document.querySelector("input[name=fmt]:checked").value; }
+$("token").addEventListener("input", () => { $("save").disabled = $("token").value.trim() !== checkedToken || !checkedToken; });
+$("check").onclick = async () => {
+  const token = $("token").value.trim();
+  if (!token) { show($("who"), "Paste the token first.", false); return; }
+  $("check").disabled = true; $("who").hidden = true;
+  try {
+    const j = await post({token, check_only: true});
+    if (j.ok) { checkedToken = token; show($("who"), "Logged in as " + j.user, true); $("save").disabled = false; }
+    else { checkedToken = ""; show($("who"), j.error || "Not accepted", false); $("save").disabled = true; }
+  } catch (e) { show($("who"), "The service did not answer: " + e.message, false); }
+  $("check").disabled = false;
+};
+$("save").onclick = async () => {
+  $("save").disabled = true;
+  try {
+    const j = await post({token: checkedToken, format: fmt()});
+    if (j.ok) {
+      $("token").value = ""; checkedToken = "";
+      $("done").hidden = false; $("done").className = "msg ok"; $("done").textContent = "";
+      $("done").append("Saved: logged in as " + j.user + ", labels " + j.format + " mm. ");
+      const a = document.createElement("a"); a.href = "/"; a.textContent = "Open labClaudio"; $("done").append(a);
+      return;
+    }
+    show($("done"), j.error || "Not saved", false);
+  } catch (e) { show($("done"), "The service did not answer: " + e.message, false); }
+  $("save").disabled = false;
+};
+fetch("/setup/state").then(r => r.json()).then(s => {
+  if (s.format) { const r = document.querySelector(`input[name=fmt][value="${s.format}"]`); if (r) r.checked = true; }
+  if (s.user && s.has_token) show($("who"), "Already logged in as " + s.user + ". Paste a new token only to change it.", true);
+  if (s.data) $("data").textContent = "Your data folder: " + s.data;
+}).catch(() => {});
+</script>
+</body>
+</html>

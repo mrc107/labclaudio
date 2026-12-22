@@ -176,12 +176,63 @@ def has_bpm_field(user, token, fetch=discogs_get):
         return None
 
 
-def starter_files(root=ROOT):
-    """[(path, header)] of the data files a fresh install needs and does not have yet (empty tables with their header row)."""
+def data_dir(root=ROOT, env=None, home=None):
+    """The data folder of the install in `root`: LABCLAUDIO_DATA, then [paths] data of its settings file, else root itself (the same
+    rule as labclaudio_config.data_root, which this cannot import: the installer app ships without it, the system Python has no tomllib)."""
+    root = Path(root)
+    env = os.environ if env is None else env
+    v = env.get("LABCLAUDIO_DATA", "")
+    if not v:
+        try:
+            import tomllib
+            with open(venvs.toml_file(root, home), "rb") as f:
+                v = (tomllib.load(f).get("paths") or {}).get("data", "")
+        except (ImportError, OSError, ValueError):
+            v = ""
+    if not v:
+        return root
+    p = Path(str(v)).expanduser()
+    return p if p.is_absolute() else root / p
+
+
+def default_data_root():
+    """labclaudio_config.DATA when it can be imported (Python 3.11+), else the same rule computed here."""
+    try:
+        import labclaudio_config as C
+        return Path(C.DATA)
+    except ImportError:
+        return data_dir(ROOT)
+
+
+def starter_files(root=None):
+    """[(path, header)] of the data files a fresh install needs and does not have yet (empty tables with their header row).
+    root = the data folder; None = labclaudio_config.DATA (not the program folder: the Mac app's program is read-only)."""
+    root = Path(root) if root is not None else default_data_root()
     want = [(root / "records_v1.csv", RECORD_COLS), (root / "shelf" / "shelf_plan.csv", SHELF_COLS),
             (root / "arrivals" / "bpm_overrides.csv", OVERRIDE_COLS)]
     have_records = any(root.glob("records_v*.csv"))
     return [(p, h) for p, h in want if not p.exists() and not (p.name == "records_v1.csv" and have_records)]
+
+
+# ---------------------------------------------------------------- Homebrew
+HOMEBREW_INSTALL_URL = "https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh"   # Homebrew's own installer (brew.sh)
+BREW_PLACES = ("/opt/homebrew/bin/brew", "/usr/local/bin/brew")                              # Apple chip, Intel
+
+
+def find_brew(which=shutil.which, exists=os.path.exists):
+    """Path of `brew`, or None. A Homebrew installed a minute ago is not on PATH until the next Terminal, so look in its usual places too."""
+    found = which("brew")
+    if found:
+        return found
+    return next((p for p in BREW_PLACES if exists(p)), None)
+
+
+def put_on_path(brew, environ=os.environ):
+    """Make `brew` and the tools it installs (uv, docker, colima) visible to this process and to everything it starts (setup.sh)."""
+    folder = str(Path(brew).parent)
+    parts = environ.get("PATH", "").split(os.pathsep)
+    if folder not in parts:
+        environ["PATH"] = os.pathsep.join([folder] + [x for x in parts if x])
 
 
 # ---------------------------------------------------------------- the wizard
@@ -245,12 +296,14 @@ class Wizard:
 
     def tools(self):
         self.step(1, "Tools (Homebrew, uv, Docker, Colima)")
+        brew = find_brew()
+        if brew:
+            put_on_path(brew)
+        else:
+            brew = self.install_homebrew()
+            if not brew:
+                return                                                  # dry run: nothing more can be checked without brew
         have = lambda t: shutil.which(t) is not None
-        if not have("brew"):
-            self.say("Homebrew is not installed. It is the standard macOS package manager; install it from https://brew.sh then run this again.")
-            if not self.dry:
-                sys.exit(1)
-            return
         missing = [(t, f) for t, f in (("uv", "uv"), ("docker", "docker"), ("colima", "colima")) if not have(t)]
         for t in ("uv", "docker", "colima"):
             self.say(f"   {'ok' if have(t) else 'MISSING'}: {t}")
@@ -259,6 +312,37 @@ class Wizard:
             self.say("   uv = fast Python environment tool; docker + colima = run the label generator in a container (it needs Linux fonts paths).")
             if self.dry or self.ask_yes(f"Install {', '.join(t for t, _ in missing)} with Homebrew?"):
                 self.run(cmd)
+
+    def install_homebrew(self):
+        """Homebrew is missing: with one yes, install it with Homebrew's own installer and carry on. -> path of brew, or None in a dry run."""
+        self.say("   Homebrew is not installed. It is the standard macOS package manager; the next steps use it to get uv, Docker and Colima.")
+        self.say("   The setup can install it for you with Homebrew's own installer (from brew.sh). It takes a few minutes, may install Apple's")
+        self.say("   command line tools first, and asks for your Mac login password once, typed here in the Terminal (this setup never sees it).")
+        self.say("   On a slow install the password can time out and be asked a second time.")
+        if self.dry:
+            self.todo.append("install Homebrew")
+            self.say(f"   would run: sudo -v, then Homebrew's installer from {HOMEBREW_INSTALL_URL}")
+            self.say("   and then, with Homebrew: brew install uv docker colima (whichever are missing)")
+            return None
+        if not self.ask_yes("Install Homebrew now?"):
+            sys.exit("Homebrew is needed for the next steps. Install it from https://brew.sh, then run this setup again.")
+        # `sudo -v` asks for the password once and keeps it for a few minutes, so Homebrew's installer can run without asking again
+        # (NONINTERACTIVE=1 also skips its "Press RETURN" question). If that way fails, run the installer the normal, interactive way.
+        installer = f'/bin/bash -c "$(curl -fsSL {HOMEBREW_INSTALL_URL})"'
+        quiet = self.run(["/usr/bin/sudo", "-v"]) == 0
+        if quiet:
+            self.run(["/bin/bash", "-c", "NONINTERACTIVE=1 " + installer])
+        brew = find_brew()
+        if not brew:
+            self.say("   Homebrew did not finish with the quiet install; trying the normal one (it will ask you to press RETURN)." if quiet
+                     else "   The password was not accepted here; trying Homebrew's normal installer, which asks again.")
+            self.run(["/bin/bash", "-c", installer])
+            brew = find_brew()
+        if not brew:
+            sys.exit("Homebrew could not be installed. Install it by hand from https://brew.sh, then run this setup again.")
+        put_on_path(brew)
+        self.say(f"   ok: Homebrew installed ({brew})")
+        return brew
 
     def docker_up(self):
         self.step(2, "Docker running")
@@ -363,11 +447,12 @@ class Wizard:
 
     def starter(self):
         self.step(6, "Starter data files")
-        files = starter_files(self.root)
+        data = data_dir(self.root)
+        files = starter_files(data)
         if not files:
             self.say("   ok: nothing to create")
             return
-        self.say("   Empty tables (header row only) the app expects to find: " + ", ".join(str(p.relative_to(self.root)) for p, _ in files))
+        self.say(f"   Empty tables (header row only) the app expects to find in {data}: " + ", ".join(str(p.relative_to(data)) for p, _ in files))
         if self.dry or self.ask_yes("Create them?"):
             for p, header in files:
                 if self.dry:

@@ -1,0 +1,144 @@
+/* soundClaudio shared styles. Values are identical to arrivals/ui/app.html (a test enforces it); see DESIGN.md.
+   Part 1: tokens.  Part 2: base components (same names/values as app.html).  Part 3: vinyl & music motifs (.sc-*). */
+@import url("/ui/nav.css");   /* section colours + the nav bar: one copy, also loaded alone by app.html and setup.html */
+
+/* ---- 1. tokens ---- */
+:root{
+  --paper:#F2F1EC; --stock:#FFFFFF; --ink:#17181B; --ink-2:#5E6067; --rule:#DCD9CF; --accent:#2631B5; --accent-ink:#FFFFFF; --accent-soft:#E6E8F8;
+  --ok:#25704A; --ok-soft:#E1F0E7; --warn:#8F5A00; --warn-soft:#F8EBCB; --bad:#B3261E; --bad-soft:#FADFDC;
+  --label-bg:#FFFFFF; --label-ink:#111214; --shadow:0 1px 2px rgba(20,20,25,.08),0 6px 18px rgba(20,20,25,.06);
+  --font:"Fira Sans",system-ui,-apple-system,"Segoe UI",sans-serif; --cond:"Fira Sans Condensed","Arial Narrow",system-ui,sans-serif;
+  color-scheme:light;
+  /* scales (documented values the app already uses) */
+  --r-xs:3px; --r-sm:5px; --r-md:8px; --r-lg:12px; --r-pill:999px;
+  --s-1:4px; --s-2:6px; --s-3:8px; --s-4:12px; --s-5:16px; --s-6:20px; --s-7:24px;
+  --groove-a:#17181B; --groove-b:#24262B; --vinyl-rim:rgba(0,0,0,.18);
+  --dg-low:#B3261E; --dg-320:#A64B00; --dg-lossless:#786000; --dg-aiff:#1E6B3F;   /* Digital column text colours, >= 4.5:1 on paper / stock / selected row (shelf-digital.js tests it) */
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --paper:#141519; --stock:#1D1F25; --ink:#ECEDEF; --ink-2:#A2A5AD; --rule:#31343C; --accent:#8F99FF; --accent-ink:#10122E; --accent-soft:#272B55;
+  --ok:#7CD3A1; --ok-soft:#1B3427; --warn:#E8B75B; --warn-soft:#3A2E15; --bad:#FF9C93; --bad-soft:#3E1D1A; --shadow:0 1px 2px rgba(0,0,0,.4),0 6px 18px rgba(0,0,0,.3); color-scheme:dark;
+  --vinyl-rim:rgba(255,255,255,.22);
+  --dg-low:#FF8F85; --dg-320:#FFA24A; --dg-lossless:#F0D44F; --dg-aiff:#6FD99A;}}
+:root[data-theme="dark"],[data-theme="dark"]{
+  --paper:#141519; --stock:#1D1F25; --ink:#ECEDEF; --ink-2:#A2A5AD; --rule:#31343C; --accent:#8F99FF; --accent-ink:#10122E; --accent-soft:#272B55;
+  --ok:#7CD3A1; --ok-soft:#1B3427; --warn:#E8B75B; --warn-soft:#3A2E15; --bad:#FF9C93; --bad-soft:#3E1D1A; --shadow:0 1px 2px rgba(0,0,0,.4),0 6px 18px rgba(0,0,0,.3); color-scheme:dark;
+  --vinyl-rim:rgba(255,255,255,.22);
+  --dg-low:#FF8F85; --dg-320:#FFA24A; --dg-lossless:#F0D44F; --dg-aiff:#6FD99A;}
+/* a light island inside a dark page (and the reverse for previews) */
+[data-theme="light"]{
+  --paper:#F2F1EC; --stock:#FFFFFF; --ink:#17181B; --ink-2:#5E6067; --rule:#DCD9CF; --accent:#2631B5; --accent-ink:#FFFFFF; --accent-soft:#E6E8F8;
+  --ok:#25704A; --ok-soft:#E1F0E7; --warn:#8F5A00; --warn-soft:#F8EBCB; --bad:#B3261E; --bad-soft:#FADFDC; --shadow:0 1px 2px rgba(20,20,25,.08),0 6px 18px rgba(20,20,25,.06); color-scheme:light;
+  --vinyl-rim:rgba(0,0,0,.18);
+  --dg-low:#B3261E; --dg-320:#A64B00; --dg-lossless:#786000; --dg-aiff:#1E6B3F;}
+
+.sc-scope{background:var(--paper);color:var(--ink);font:14px/1.45 var(--font)}
+
+/* ---- 2. base components (same values as app.html) ---- */
+.sc-base *,.sc-base{box-sizing:border-box}
+.sc-base{font:14px/1.45 var(--font);color:var(--ink);-webkit-font-smoothing:antialiased}
+.sc-base button,.sc-base input,.sc-base select,.sc-base textarea{font:inherit;color:inherit}
+.sc-base button{cursor:pointer}
+:focus-visible{outline:2px solid var(--sec);outline-offset:2px;border-radius:4px}
+.sc-base h1{font:600 26px/1.15 var(--cond);letter-spacing:.005em;text-wrap:balance;margin:0}
+.sc-base h2{font:600 18px/1.2 var(--cond);text-wrap:balance;margin:0}
+.muted{color:var(--ink-2)}
+.num{font-variant-numeric:tabular-nums}
+.cond{font-family:var(--cond)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+.card{background:var(--stock);border:1px solid var(--rule);border-radius:12px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:9px 16px;border-radius:9px;border:1px solid var(--rule);background:var(--stock);font-weight:500}
+.btn:hover{border-color:var(--ink-2)}
+.btn.primary{background:var(--sec);border-color:var(--sec);color:var(--sec-ink)}
+.btn.primary:hover{filter:brightness(1.08)}
+.btn.big{padding:15px 22px;font-size:16px;min-height:56px;border-radius:12px}
+.btn[disabled]{opacity:.45;cursor:not-allowed;filter:none}
+.btn.link{border:0;background:none;color:var(--sec);padding:4px 6px}
+.fchip{border:1px solid var(--rule);background:var(--stock);border-radius:999px;padding:5px 11px;font-size:13px}
+.fchip[aria-pressed="true"]{background:var(--ink);color:var(--stock);border-color:var(--ink)}
+.fchip .c{opacity:.65;margin-left:5px}
+.segc{display:inline-flex;border:1px solid var(--rule);border-radius:8px;overflow:hidden}
+.segc button{border:0;background:var(--stock);padding:6px 12px;border-right:1px solid var(--rule)}
+.segc button:last-child{border-right:0}
+.segc button[aria-pressed="true"]{background:var(--ink);color:var(--stock)}
+.tablewrap{overflow-x:auto}
+.sc-table{width:100%;border-collapse:collapse}
+.sc-table th{font:500 12px var(--font);color:var(--ink-2);text-align:left;padding:9px 10px;border-bottom:1px solid var(--rule);white-space:nowrap;background:var(--stock)}
+.sc-table td{padding:9px 10px;border-bottom:1px solid var(--rule);vertical-align:middle}
+.sc-table tr:last-child td{border-bottom:0}
+.sc-table tbody tr:hover td{background:color-mix(in srgb,var(--ink) 3%,transparent)}
+.sc-table tbody tr.on td{background:var(--sec-soft)}
+.who{font:600 15px/1.2 var(--cond)}
+.pill{display:inline-flex;align-items:center;gap:5px;padding:2px 9px 2px 7px;border-radius:999px;font-size:12.5px;font-weight:500;white-space:nowrap}
+.pill.ok{background:var(--ok-soft);color:var(--ok)}.pill.warn{background:var(--warn-soft);color:var(--warn)}.pill.bad{background:var(--bad-soft);color:var(--bad)}
+.pill.none{background:var(--paper);color:var(--ink-2);border:1px solid var(--rule)}
+.shelf{font:600 13px var(--cond);letter-spacing:.03em;background:var(--paper);border:1px solid var(--rule);border-radius:5px;padding:1px 6px;white-space:nowrap}
+.led{width:8px;height:8px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 3px var(--ok-soft);display:inline-block}
+input[type=number],input[type=text],input[type=password],select,textarea{border:1px solid var(--rule);border-radius:8px;padding:9px 11px;background:var(--stock);min-height:40px}
+.win{width:min(560px,100%);background:var(--stock);border:1px solid var(--rule);border-radius:14px;box-shadow:var(--shadow);overflow:hidden}
+.win .bar{display:flex;align-items:center;gap:7px;padding:11px 14px;border-bottom:1px solid var(--rule);background:var(--paper);font-size:12.5px;color:var(--ink-2)}
+.win .body{padding:26px 28px 24px;display:grid;gap:16px;align-content:start}
+.win .foot{display:flex;justify-content:space-between;gap:10px;padding:14px 28px;border-top:1px solid var(--rule);align-items:center}
+.toast{background:var(--ink);color:var(--paper);padding:10px 16px;border-radius:10px;box-shadow:var(--shadow);display:inline-block}
+.progress{height:8px;border-radius:4px;background:var(--rule);overflow:hidden}
+.progress i{display:block;height:100%;width:0;background:var(--sec);transition:width .3s}
+
+/* ---- 3. vinyl & music motifs ---- */
+/* 3a. the record. Size with --size; centre label colour with --label (default: the section colour). */
+.sc-record{--size:96px;position:relative;display:inline-block;flex:none;width:var(--size);height:var(--size);border-radius:50%;
+  background:repeating-radial-gradient(circle at 50% 50%,var(--groove-a) 0 1.5px,var(--groove-b) 1.5px 3px);
+  box-shadow:0 0 0 1px var(--vinyl-rim),var(--shadow);vertical-align:middle}
+.sc-record::before{content:"";position:absolute;inset:0;border-radius:50%;pointer-events:none;
+  background:conic-gradient(from 20deg,transparent 0 10%,rgba(255,255,255,.14) 14%,transparent 20% 60%,rgba(255,255,255,.12) 64%,transparent 70%)}
+.sc-record::after{content:"";position:absolute;left:50%;top:50%;width:34%;height:34%;transform:translate(-50%,-50%);border-radius:50%;
+  background:radial-gradient(circle,var(--paper) 0 7%,transparent 7.5%),var(--label,var(--sec));box-shadow:0 0 0 2px rgba(0,0,0,.25)}
+.sc-record.sm{--size:18px}.sc-record.sm::after{width:38%;height:38%}
+.sc-record.lg{--size:160px}
+.sc-record.spin{animation:sc-spin 1.8s linear infinite}   /* 33 rpm ~ 1.8 s per turn */
+.sc-record.spin.r45{animation-duration:1.33s}
+@keyframes sc-spin{to{transform:rotate(360deg)}}
+/* busy indicator: <span class="sc-busy" role="status"><i class="sc-record sm spin"></i> Loading</span>; the words stay when motion is off */
+.sc-busy{display:inline-flex;align-items:center;gap:8px;color:var(--ink-2)}
+
+/* 3b. transport buttons: audio actions only (play/pause/stop a clip, the mic) */
+.sc-btn-play{--d:44px;width:var(--d);height:var(--d);border-radius:50%;border:1px solid var(--rule);background:var(--stock);color:var(--ink);display:inline-grid;place-items:center;padding:0;box-shadow:var(--shadow)}
+.sc-btn-play:hover{border-color:var(--sec)}
+.sc-btn-play::before{content:"";width:34%;height:34%;background:currentColor;display:block}
+.sc-btn-play.play::before{clip-path:polygon(18% 0,100% 50%,18% 100%);transform:translateX(8%)}
+.sc-btn-play.pause::before{width:36%;background:linear-gradient(90deg,currentColor 0 36%,transparent 36% 64%,currentColor 64% 100%)}
+.sc-btn-play.stop::before{width:32%;height:32%;border-radius:2px}
+.sc-btn-play[aria-pressed="true"],.sc-btn-play.on{background:var(--sec);border-color:var(--sec);color:var(--sec-ink)}
+.sc-btn-play[disabled]{opacity:.45;cursor:not-allowed}
+
+/* 3c. needle-drop progress: the tonearm needle sits on the groove at --p (0-100). role="progressbar" with aria-valuenow */
+.sc-needle{--p:0;position:relative;height:22px;display:flex;align-items:center}
+.sc-needle::before{content:"";position:absolute;left:0;right:0;height:8px;border-radius:4px;background:repeating-linear-gradient(90deg,var(--rule) 0 2px,transparent 2px 4px),var(--paper);border:1px solid var(--rule)}
+.sc-needle i{position:absolute;left:0;width:calc(var(--p)*1%);height:8px;border-radius:4px;background:var(--sec);transition:width .3s}
+.sc-needle b{position:absolute;left:calc(var(--p)*1%);top:0;width:2px;height:22px;margin-left:-1px;background:var(--ink);border-radius:1px}
+.sc-needle b::before{content:"";position:absolute;left:-4px;bottom:-2px;border:5px solid transparent;border-top:7px solid var(--ink);border-bottom:0}
+.sc-needle.busy i{width:30%;animation:sc-sweep 1.6s ease-in-out infinite alternate}
+.sc-needle.busy b{display:none}
+@keyframes sc-sweep{from{margin-left:0}to{margin-left:70%}}
+
+/* 3d. 33 / 45 rpm toggle: <div class="sc-rpm" role="group" aria-label="Speed"><button aria-pressed="true">33</button><button>45</button></div> */
+.sc-rpm{display:inline-flex;align-items:center;border:1px solid var(--rule);border-radius:999px;background:var(--stock);padding:2px}
+.sc-rpm button{border:0;background:none;border-radius:999px;padding:4px 14px 4px 12px;font:600 14px var(--cond);display:inline-flex;align-items:center;gap:6px}
+.sc-rpm button::before{content:"";width:6px;height:6px;border-radius:50%;border:1.5px solid currentColor}
+.sc-rpm button[aria-pressed="true"]{background:var(--ink);color:var(--stock)}
+.sc-rpm button[aria-pressed="true"]::before{background:var(--sec);border-color:var(--sec)}
+.sc-rpm small{font:500 11px var(--font);color:var(--ink-2);padding:0 8px 0 6px;letter-spacing:.04em}
+
+/* 3f. label stickers: small tags with a punched spindle hole. Text stays ink on stock. */
+.sc-sticker{display:inline-flex;align-items:center;gap:6px;padding:1px 9px 1px 6px;border:1px solid var(--rule);border-left:4px solid var(--sec);border-radius:4px;background:var(--stock);color:var(--ink);font:600 12px var(--cond);letter-spacing:.04em;text-transform:uppercase;white-space:nowrap}
+.sc-sticker::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--paper);box-shadow:inset 0 0 0 1px var(--rule)}
+
+@media (prefers-reduced-motion:reduce){
+  .sc-record.spin,.sc-needle.busy i{animation:none!important}
+  .sc-needle i,.progress i{transition:none!important}
+}
+
+/* ---- claudiOrg Digital column (shelf-digital.js): text colour + a short word, never colour alone ---- */
+.dg{font:600 12.5px var(--cond);letter-spacing:.02em;white-space:nowrap}
+.dg-low{color:var(--dg-low)}.dg-320{color:var(--dg-320)}.dg-lossless{color:var(--dg-lossless)}.dg-aiff{color:var(--dg-aiff)}
+.dg-none{color:var(--ink-2);font-weight:400}

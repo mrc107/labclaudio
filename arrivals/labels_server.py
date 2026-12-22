@@ -26,6 +26,23 @@ The Arrivi page (Apps Script, in your browser) POSTs the Discogs release IDs it 
     GET  /api/collection/all[?refresh=1] -> the whole collection from a local cache (for search), or {"state": "building", "done", "pages"}
     GET  /api/collection?page=N -> {"items": [...], "page", "pages", "total"}  (100 per page; BPM state from the records file)
     POST /rpm/save {id,sides:{"A":"45","B":"33"}} -> writes rpm_sides.csv (which side of a "33/45" release is which speed; backup, atomic)
+    GET  /ui/sound.css, /ui/nav.css, /ui/shell.js, /ui/logo.svg, /design, /shelves/setup, /ui/shelf-setup.js -> shared look (DESIGN.md): tokens + motifs, nav bar, logo marks, preview page
+    GET  /setup                 -> first-run page (ui/setup.html): Discogs token + label size
+    GET  /setup/state           -> {"needs_setup", "has_token", "user", "data", "format"}  (never the token)
+    POST /setup/token {token, format?, check_only?} -> {"ok", "user"}: checks the token with Discogs; unless check_only, saves it
+                                  (config dir discogs.yaml, mode 600) + [discogs] user / [labels] format, and reloads them here (no restart)
+    GET  /shelves/data          -> the shelf map; {"cubes": [], "releases": {}, "needs_setup": true} when there is no plan yet
+    GET  /shelves/bandcamp?ids=a,b -> {id: {"url": Bandcamp album page or null, "reason", "album": its slug}} (cached, paced; the cart helper's input)
+    GET  /shelves/layout        -> shelf_layout.json, or 404 when none (shelf/layout.py has the schema)
+    POST /shelves/layout {layout} -> validate, save (backup, atomic), then a preview {cubes, sections, moved_from_current, ...}
+    POST /shelves/plan {apply}  -> re-plan with the layout + pins: a dry run unless apply is true (then shelf_plan.csv, backup first)
+    POST /shelves/move {ids, cube, apply?} -> a preview (writes nothing), or with apply:true pins.json (moves by hand, kept by every re-plan) + the plan
+    POST /shelves/undo          -> pins.json and shelf_plan.csv as they were before the last move (one step)
+                                  (shelf POSTs: only this server's own pages, see shelf_post)
+    GET  /shelves/digital       -> per release / track: in the Rekordbox library, in which quality (digital.py; cached, exclusions applied)
+    POST /shelves/digital/refresh -> re-read Rekordbox (read-only child process) and rebuild the cache; one at a time (409 while running)
+    POST /shelves/digital/exclude {ids, exclude} -> digital_exclude.json (backup, atomic): releases that need no digital copy
+                                  (digital POSTs: same rule as the shelf POSTs, see digital_post)
     The /make page checks /missing first and offers to record and compute the missing BPMs before generating labels.
 
 Safety: bound to 127.0.0.1 only, and only requests whose Origin is an Apps Script page (<name>-script.googleusercontent.com
@@ -36,6 +53,7 @@ import datetime as dt
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -44,6 +62,10 @@ import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
+import faulthandler
+
+sys.stdout.reconfigure(line_buffering=True)    # under launchd the "!" lines reach the log at once, in order
+faulthandler.enable()        # a crash in compiled code (C level) prints where it happened into the log instead of vanishing
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
@@ -53,7 +75,11 @@ import label_store as LS                      # noqa: E402  stored labels (label
 import rpm_sides as RS                        # noqa: E402  side speeds of "33/45" releases (wide89/release)
 import labclaudio_config as C                 # noqa: E402
 import venvs                                  # noqa: E402  Python environments outside the repo
-PORT = C.get("service", "port")
+import bandcamp_lookup as BL                  # noqa: E402  Bandcamp album URLs for the cart helper (cache + URL check)
+import layout as SL                           # noqa: E402  shelf/layout.py: shelf_layout.json (arrivals.py put shelf/ on sys.path)
+import planner as SP                          # noqa: E402  shelf/planner.py: plan any layout, pins, dry run / apply
+import digital as DG                          # noqa: E402  digital collection: Rekordbox files per release (read-only child process)
+PORT = int(os.environ.get("LABCLAUDIO_PORT") or C.get("service", "port"))   # the Mac app may pick the port
 BPM_LISTEN = C.path("paths", "bpm_listen")    # folder with bpm_listen.py and its own .venv: librosa stays out of this one
 MAX_CLIP = 12 * 1024 * 1024                          # a 25 s mono 16-bit clip is about 2.5 MB
 FORMAT = C.label_format()
@@ -68,6 +94,7 @@ SCRIPT_HOSTS = {h.lower() for h in C.get("integration", "script_hosts")}
 # googleusercontent host, e.g. image hosting, is refused). The sandbox name is not derivable from the deployment id, so
 # Opt-in only: with script_hosts empty (the default) every Apps Script origin is refused, because anyone can host a page there.
 # Pin the one host you use in labclaudio.toml [integration] script_hosts; "*" allows any Apps Script page for reads (not for /collection/add).
+SELF_ORIGIN = re.compile(r"^http://(127\.0\.0\.1|localhost):%d$" % PORT)
 OK_ORIGIN = re.compile(r"^(https://script\.google\.com|https://[a-z0-9-]+-script\.googleusercontent\.com|http://(127\.0\.0\.1|localhost):%d)$" % PORT)
 SITE_ORIGINS = set(C.get("integration", "site_origins"))     # hub sites (labclaudio.toml): may only read GET /ping (version display)
 
@@ -253,7 +280,7 @@ def shelf_info():
 
 def enrich(data):
     """Collection page + what only this Mac knows: the shelf spot (print order) and whether a finished label is on file."""
-    shelf, store = shelf_info(), LS.Store(A.ROOT, FORMAT["name"])
+    shelf, store = shelf_info(), LS.Store(A.DATA, FORMAT["name"])
     items = []
     for it in data.get("items", []):
         o, sp = shelf.get(it["id"], (10**9, ""))
@@ -261,17 +288,21 @@ def enrich(data):
     return dict(data, items=items)
 
 
-ART_DIR = HERE / "art_cache"                   # Discogs cover thumbnails, fetched once per release
+ART_DIR = A.DATA / "arrivals" / "art_cache"                   # Discogs cover thumbnails, fetched once per release
 ART_LOCK = threading.Lock()                   # Discogs calls are paced: one cover at a time
 
 
 def shelves_data():
     """The shelf map: cubes (unit, column, row, sections, release ids) + every release with its tracks and BPMs. Local files only."""
     import csv
+    if not Path(A.SHELF_PLAN).exists():                 # a new user: nothing planned yet, the page offers the shelf setup
+        return {"cubes": [], "releases": {}, "needs_setup": True}
     plan = list(csv.DictReader(open(A.SHELF_PLAN, newline="", encoding="utf-8")))
+    if not plan:                                         # header only: the first run's starter file (setup_wizard.starter_files)
+        return {"cubes": [], "releases": {}, "needs_setup": True}
     recs = {}
     rec = A.newest_records()
-    for r in csv.DictReader(open(rec, newline="", encoding="utf-8")):
+    for r in (csv.DictReader(open(rec, newline="", encoding="utf-8")) if rec else []):
         d = recs.setdefault(r["discogs_id"], {"genres": r["genres"], "tracks": []})
         d["tracks"].append({"pos": r["pos"].strip(), "track": r["track"], "artist": r["track_artist"], "bpm": r["bpm"], "source": r["bpm_source"]})
     cubes, rels = {}, {}
@@ -286,7 +317,148 @@ def shelves_data():
                                  "genres": recs.get(x["discogs_id"], {}).get("genres", ""), "tracks": recs.get(x["discogs_id"], {}).get("tracks", [])}
     for c in cubes.values():
         c["sections"] = [{"name": n, "count": v} for n, v in c["sections"].items()]
-    return {"cubes": list(cubes.values()), "releases": rels}
+    return {"cubes": list(cubes.values()), "releases": rels, "needs_setup": False}
+
+
+# ---------------------------------------------------------------- shelf planner (layout, plan, pins, undo)
+SHELF_LOCK = threading.Lock()                 # one shelf write at a time
+MAX_SHELF_BODY = 64 * 1024
+
+
+def _undo_file():
+    return Path(A.DATA) / "shelf" / "shelf_undo.json"
+
+
+def _set_aside(p):
+    """Rename p to p.undone_<time> (never delete what the user may want back). Returns the new path or None."""
+    p = Path(p)
+    if not p.exists():
+        return None
+    dst = Path(f"{p}.undone_{dt.datetime.now():%Y%m%d_%H%M%S}")
+    n = 1
+    while dst.exists():
+        n += 1
+        dst = Path(f"{p}.undone_{dt.datetime.now():%Y%m%d_%H%M%S}_{n}")
+    os.replace(p, dst)
+    return dst
+
+
+def _restore(backup, target):
+    """Put a backup back: the current file is first copied to <target>.prerestore_<time> (a suffix the recorded .bak_
+    names never use, so it cannot collide with them), then the backup's bytes are written atomically."""
+    target = Path(target)
+    if target.exists():
+        base = f"{target}.prerestore_{dt.datetime.now():%Y%m%d_%H%M%S}"
+        dst, n = Path(base), 1
+        while dst.exists():
+            n += 1
+            dst = Path(f"{base}_{n}")
+        shutil.copy2(target, dst)
+    SL.atomic_write(target, Path(backup).read_bytes())
+
+
+def shelf_preview(layout=None, pins=None):
+    rows, rep = SP.preview(A.DATA, layout, pins)
+    return rows, rep
+
+
+def shelf_layout_save(body):
+    """Body = a layout, or {"layout": {...}, "save": false}: with save false the layout is only validated and previewed,
+    nothing is written (the wizard's preview); anything else saves it."""
+    save = True
+    if body.get("owner") is True:              # "Keep my current shelves": the built-in owner layout (preset owner)
+        body = SL.owner_layout()
+    elif isinstance(body.get("layout"), dict):
+        save, body = body.get("save") is not False, body["layout"]
+    if save:
+        with SHELF_LOCK:
+            clean = SL.save(body, A.DATA)
+    else:
+        clean = SL.validate(body)
+    try:
+        _, rep = shelf_preview(clean)
+    except FileNotFoundError as e:             # no records file yet: the layout is saved, there is just nothing to place
+        return {"ok": True, "saved": save, "layout": clean, "preview_error": str(e)}
+    return dict(rep, ok=True, saved=save, layout=clean)
+
+
+def shelf_plan(apply=False):
+    with SHELF_LOCK:
+        rows, rep = shelf_preview()
+        res = SP.write_plan(A.SHELF_PLAN, rows) if apply else {"written": False, "backup": None}
+        if res["written"]:
+            SL.atomic_write(_undo_file(), json.dumps({"used": True}))     # the plan moved on: undo of an older move no longer fits
+    return dict(rep, ok=True, applied=bool(apply), **res)
+
+
+def shelf_move(ids, cube, apply=False):
+    with SHELF_LOCK:
+        lay = SL.load(A.DATA)
+        if lay is None:
+            raise LookupError("no shelf layout yet")
+        if cube not in SL.codes(lay):
+            raise ValueError(f"unknown cube {cube!r}")
+        recs = SP.load_records(data=A.DATA)
+        known = {r["discogs_id"] for r in recs}
+        ids = [i for i in ids if i in known]
+        if not ids:
+            raise ValueError("none of these releases is in the collection")
+        pins = SP.load_pins(A.DATA)
+        pins.update({i: cube for i in ids})
+        if not apply:                          # a preview is only a preview: no pin, no backup, no undo record (cancelling it leaves nothing behind)
+            _, rep = SP.preview(A.DATA, lay, pins, recs)
+            return dict(rep, ok=True, applied=False, pinned=ids, written=False, backup=None)
+        had_pins = SP.pins_path(A.DATA).exists()
+        pins_bak = SP.save_pins(pins, A.DATA)
+        rows, rep = SP.preview(A.DATA, lay, pins, recs)
+        had_plan = Path(A.SHELF_PLAN).exists()
+        res = SP.write_plan(A.SHELF_PLAN, rows)
+        SL.atomic_write(_undo_file(), json.dumps({"used": False, "had_pins": had_pins, "pins_backup": str(pins_bak) if pins_bak else None,
+                                                  "plan_written": res["written"], "had_plan": had_plan, "plan_backup": res["backup"]}))
+    return dict(rep, ok=True, applied=bool(apply), pinned=ids, **res)
+
+
+def shelf_undo():
+    with SHELF_LOCK:
+        try:
+            u = json.loads(_undo_file().read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            u = {"used": True}
+        if u.get("used"):
+            return None
+        missing = [str(u[k]) for k, need in (("pins_backup", True), ("plan_backup", u.get("plan_written"))) if need and u.get(k)
+                   and not Path(u[k]).is_file()]
+        if missing:                            # check everything first: a half-done undo is worse than none
+            raise FileExistsError("cannot undo: backup file missing (" + ", ".join(Path(m).name for m in missing) + "); nothing was changed")
+        done = []
+        pins = SP.pins_path(A.DATA)
+        if u.get("pins_backup"):
+            _restore(u["pins_backup"], pins); done.append("pins")
+        elif not u.get("had_pins"):
+            _set_aside(pins); done.append("pins")
+        if u.get("plan_written"):
+            if u.get("plan_backup"):
+                _restore(u["plan_backup"], A.SHELF_PLAN)
+            elif not u.get("had_plan"):
+                _set_aside(A.SHELF_PLAN)
+            done.append("plan")
+        SL.atomic_write(_undo_file(), json.dumps(dict(u, used=True)))
+    return {"ok": True, "restored": done}
+
+
+# ---------------------------------------------------------------- digital collection (Rekordbox files per release)
+DIGITAL_LOCK = threading.Lock()               # one Rekordbox read at a time (it can take up to digital.RB_TIMEOUT seconds)
+DIGITAL_POSTS = ("/shelves/digital/refresh", "/shelves/digital/exclude")
+
+
+def digital_refresh():
+    """None when a refresh is already running; else the new view (a failed read keeps the last good cache, see digital.refresh)."""
+    if not DIGITAL_LOCK.acquire(blocking=False):
+        return None
+    try:
+        return DG.refresh(A.DATA, A.newest_records(), A.RB_DB)
+    finally:
+        DIGITAL_LOCK.release()
 
 
 def release_json(rid):
@@ -316,13 +488,30 @@ def _gone(e):
     return getattr(e, "code", None) in (404, 410)
 
 
-def bandcamp_album(d):
-    """Bandcamp embed URL for this Discogs release, or "". Looks only at the Bandcamp sites listed on the release's artist and
+BC_UA = "labClaudio/1.0 +local"                   # fixed and generic: the Discogs user_agent setting may carry a contact address, Bandcamp never gets it
+_BC_LAST = [0.0]
+_BC_LOCK = threading.Lock()
+
+
+def _bc_pace(gap=1.0):
+    """Block until `gap` seconds passed since the last Bandcamp request (any thread)."""
+    with _BC_LOCK:
+        wait = gap - (time.time() - _BC_LAST[0])
+        if wait > 0:
+            time.sleep(wait)
+        _BC_LAST[0] = time.time()
+
+
+def bandcamp_album(d, page=False):
+    """Bandcamp embed URL for this Discogs release, or "" (page=True: the album page URL instead, for the cart helper; that path is strict: exact slug, else one single
+    "title-..." candidate, else raises BL.Ambiguous when several fit; the preview path keeps the loose match). Looks only at the Bandcamp sites listed on the release's artist and
     label pages on Discogs (bandcamp.com search sits behind a bot check, so it is not used) and matches the album by title.
     Raises LookupIncomplete when nothing was found but a Discogs or Bandcamp page failed (timeout, rate limit)."""
     failed = []
     import urllib.request
-    get = lambda u: urllib.request.urlopen(urllib.request.Request(u, headers={"User-Agent": A.UA}), timeout=20, context=A.CTX).read().decode("utf-8", "replace")
+    def get(u):
+        _bc_pace()                            # polite: at most one Bandcamp request a second
+        return urllib.request.urlopen(urllib.request.Request(u, headers={"User-Agent": BC_UA}), timeout=20, context=A.CTX).read().decode("utf-8", "replace")
     sites = []
     for ent in d.get("artists", []) + d.get("labels", []):
         if not ent.get("resource_url") or ent.get("name", "").lower().startswith(("various", "not on label")):
@@ -342,32 +531,71 @@ def bandcamp_album(d):
     want = _slug(d.get("title", ""))
     if not want:
         return ""
+    exact, prefixed = None, []
     for site in sites[:4]:
         try:
-            page = get(f"https://{site}.bandcamp.com/music")
+            page_html = get(f"https://{site}.bandcamp.com/music")
         except Exception as e:
             if not _gone(e):                  # a site that no longer exists is a real "no", not a failure
                 failed.append(site)
             continue
-        for path in dict.fromkeys(re.findall(r'(/album/[a-z0-9-]+)', page)):
+        # a label's /music page lists albums that live on the artists' own subdomains as absolute links: keep that host
+        for host, path in dict.fromkeys(re.findall(r'(?:https://([a-z0-9-]+)\.bandcamp\.com)?(/album/[a-z0-9-]+)', page_html)):
+            host = host or site
             slug = path.split("/")[-1]
+            if page:                          # the cart path: exact slug now, prefix matches only as a last resort (below)
+                if slug == want:
+                    exact = (host, path)
+                    break
+                if slug.startswith(want + "-") and (host, path) not in prefixed:
+                    prefixed.append((host, path))
+                continue
             if slug == want or slug.startswith(want + "-") or (len(want) > 5 and want in slug):
                 try:
-                    alb = re.search(r'EmbeddedPlayer/(?:v=2/)?album=(\d+)', get(f"https://{site}.bandcamp.com{path}"))
+                    alb = re.search(r'EmbeddedPlayer/(?:v=2/)?album=(\d+)', get(f"https://{host}.bandcamp.com{path}"))
                 except Exception as e:
                     alb = None
                     if not _gone(e):
-                        failed.append(site + path)
+                        failed.append(host + path)
                 if alb:
                     return f"https://bandcamp.com/EmbeddedPlayer/album={alb.group(1)}/size=large/bgcol=ffffff/linkcol=d9482b/artwork=none/tracklist=true/transparent=true/"
+        if exact:
+            break
+    if page and not exact and len(prefixed) > 1:
+        raise BL.Ambiguous(", ".join(h + p for h, p in prefixed[:3]))
+    if page and (exact or prefixed):
+        host, path = exact or prefixed[0]
+        try:
+            if re.search(r'EmbeddedPlayer/(?:v=2/)?album=(\d+)', get(f"https://{host}.bandcamp.com{path}")):
+                return f"https://{host}.bandcamp.com{path}"
+        except Exception as e:
+            if not _gone(e):
+                failed.append(host + path)
     if failed:
         raise LookupIncomplete(", ".join(failed[:3]))
     return ""
 
 
+def bandcamp_find(rid):
+    """Album page URL on Bandcamp for one Discogs release, "" when it is not there; raises when not sure (see bandcamp_lookup)."""
+    try:
+        with ART_LOCK:
+            d = release_json(rid)
+    except Exception as e:
+        if _gone(e):
+            raise BL.NotFound(rid)
+        raise
+    return bandcamp_album(d, page=True)
+
+
+def bandcamp_urls(ids):
+    """GET /shelves/bandcamp: {discogs_id: {"url", "reason"}}, cached in DATA/shelf/bandcamp_cache.json."""
+    return BL.lookup(ids, bandcamp_find, A.DATA / "shelf" / "bandcamp_cache.json")
+
+
 def clips_for(rid):
     """{"bandcamp": embed url or "", "videos": [{id, title, duration}]} - Bandcamp first, Discogs YouTube videos as the fallback."""
-    ART_DIR.mkdir(exist_ok=True)
+    ART_DIR.mkdir(parents=True, exist_ok=True)
     f = ART_DIR / f"{rid}.clips.json"
     if f.exists():
         return json.loads(f.read_text())
@@ -394,7 +622,7 @@ def clips_for(rid):
 def cover_for(rid):
     """Path of the cached cover thumbnail (fetched from Discogs on first use), or None."""
     import urllib.request
-    ART_DIR.mkdir(exist_ok=True)
+    ART_DIR.mkdir(parents=True, exist_ok=True)
     f = ART_DIR / f"{rid}.jpg"
     if f.exists():
         return f
@@ -435,7 +663,7 @@ def ensure_docker():
 
 
 def batch_dir():
-    return HERE / "batches" / dt.date.today().isoformat() / "selection"   # the ticked releases
+    return A.BATCHES / dt.date.today().isoformat() / "selection"   # the ticked releases
 
 
 def todays_pdf():
@@ -449,7 +677,6 @@ def bpm_pdf():
 def render_bpm_labels():
     """Same Docker image and mounts as arrivals.render_labels, with render_bpm.py (BPM label, same order)."""
     b = batch_dir()
-    rel = b.relative_to(A.ROOT)
     with open(b / "tracks.csv", newline="", encoding="utf-8") as fh:
         with_bpm = {r["discogs_id"] for r in csv.DictReader(fh) if (r.get("bpm") or "").strip()}
     ids = [i for i in (b / "order.txt").read_text().split() if i in with_bpm]
@@ -459,18 +686,20 @@ def render_bpm_labels():
     if C.get("labels", "renderer") == "native":
         env = dict(os.environ, LABEL_W=str(FORMAT["width"]), LABEL_H=str(FORMAT["height"]), LABELS_RELEASE=FORMAT["release_dir"],
                    BPM_GEN=FORMAT["bpm_generator"])
-        return subprocess.run([sys.executable, "arrivals/render_bpm.py", f"{rel}/tracks.csv", str(A.SHEET.relative_to(A.ROOT)),
-                               f"{rel}/collection.csv", f"{rel}/order_bpm.txt", str(bpm_pdf().relative_to(A.ROOT))],
+        rel = A.render_arg(b)
+        return subprocess.run([sys.executable, "arrivals/render_bpm.py", f"{rel}/tracks.csv", A.render_arg(A.SHEET),
+                               f"{rel}/collection.csv", f"{rel}/order_bpm.txt", A.render_arg(bpm_pdf())],
                               capture_output=True, text=True, cwd=A.ROOT, env=env)
-    cmd = ["docker", "run", "--rm", "-v", f"{A.ROOT}:/labels", "-w", "/labels",
+    rel = A.render_arg(b, docker=True)
+    cmd = ["docker", "run", "--rm", *A.docker_mounts(), "-w", "/labels",
            "-e", f"LABEL_W={FORMAT['width']}", "-e", f"LABEL_H={FORMAT['height']}", "-e", f"LABELS_RELEASE={FORMAT['release_dir']}",
            "-e", f"BPM_GEN={FORMAT['bpm_generator']}", C.get("labels", "docker_image"),
-           "python3", "arrivals/render_bpm.py", f"{rel}/tracks.csv", str(A.SHEET.relative_to(A.ROOT)),
-           f"{rel}/collection.csv", f"{rel}/order_bpm.txt", str(bpm_pdf().relative_to(A.ROOT))]
+           "python3", "arrivals/render_bpm.py", f"{rel}/tracks.csv", A.render_arg(A.SHEET, docker=True),
+           f"{rel}/collection.csv", f"{rel}/order_bpm.txt", A.render_arg(bpm_pdf(), docker=True)]
     return subprocess.run(cmd, capture_output=True, text=True)
 
 
-COLL_CACHE = HERE / "collection_cache.json"   # the whole collection (all pages), for search; git-ignored, rebuilt from Discogs
+COLL_CACHE = A.DATA / "arrivals" / "collection_cache.json"   # the whole collection (all pages), for search; git-ignored, rebuilt from Discogs
 COLL_MAX_AGE = 6 * 3600                       # older than this: still served, refreshed in the background
 COLL_RETRY_AFTER = 300                        # after a failed build, no automatic retry for 5 minutes (?refresh=1 retries now)
 COLL_BUILD = {"running": False, "done": 0, "pages": 0, "error": "", "failed_at": 0}
@@ -577,10 +806,11 @@ def push_discogs_bg(job, did, pos):
 
 def clean_ids(values):
     """Release ids that are fully digits (after strip); anything else ("12a34", "", None) is dropped."""
-    out = []
+    out, seen = [], set()
     for v in values or []:
         s = str(v).strip() if v is not None else ""
-        if s.isdigit() and s.isascii() and s not in out:
+        if s.isdigit() and s.isascii() and s not in seen:
+            seen.add(s)
             out.append(s)
     return out
 
@@ -663,6 +893,46 @@ def collect_bg(job, ids):
     start_collection_build(force=True)           # the cache now misses the added releases
 
 
+DESIGN_FILES = {                                    # url path -> (file in ui/, content type). See DESIGN.md
+    "/ui/sound.css": ("sound.css", "text/css; charset=utf-8"),
+    "/ui/shell.js": ("shell.js", "text/javascript; charset=utf-8"),
+    "/ui/logo.svg": ("logo.svg", "image/svg+xml"),
+    "/ui/shelf-filter.js": ("shelf-filter.js", "text/javascript; charset=utf-8"),     # filters, BPM parsing, selection, move preview (pure, node-tested)
+    "/ui/shelf-digital.js": ("shelf-digital.js", "text/javascript; charset=utf-8"),     # Digital column logic + Bandcamp helpers (pure, node-tested)
+    "/ui/shelf-digital-ui.js": ("shelf-digital-ui.js", "text/javascript; charset=utf-8"),     # its page glue
+    "/ui/nav.css": ("nav.css", "text/css; charset=utf-8"),     # section colours + nav bar only (app.html, setup.html keep their own look)
+    "/design": ("design-preview.html", "text/html; charset=utf-8"),
+    "/shelves/setup": ("shelf-setup.html", "text/html; charset=utf-8"),     # the shelving setup wizard
+    "/ui/shelf-setup.js": ("shelf-setup.js", "text/javascript; charset=utf-8"),
+    "/ui/shelf-bandcamp.js": ("shelf-bandcamp.js", "text/javascript; charset=utf-8"),     # "Add to Bandcamp cart" dialog (pure helpers node-tested)
+}
+
+
+def plain_error(e):
+    """An exception -> (message a person can act on, HTTP code, is it a setup problem). The technical text goes to the log and to
+    the answer's "detail" field, never as the main message."""
+    import socket
+    import urllib.error
+    if isinstance(e, SystemExit):
+        raw = str(e.code) if e.code not in (None, 0) else "the request was stopped"
+        if raw.startswith(("No Discogs token", "No Discogs username")):
+            return ("labClaudio does not have your Discogs login yet. Open the setup page (labClaudio menu > Discogs setup, "
+                    "or http://127.0.0.1:%d/setup) and paste your Discogs token." % PORT), 503, True
+        return raw, 503, True
+    if isinstance(e, urllib.error.HTTPError):
+        if e.code in (401, 403):
+            return "Discogs did not accept the saved token. Open the setup page and paste a new token.", 502, True
+        if e.code == 429:
+            return "Discogs says there were too many requests. Wait a minute and try again.", 503, False
+        if e.code == 404:
+            return "Discogs does not know that release. Check the number.", 404, False
+        if e.code >= 500:
+            return f"Discogs is having trouble right now (error {e.code}). Try again in a few minutes.", 502, False
+    if isinstance(e, (urllib.error.URLError, socket.timeout, TimeoutError, ConnectionError)):
+        return "labClaudio could not reach Discogs. Check the internet connection and try again.", 503, False
+    return f"{e.__class__.__name__}: {e}", 500, False
+
+
 class H(BaseHTTPRequestHandler):
     def log_message(self, fmt, *a):          # one line per request, on stderr (shows in the Terminal)
         sys.stderr.write("%s %s  origin=%s\n" % (self.command, self.path, self.headers.get("Origin", "-")))
@@ -723,16 +993,22 @@ class H(BaseHTTPRequestHandler):
         SystemExit is not an Exception: without this the thread died silently and the page only saw "Failed to fetch"."""
         try:
             return fn()
-        except SystemExit as e:
-            msg, code = (str(e.code) if e.code not in (None, 0) else "the request was stopped"), 503
-        except Exception as e:                 # anything a route did not catch itself
-            msg, code = f"{e.__class__.__name__}: {e}", 500
-        sys.stderr.write(f"{self.command} {self.path} -> {code}: {msg}\n")
+        except (SystemExit, Exception) as e:   # anything a route did not catch itself
+            msg, code, setup = plain_error(e)
+            detail = str(e.code) if isinstance(e, SystemExit) else f"{e.__class__.__name__}: {e}"
+        sys.stderr.write(f"{self.command} {self.path} -> {code}: {detail}\n")
         try:
             self._headers_buffer = []          # drop a half-built response so only one status line goes out
-            self.send({"error": msg, "setup": code == 503}, code=code)
+            self.send({"error": msg, "detail": detail, "setup": setup}, code=code)
         except Exception:                      # headers were already sent: nothing more we can do for this request
             pass
+
+    def fail(self, e, code=502, **extra):
+        """A route caught an exception itself: answer in plain words (plain_error), technical text in "detail", status `code`."""
+        msg, _, setup = plain_error(e)
+        detail = str(e.code) if isinstance(e, SystemExit) else f"{e.__class__.__name__}: {e}"
+        sys.stderr.write(f"{self.command} {self.path} -> {code}: {detail}\n")
+        return self.send(dict({"error": msg, "detail": detail, "setup": setup}, **extra), code=code)
 
     def do_GET(self):
         return self._guard(self._get)
@@ -752,7 +1028,7 @@ class H(BaseHTTPRequestHandler):
             try:
                 return self.send({"tracks": A.effective_tracks(A.rows_for_ids(ids, no_mb=True), A.load_overrides())})
             except Exception as e:
-                return self.send({"error": f"{e.__class__.__name__}: {e}"}, code=502)
+                return self.fail(e)
         if path == "/bpm/check":               # before saving a tapped / typed BPM: does it fit the styles' learned tempo?
             q = parse_qs(urlparse(self.path).query)
             try:
@@ -776,7 +1052,7 @@ class H(BaseHTTPRequestHandler):
             try:
                 return self.send({"outside": outside_collection(ids)})
             except Exception as e:
-                return self.send({"error": f"{e.__class__.__name__}: {e}"}, code=502)
+                return self.fail(e)
         if path == "/bpm/push":                # state of a background Discogs write (job id from /bpm/save)
             job = (parse_qs(urlparse(self.path).query).get("job") or [""])[0]
             return self.send(JOBS.get(job, {"state": "unknown", "msg": "no such job (the service may have restarted)"}))
@@ -787,20 +1063,40 @@ class H(BaseHTTPRequestHandler):
                 return self.send(shelves_data())
             except Exception as e:
                 return self.send({"error": f"{e.__class__.__name__}: {e}"}, code=500)
+        if path == "/shelves/digital":
+            return self.send(DG.view(A.DATA))
+        if path == "/shelves/layout":
+            try:
+                lay = SL.load(A.DATA)
+            except ValueError as e:
+                return self.send({"error": f"shelf_layout.json: {e}"}, code=500)
+            return self.send(lay) if lay is not None else self.send({"error": "no shelf layout yet", "needs_setup": True}, code=404)
         if path == "/shelves/clips":
             rid = re.sub(r"\D", "", (parse_qs(urlparse(self.path).query).get("id") or [""])[0])
             try:
                 return self.send(clips_for(rid) if rid else {"bandcamp": "", "videos": []})
             except Exception as e:
-                return self.send({"error": f"{e.__class__.__name__}: {e}", "bandcamp": "", "videos": []}, code=502)
+                return self.fail(e, bandcamp="", videos=[])
+        if path == "/shelves/bandcamp":        # album pages on Bandcamp for ?ids= (the "add to cart" helper); slow on a cold cache
+            o = self.headers.get("Origin", "")
+            if o and not SELF_ORIGIN.match(o):  # it makes outgoing requests: only this app's own pages may ask
+                return self.send({"error": "origin not allowed"}, code=403)
+            return self.send(bandcamp_urls((parse_qs(urlparse(self.path).query).get("ids") or [""])[0].split(",")))
         if path == "/shelves/art":
             rid = re.sub(r"\D", "", (parse_qs(urlparse(self.path).query).get("id") or [""])[0])
             f = cover_for(rid) if rid else None
             if not f:
                 return self.send({"error": "no cover"}, code=404)
             return self.send(f.read_bytes(), "image/jpeg")
+        if path == "/setup":
+            return self.send((HERE / "ui" / "setup.html").read_bytes(), "text/html; charset=utf-8")
+        if path == "/setup/state":
+            return self.send(setup_state())
         if path == "/ui/tap.js":                 # tap tempo maths for the BPM step (also used by the tests)
             return self.send((HERE / "ui" / "tap.js").read_bytes(), "text/javascript; charset=utf-8")
+        if path in DESIGN_FILES:                 # shared look: tokens + motifs, nav bar, logo marks, preview page (fixed allow-list, no user path)
+            name, ctype = DESIGN_FILES[path]
+            return self.send((HERE / "ui" / name).read_bytes(), ctype)
         if path in ("/", "/index.html", "/collection", "/make") and (HERE / "ui" / "app.html").exists():
             return self.send(ui_page(), "text/html; charset=utf-8")
         if path in ("/", "/index.html", "/classic"):
@@ -812,13 +1108,13 @@ class H(BaseHTTPRequestHandler):
             try:
                 return self.send(collection_all(refresh=(q.get("refresh") or [""])[0] == "1"))
             except Exception as e:
-                return self.send({"error": f"{e.__class__.__name__}: {e}"}, code=502)
+                return self.fail(e)
         if path == "/api/collection":
             q = parse_qs(urlparse(self.path).query)
             try:
                 return self.send(enrich(collection(int((q.get("page") or ["1"])[0]))))
             except Exception as e:
-                return self.send({"error": f"{e.__class__.__name__}: {e}"}, code=502)
+                return self.fail(e)
         if path in ("/make", "/classic/make"):
             return self.send(MAKE_PAGE.encode(), "text/html; charset=utf-8")
         if path == "/pdf":                     # opened by the user in the browser (no Origin header)
@@ -846,9 +1142,19 @@ class H(BaseHTTPRequestHandler):
         except Exception as e:
             return self.send({"error": f"{e.__class__.__name__}: {e}"})
 
+    def body_length(self):
+        """Content-Length as a non-negative int (missing = 0); None after answering 400 when it is negative or not a number."""
+        raw = (self.headers.get("Content-Length") or "0").strip()
+        if not (raw.isascii() and raw.isdigit()):
+            self.send({"error": "bad Content-Length"}, code=400)
+            return None
+        return int(raw)
+
     def bpm_analyze(self):
         """Body = a WAV clip recorded in the page. bpm-listen (own venv) turns it into a BPM guess; the clip is deleted."""
-        n = int(self.headers.get("Content-Length") or 0)
+        n = self.body_length()
+        if n is None:
+            return
         if not 1000 < n <= MAX_CLIP:
             return self.send({"error": "clip too small or too large"}, code=400)
         data = self.rfile.read(n)
@@ -866,7 +1172,10 @@ class H(BaseHTTPRequestHandler):
         return self.send(json.loads(lines[-1]))
 
     def bpm_save(self):
-        req = json.loads(self.rfile.read(int(self.headers.get("Content-Length") or 0)) or b"{}")
+        n = self.body_length()
+        if n is None:
+            return
+        req = json.loads(self.rfile.read(n) or b"{}")
         did, pos, bpm = re.sub(r"\D", "", str(req.get("id", ""))), str(req.get("pos", "")), req.get("bpm")
         if not did or not isinstance(bpm, (int, float)) or isinstance(bpm, bool):
             return self.send({"ok": False, "error": "invalid id or bpm"}, code=400)
@@ -889,24 +1198,123 @@ class H(BaseHTTPRequestHandler):
 
     def rpm_save(self):
         """{id, sides: {"A": "45", "B": "33"}} -> rpm_sides.csv (merged with what is there; backup of the old file, atomic write)."""
-        req = json.loads(self.rfile.read(int(self.headers.get("Content-Length") or 0)) or b"{}")
+        n = self.body_length()
+        if n is None:
+            return
+        req = json.loads(self.rfile.read(n) or b"{}")
         did, sides = re.sub(r"\D", "", str(req.get("id", ""))), req.get("sides")
         ok = isinstance(sides, dict) and sides and all(re.fullmatch(r"[A-Za-z*]", str(k)) and v in RS.SPEEDS for k, v in sides.items())
         if not did or not ok:
             return self.send({"ok": False, "error": "invalid id or sides"}, code=400)
-        path = A.ROOT / RS.FILE
+        path = A.RPM_SIDES
         data = RS.read(str(path))
         data.setdefault(did, {}).update({k.upper(): v for k, v in sides.items()})
         with LOCK:
             RS.write(str(path), data)
         return self.send({"ok": True})
 
+    def setup_token(self):
+        """{token, format?, check_only?}: ask Discogs whose token it is; unless check_only, save it and the username + label size.
+        The token is never echoed back, logged or put in an error message."""
+        n = self.body_length()
+        if n is None:
+            return
+        if not 0 < n <= MAX_SETUP_BODY:
+            return self.send({"ok": False, "error": "bad request body"}, code=400)
+        try:
+            req = json.loads(self.rfile.read(n))
+            token = str(req.get("token") or "").strip()
+        except Exception:
+            return self.send({"ok": False, "error": "bad request body"}, code=400)
+        fmt = str(req.get("format") or C.CFG["labels"].get("format") or "89x36")
+        if fmt not in C.FORMATS:
+            return self.send({"ok": False, "error": f"label size must be one of {', '.join(C.FORMATS)}"}, code=400)
+        if not TOKEN_OK.fullmatch(token):
+            return self.send({"ok": False, "error": "That does not look like a Discogs token (letters and digits only)"}, code=400)
+        W, _ = _setup_mods()
+        user, msg = W.check_token(token)
+        if not user:
+            return self.send({"ok": False, "error": msg}, code=400)
+        if req.get("check_only"):
+            return self.send({"ok": True, "user": user, "saved": False})
+        try:
+            target = save_setup(token, user, fmt)
+        except Exception as e:
+            return self.send({"ok": False, "error": f"could not save the settings ({e.__class__.__name__}: {e})"}, code=500)
+        print(f"setup: Discogs user {user} and label size {fmt} saved in {target}", flush=True)
+        return self.send({"ok": True, "user": user, "saved": True, "format": fmt})
+
+    def shelf_post(self, path):
+        """Shelf layout / plan / move / undo. Only the pages this server serves itself (strict origin, then this host and port):
+        they change the user's plan, so no Apps Script page or hub site may call them."""
+        if not (self.origin_ok(strict=True) and SELF_ORIGIN.match(self.headers.get("Origin", ""))):
+            return self.send({"error": "origin not allowed"}, code=403)
+        n = self.body_length()
+        if n is None:
+            return
+        if n > MAX_SHELF_BODY:
+            return self.send({"error": "request too large"}, code=413)
+        try:
+            body = json.loads(self.rfile.read(n) or b"{}")
+            if not isinstance(body, dict):
+                raise ValueError
+        except ValueError:
+            return self.send({"error": "bad request body"}, code=400)
+        try:
+            if path == "/shelves/layout":
+                return self.send(shelf_layout_save(body))
+            if path == "/shelves/plan":
+                return self.send(shelf_plan(body.get("apply") is True))
+            if path == "/shelves/move":
+                ids = clean_ids(body.get("ids")) if isinstance(body.get("ids"), list) else []
+                if not ids:
+                    return self.send({"error": "no release ids"}, code=400)
+                return self.send(shelf_move(ids, str(body.get("cube", "")), body.get("apply") is True))
+            res = shelf_undo()
+            return self.send(res) if res else self.send({"error": "nothing to undo"}, code=409)
+        except LookupError as e:                    # no layout yet
+            return self.send({"error": str(e), "needs_setup": True}, code=409)
+        except (FileNotFoundError, FileExistsError) as e:   # no records file yet / an undo backup is gone
+            return self.send({"error": str(e)}, code=409)
+        except ValueError as e:                     # a bad layout, cube or id list: say why
+            return self.send({"error": str(e)}, code=400)
+
+    def digital_post(self, path):
+        """Refresh the digital index / exclude releases from it. Same rule as shelf_post: only this server's own pages."""
+        if not (self.origin_ok(strict=True) and SELF_ORIGIN.match(self.headers.get("Origin", ""))):
+            return self.send({"error": "origin not allowed"}, code=403)
+        n = int(self.headers.get("Content-Length") or 0)
+        if n > MAX_SHELF_BODY:
+            return self.send({"error": "request too large"}, code=413)
+        try:
+            body = json.loads(self.rfile.read(n) or b"{}")
+            if not isinstance(body, dict):
+                raise ValueError
+        except ValueError:
+            return self.send({"error": "bad request body"}, code=400)
+        if path == "/shelves/digital/refresh":
+            res = digital_refresh()
+            return self.send(res) if res is not None else self.send({"error": "a refresh is already running"}, code=409)
+        ids = clean_ids(body.get("ids")) if isinstance(body.get("ids"), list) else []
+        if not ids or not isinstance(body.get("exclude"), bool):
+            return self.send({"error": "expected {ids: [release ids], exclude: true|false}"}, code=400)
+        excluded = DG.set_excluded(A.DATA, ids, body["exclude"])
+        return self.send(dict(DG.view(A.DATA), excluded=excluded))
+
     def _post(self):
         path = urlparse(self.path).path
-        if path not in ("/labels", "/bpm/analyze", "/bpm/save", "/rpm/save", "/collection/add"):
+        if path in DIGITAL_POSTS:
+            return self.digital_post(path)
+        if path in ("/shelves/layout", "/shelves/plan", "/shelves/move", "/shelves/undo"):
+            return self.shelf_post(path)
+        if path not in ("/labels", "/bpm/analyze", "/bpm/save", "/rpm/save", "/collection/add", "/setup/token"):
             return self.send({"error": "not found"}, code=404)
-        if not self.origin_ok(strict=(path == "/collection/add")):
+        if not self.origin_ok(strict=(path in ("/collection/add", "/setup/token"))):
             return self.send({"error": "origin not allowed"}, code=403)
+        if path == "/setup/token":
+            if not SELF_ORIGIN.match(self.headers.get("Origin", "")):      # only the setup page served by this server
+                return self.send({"error": "origin not allowed"}, code=403)
+            return self.setup_token()
         if path == "/bpm/analyze":
             return self.bpm_analyze()
         if path == "/bpm/save":
@@ -914,8 +1322,11 @@ class H(BaseHTTPRequestHandler):
         if path == "/rpm/save":
             return self.rpm_save()
         if path == "/collection/add":         # only after the user confirmed on the page
+            n = self.body_length()
+            if n is None:
+                return
             try:
-                req = json.loads(self.rfile.read(int(self.headers.get("Content-Length") or 0)) or b"{}")
+                req = json.loads(self.rfile.read(n) or b"{}")
                 ids = sorted(clean_ids(req.get("ids", [])))
             except Exception:
                 return self.send({"ok": False, "error": "bad request body"}, code=400)
@@ -926,8 +1337,11 @@ class H(BaseHTTPRequestHandler):
             JOBS[job] = {"state": "queued", "msg": "", "results": []}
             threading.Thread(target=collect_bg, args=(job, ids), daemon=True).start()
             return self.send({"ok": True, "job": job})
+        n = self.body_length()
+        if n is None:
+            return
         try:
-            req = json.loads(self.rfile.read(int(self.headers.get("Content-Length") or 0)) or b"{}")
+            req = json.loads(self.rfile.read(n) or b"{}")
             ids = sorted({re.sub(r"\D", "", str(i)) for i in req.get("ids", [])} - {""})
             if not ids:
                 return self.send({"ok": False, "out": "no release given", "pdf": False})
@@ -961,7 +1375,96 @@ class H(BaseHTTPRequestHandler):
             self.send({"ok": False, "out": f"{e.__class__.__name__}: {e}", "pdf": False}, code=500)
 
 
+# ---------------------------------------------------------------- first run (/setup)
+SETUP_LOCK = threading.Lock()
+MAX_SETUP_BODY = 4096
+TOKEN_OK = re.compile(r"[A-Za-z0-9]{8,200}")      # what arrivals.token() can read back (letters and digits)
+
+
+def _setup_mods():
+    """setup_wizard (token check, atomic writes) and macapp/firstrun (what is missing), imported on first use: the service keeps
+    working in an install that lacks one of them (e.g. macapp/ is not in every package)."""
+    for d in (A.ROOT / "installer", A.ROOT / "macapp"):
+        if str(d) not in sys.path:
+            sys.path.append(str(d))
+    import setup_wizard
+    import firstrun
+    return setup_wizard, firstrun
+
+
+def settings_target(file=None, home=None):
+    """The settings file /setup/token writes: the one the config reads (labclaudio_config.FILE) when it can be written there,
+    else ~/.config/soundClaudio/labClaudio/labclaudio.toml (the program folder may sit read-only inside the Mac app; venvs.toml_file
+    reads that file when the program folder has none). An existing file that cannot be written is an error, not a silent switch."""
+    f = Path(file or C.FILE)
+    if f.exists():
+        if not os.access(f, os.W_OK):
+            raise PermissionError(f"the settings file {f} cannot be written")
+        return f
+    if os.access(f.parent, os.W_OK) and ".app/" not in str(f):
+        return f
+    return venvs.config_dir(home) / venvs.TOML_NAME
+
+
+def reload_settings(path):
+    """Read the settings file again and update what this process cached at import: labclaudio_config.CFG/FILE, arrivals.USER,
+    the label format. Subprocesses (arrivals.py run/gaps/...) read the file themselves."""
+    global FORMAT, GENERATOR
+    new = C.load(path)
+    C.FILE = Path(path)
+    C.CFG.update(new)                                  # replace first, drop stale keys after: a request thread never sees an empty config
+    for k in [k for k in C.CFG if k not in new]:
+        C.CFG.pop(k, None)
+    A.USER = os.environ.get("DISCOGS_USER") or C.get("discogs", "user")
+    FORMAT = C.label_format()
+    GENERATOR = FORMAT["generator"]
+    A.PDF_NAME = f"labels_{FORMAT['name']}.pdf"
+
+
+def setup_state():
+    W, F = _setup_mods()
+    cfg = C.CFG
+    return {"needs_setup": F.needs_setup(data=C.DATA, cfg=cfg), "has_token": F.has_token(cfg), "user": F.discogs_user(cfg),
+            "data": str(C.DATA), "format": str(cfg["labels"].get("format", ""))}
+
+
+def save_setup(token, user, fmt, home=None):
+    """Token -> config dir discogs.yaml (mode 600, atomic, old file backed up); user, token_file and format -> the settings file
+    (atomic, backed up); then reload in this process. Returns the settings file written. The token is never logged."""
+    W, _ = _setup_mods()
+    with SETUP_LOCK:
+        cfgdir = venvs.config_dir(home)
+        tokfile = cfgdir / venvs.TOKEN_NAME
+        W.atomic_write(tokfile, W.token_line(token), 0o600)
+        os.chmod(cfgdir, 0o700)
+        target = settings_target(home=home)
+        example = A.ROOT / venvs.EXAMPLE_NAME
+        text = target.read_text(encoding="utf-8") if target.exists() else (example.read_text(encoding="utf-8") if example.exists() else "")
+        text = W.set_toml_value(text, "discogs", "user", W.toml_quote(user))
+        text = W.set_toml_value(text, "discogs", "token_file", W.toml_quote(str(tokfile)))
+        text = W.set_toml_value(text, "labels", "format", W.toml_quote(fmt))
+        if C.in_app(A.ROOT):                       # the Mac app has no Docker: draw labels with its own Python + legacy/fonts
+            text = W.set_toml_value(text, "labels", "renderer", W.toml_quote("native"))
+        W.atomic_write(target, text)
+        reload_settings(target)
+        return target
+
+
+def exit_with_parent():
+    """Started by the Mac app with LABCLAUDIO_EXIT_WITH_PARENT=1 and a pipe on stdin: when the app goes away (quit, crash,
+    kill -9) the pipe closes and this server stops too, so no orphan keeps the port."""
+    def watch():
+        try:
+            while sys.stdin.buffer.read(1024):
+                pass
+        finally:
+            os._exit(0)
+    threading.Thread(target=watch, daemon=True, name="exit-with-parent").start()
+
+
 def main():
+    if os.environ.get("LABCLAUDIO_EXIT_WITH_PARENT") == "1":
+        exit_with_parent()
     srv = ThreadingHTTPServer(("127.0.0.1", PORT), H)
     print(f"labels service: http://127.0.0.1:{PORT}  (Ctrl-C to stop)")
     srv.serve_forever()

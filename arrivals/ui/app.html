@@ -224,6 +224,7 @@ select{max-width:100%}
 </style>
 </head>
 <body>
+<script src="/ui/shell.js" data-css="nav" data-current="labels"></script>
 <div id="root" style="display:flex;flex-direction:column;flex:1;min-height:0"></div>
 <div class="toast" id="toast" role="status" hidden></div>
 <div class="notes" id="notes" role="status" aria-live="polite"></div>
@@ -305,7 +306,7 @@ function shell(inner, active) {
   return `<header class="top"><div class="brand">${logo}<span>labClaudio</span></div>
     <nav class="tabs" aria-label="Sections"><button class="tab" data-go="new-arrivals" ${active === "new-arrivals" ? 'aria-current="page"' : ""}>New arrivals</button>
     <button class="tab" data-go="collection" ${active === "collection" ? 'aria-current="page"' : ""}>Collection</button>
-    <a class="tab" href="/shelves" style="text-decoration:none">Shelves</a></nav>
+    <a class="tab" href="/shelves" style="text-decoration:none">claudiOrg</a></nav>
     <div class="svc" id="svc" title="The labels service runs on this Mac"><span class="led"></span><span>Running on this Mac</span></div>
     <a class="btn link" href="/classic" style="margin-left:6px;font-size:12.5px;color:var(--ink-2)">Classic pages</a></header><main id="main">${inner}</main>`;
 }

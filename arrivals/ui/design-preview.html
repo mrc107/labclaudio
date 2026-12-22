@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>soundClaudio design preview</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fira+Sans:wght@400;500;600&family=Fira+Sans+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/ui/sound.css">
+<style>
+body{margin:0;background:var(--paper);color:var(--ink);font:14px/1.45 var(--font)}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(520px,1fr));gap:0}
+.pv{padding:20px;display:grid;gap:22px;align-content:start;min-width:0}
+.pv h2{margin-bottom:8px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.sw{display:grid;gap:3px;font-size:11.5px;width:112px}.sw i{display:block;height:34px;border-radius:7px;border:1px solid var(--rule)}.sw b{font:600 12px var(--cond)}
+.frame{border:1px solid var(--rule);border-radius:12px;overflow:hidden;background:var(--paper)}
+.frame .sc-nav{flex-wrap:wrap}
+.logos{display:flex;gap:18px;flex-wrap:wrap;align-items:center}
+.logos figure{margin:0;display:grid;gap:4px;justify-items:center;font-size:12px;color:var(--ink-2)}
+.logos svg{display:block;color:var(--ink);--sc-gap:var(--paper)}
+.card>.sc-sticker{justify-self:start}
+.rowsec{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+@media (max-width:600px){.rowsec{grid-template-columns:1fr}}
+</style>
+</head>
+<body class="sc-scope sc-base">
+<div class="cols">
+  <section class="pv sc-scope" data-theme="light" id="p-light"></section>
+  <section class="pv sc-scope" data-theme="dark" id="p-dark"></section>
+</div>
+
+<template id="tpl">
+  <header><h1>soundClaudio design preview</h1><p class="muted theme-name"></p></header>
+
+  <div><h2>Navigation (shell.js)</h2>
+    <div class="frame"><header class="sc-nav nav-slot"></header><div style="padding:14px" class="muted">Page content. Crate-divider tabs, the current section highlighted, traClaudio disabled until it exists.</div></div>
+    <p class="muted" style="margin-top:6px">Try: Tab to focus a tab, then Left / Right / Home / End.</p></div>
+
+  <div><h2>Section colours</h2>
+    <div class="rowsec">
+      <div class="card" data-section="labels" style="padding:12px;display:grid;gap:10px"><span class="sc-sticker">Labels</span><button class="btn primary">Make labels</button><div class="sc-needle" style="--p:60" role="progressbar" aria-label="Labels progress" aria-valuenow="60" aria-valuemin="0" aria-valuemax="100"><i></i><b></b></div></div>
+      <div class="card" data-section="tracker" style="padding:12px;display:grid;gap:10px"><span class="sc-sticker">traClaudio</span><button class="btn primary">Log arrival</button><div class="sc-needle" style="--p:35" role="progressbar" aria-label="Tracker progress" aria-valuenow="35" aria-valuemin="0" aria-valuemax="100"><i></i><b></b></div></div>
+      <div class="card" data-section="shelving" style="padding:12px;display:grid;gap:10px"><span class="sc-sticker">claudiOrg</span><button class="btn primary">Plan shelves</button><div class="sc-needle" style="--p:80" role="progressbar" aria-label="Shelving progress" aria-valuenow="80" aria-valuemin="0" aria-valuemax="100"><i></i><b></b></div></div>
+    </div></div>
+
+  <div><h2>Tokens</h2>
+    <div class="row sw-row"></div></div>
+
+  <div><h2>Marks</h2>
+    <div class="logos">
+      <figure><svg width="128" height="128" aria-hidden="true"><use href="/ui/logo.svg#sc-mark"/></svg>soundClaudio 128</figure>
+      <figure><svg width="16" height="16" aria-hidden="true"><use href="/ui/logo.svg#sc-mark"/></svg>16</figure>
+      <figure><svg width="64" height="64" aria-hidden="true"><use href="/ui/logo.svg#sc-labels"/></svg>Labels</figure>
+      <figure><svg width="64" height="64" aria-hidden="true"><use href="/ui/logo.svg#sc-tracker"/></svg>traClaudio</figure>
+      <figure><svg width="64" height="64" aria-hidden="true"><use href="/ui/logo.svg#sc-shelving"/></svg>claudiOrg</figure>
+      <figure><svg width="16" height="16" aria-hidden="true"><use href="/ui/logo.svg#sc-labels"/></svg><svg width="16" height="16" aria-hidden="true"><use href="/ui/logo.svg#sc-tracker"/></svg><svg width="16" height="16" aria-hidden="true"><use href="/ui/logo.svg#sc-shelving"/></svg>16</figure>
+    </div></div>
+
+  <div><h2>Records</h2>
+    <div class="row">
+      <span class="sc-record lg" data-section="labels" aria-hidden="true"></span>
+      <span class="sc-record" data-section="tracker" aria-hidden="true"></span>
+      <span class="sc-record" data-section="shelving" aria-hidden="true"></span>
+      <span class="sc-busy" role="status"><i class="sc-record sm spin" aria-hidden="true"></i> Loading the collection</span>
+      <span class="sc-busy" role="status"><i class="sc-record sm spin r45" aria-hidden="true"></i> Working (45)</span>
+    </div></div>
+
+  <div><h2>Transport buttons (audio actions only)</h2>
+    <div class="row">
+      <button class="sc-btn-play play" aria-label="Play clip"></button>
+      <button class="sc-btn-play pause on" aria-label="Pause clip" aria-pressed="true"></button>
+      <button class="sc-btn-play stop" aria-label="Stop"></button>
+      <button class="sc-btn-play play" aria-label="Play (disabled)" disabled></button>
+    </div></div>
+
+  <div><h2>Progress, needle drop</h2>
+    <div style="display:grid;gap:10px;max-width:420px">
+      <div class="sc-needle" style="--p:42" role="progressbar" aria-label="Importing" aria-valuenow="42" aria-valuemin="0" aria-valuemax="100"><i></i><b></b></div>
+      <div class="sc-needle busy" role="progressbar" aria-label="Working"><i></i><b></b></div>
+    </div></div>
+
+  <div><h2>Speed toggle and chips</h2>
+    <div class="row">
+      <div class="sc-rpm" role="group" aria-label="Speed"><button aria-pressed="true">33</button><button aria-pressed="false">45</button><small>RPM</small></div>
+      <span class="chips"><button class="fchip" aria-pressed="true">All<span class="c">412</span></button> <button class="fchip" aria-pressed="false">Techno<span class="c">96</span></button></span>
+      <div class="segc"><button aria-pressed="true">A</button><button aria-pressed="false">B</button><button aria-pressed="false">C</button></div>
+    </div></div>
+
+  <div><h2>Buttons, stickers, pills</h2>
+    <div class="row"><button class="btn primary">Primary</button><button class="btn">Secondary</button><button class="btn link">Link</button><button class="btn" disabled>Disabled</button>
+      <span class="sc-sticker">New arrival</span><span class="sc-sticker">12 inch</span>
+      <span class="pill ok">Ready</span><span class="pill warn">Check</span><span class="pill bad">Missing</span><span class="pill none">None</span><span class="shelf">A2 / 3</span></div></div>
+
+  <div><h2>Table and dialog</h2>
+    <div class="card tablewrap"><table class="sc-table"><thead><tr><th>Artist</th><th>Release</th><th>Shelf</th></tr></thead>
+      <tbody><tr><td class="who">Example Artist</td><td>First release</td><td><span class="shelf">A1</span></td></tr><tr class="on"><td class="who">Another Artist</td><td>Second release</td><td><span class="shelf">B3</span></td></tr></tbody></table></div>
+    <div class="win" style="margin-top:12px"><div class="bar">Dialog</div><div class="body"><h2>Save these settings?</h2><p class="muted">Dialogs are stock cards with a quiet title bar.</p></div><div class="foot"><button class="btn">Cancel</button><button class="btn primary">Save</button></div></div></div>
+</template>
+
+<script src="/ui/shell.js" data-current="labels"></script>
+<script>
+(function(){
+  var toks=[["--paper","paper"],["--stock","stock"],["--ink","ink"],["--ink-2","ink-2"],["--rule","rule"],["--accent","accent"],["--ok","ok"],["--warn","warn"],["--bad","bad"],["--labels","labels"],["--tracker","tracker"],["--shelving","shelving"]];
+  ["light","dark"].forEach(function(t){
+    var host=document.getElementById("p-"+t);
+    host.appendChild(document.getElementById("tpl").content.cloneNode(true));
+    host.querySelector(".theme-name").textContent=t+" theme";
+    host.querySelector(".nav-slot").innerHTML=SoundShell.html("shelving");
+    var cs=getComputedStyle(host), row=host.querySelector(".sw-row");
+    toks.forEach(function(k){var v=cs.getPropertyValue(k[0]).trim();var d=document.createElement("div");d.className="sw";d.innerHTML='<i style="background:'+v+'"></i><b>'+k[1]+'</b><span class="muted num">'+v+'</span>';row.appendChild(d);});
+    host.querySelectorAll(".sc-btn-play.pause").forEach(function(b){b.addEventListener("click",function(){var on=b.getAttribute("aria-pressed")==="true";b.setAttribute("aria-pressed",!on);b.classList.toggle("on",!on);});});
+    host.querySelectorAll(".sc-rpm,.segc").forEach(function(g){g.addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;g.querySelectorAll("button").forEach(function(x){x.setAttribute("aria-pressed",x===b);});});});
+  });
+})();
+</script>
+</body>
+</html>

@@ -15,6 +15,12 @@ More about the features: [docs/user-guide.md](docs/user-guide.md).
 
 ---
 
+## Mac app (no Terminal)
+
+There is also a normal Mac app: download the zip for your chip, unzip, confirm it once the first time (macOS asks, [how](docs/app.md#3-open-it-the-first-time)), and a setup page asks for your Discogs token and label size. See [docs/app.md](docs/app.md).
+
+---
+
 ## What you need
 
 | | |
@@ -40,7 +46,7 @@ You do **not** need the Terminal, Homebrew, Docker or Python for the main instal
 ### 1. Download
 
 Go to **<https://github.com/mrc107/labclaudio/releases/latest>** (no GitHub account needed).
-Under **Assets**, click **`Install-labClaudio-<version>.zip`** (for example `Install-labClaudio-0.1.9.zip`).
+Under **Assets**, click **`Install-labClaudio-<version>.zip`** (for example `Install-labClaudio-0.2.0.zip`).
 It goes to your **Downloads** folder.
 
 The Releases page lists other files too. You only need that one:
@@ -226,3 +232,7 @@ labClaudio used to be called *djadmin-labels*. If you installed it under that na
 | **127.0.0.1:8766** | The address of labClaudio in your browser: `127.0.0.1` is "this Mac", `8766` the door it listens on. |
 | **`~`** | Short for your home folder. |
 | **soundClaudio** | The family of tools labClaudio belongs to. |
+
+## claudiOrg (shelves)
+
+claudiOrg works out which crate each record goes in. Set your units, crates and records per crate once, preview the plan, then move releases by search, filters or BPM. Nothing is written until you confirm. Guide: [docs/claudiorg.md](docs/claudiorg.md).

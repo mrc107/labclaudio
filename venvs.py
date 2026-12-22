@@ -119,7 +119,10 @@ def python(name, legacy=None):
     """The Python of environment `name` ("arrivals" or "bpm-listen").
     Order: the new environment if it exists; else the one in the old venvs folder (not when $LABCLAUDIO_VENVS is set);
     else the old in-repo `<legacy>/.venv`; else the new path (so error messages point at where setup.sh will create it).
-    `legacy` defaults to ROOT/name. A half-built new environment still wins: re-run ./setup.sh --apply to repair it."""
+    `legacy` defaults to ROOT/name. A half-built new environment still wins: re-run ./setup.sh --apply to repair it.
+    The Mac app has no environments: its launcher sets $LABCLAUDIO_BPM_PYTHON to its own Python (librosa included)."""
+    if name == "bpm-listen" and os.environ.get("LABCLAUDIO_BPM_PYTHON"):
+        return Path(os.environ["LABCLAUDIO_BPM_PYTHON"])
     new = base() / name / "bin" / "python"
     candidates = [new]
     if not os.environ.get("LABCLAUDIO_VENVS"):

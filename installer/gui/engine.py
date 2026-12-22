@@ -136,7 +136,7 @@ class Installer:
 
     def starter(self):
         import csv
-        for p, header in W.starter_files(self.dest):
+        for p, header in W.starter_files(W.data_dir(self.dest, home=self.home)):     # the data folder of this install ([paths] data), not always dest
             p.parent.mkdir(parents=True, exist_ok=True)
             tmp = Path(str(p) + ".tmp")
             with open(tmp, "w", newline="", encoding="utf-8") as f:

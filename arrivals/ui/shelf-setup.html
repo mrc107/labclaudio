@@ -1,0 +1,331 @@
+<!doctype html>
+<html lang="en" data-section="shelving"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Set up your shelves · claudiOrg · soundClaudio</title>
+<link rel="stylesheet" href="/ui/sound.css">
+<style>
+body{margin:0;background:var(--paper);color:var(--ink)}
+main{max-width:980px;margin:0 auto;padding:24px 20px 64px;display:grid;gap:20px}
+.steps{display:flex;gap:8px;flex-wrap:wrap;list-style:none;margin:0;padding:0;counter-reset:s}
+.steps li{counter-increment:s;display:flex;align-items:center;gap:8px;padding:5px 12px 5px 6px;border:1px solid var(--rule);border-radius:var(--r-pill);background:var(--stock);color:var(--ink-2);font-size:13px}
+.steps li::before{content:counter(s);display:grid;place-items:center;width:22px;height:22px;border-radius:50%;border:1px solid var(--ink-2);font:600 12px var(--cond)}
+.steps li[aria-current="step"]{color:var(--ink);border-color:var(--sec);font-weight:600}
+.steps li[aria-current="step"]::before{background:var(--sec);border-color:var(--sec);color:var(--sec-ink)}
+.steps li.done::before{content:"\2713";background:var(--sec-soft);border-color:var(--sec);color:var(--ink)}
+.panel{padding:24px 28px;display:grid;gap:18px}
+.panel[hidden]{display:none}
+.panel h2:focus{outline:none}.panel h2:focus-visible{outline:2px solid var(--sec);outline-offset:4px}
+.field{display:grid;gap:5px;max-width:380px}
+.field label,.field .lab{font-weight:600}
+.hint{color:var(--ink-2);font-size:13px;margin:0}
+input[type=number]{width:96px}
+input[type=text]{width:120px}
+select{min-width:120px}
+.err{color:var(--bad);font-size:13px;margin:0;min-height:0}
+.err:empty{display:none}
+.err::before{content:"\26A0\00a0"}
+[aria-invalid="true"]{border-color:var(--bad)!important;box-shadow:0 0 0 1px var(--bad)}
+.summary{background:var(--bad-soft);color:var(--bad);border-radius:var(--r-md);padding:10px 14px;display:grid;gap:4px}
+.summary:empty{display:none}
+.summary p{margin:0}
+.unit{border:1px solid var(--rule);border-radius:var(--r-lg);padding:14px 16px 16px;display:grid;gap:12px;background:var(--stock)}
+.unit legend{padding:0 6px}
+.unit-body{display:flex;flex-wrap:wrap;gap:20px 28px;align-items:flex-start}
+.unit-fields{display:grid;gap:12px;flex:1;min-width:260px}
+.row{display:flex;gap:14px;flex-wrap:wrap;align-items:flex-start}
+.radios{display:grid;gap:4px;border:0;padding:0;margin:0}
+.radios legend{font-weight:600;padding:0;margin-bottom:2px}
+.radios label{display:flex;gap:8px;align-items:center}
+.radios input{width:18px;height:18px;margin:0;accent-color:var(--sec)}
+.grid{display:grid;gap:6px;align-self:start}
+.crate{position:relative;display:grid;place-items:center;color:var(--ink);min-width:56px}
+.crate svg{width:56px;height:40px;display:block}
+.crate .n{position:absolute;inset:auto 0 3px 0;text-align:center;font:600 13px var(--cond)}
+.crate.na{color:var(--sec)}
+.map .unit-map{display:grid;gap:8px;margin-bottom:14px}
+.map h3{margin:0;font:600 15px var(--cond);display:flex;gap:8px;align-items:center}
+.cells{display:grid;gap:8px}
+.cell{border:1px solid var(--rule);border-radius:var(--r-md);background:var(--stock);padding:8px 9px;display:grid;gap:3px;min-height:84px;align-content:start;min-width:0}
+.cell .code{font:700 18px var(--cond)}
+.cell .what{font-size:12px;color:var(--ink-2);overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.cell .cnt{font-size:12px;font-variant-numeric:tabular-nums}
+.cell .bar{height:5px;border-radius:3px;background:var(--rule);overflow:hidden}
+.cell .bar b{display:block;height:100%;background:var(--sec)}
+.cell.empty{border-style:dashed;background:var(--paper)}
+.cell.over{border-color:var(--warn);background:var(--warn-soft)}
+.cell.over .bar b{background:var(--warn)}
+.cell.new{border-color:var(--sec)}
+.notice{border-radius:var(--r-md);padding:10px 14px;display:grid;gap:4px}
+.notice p{margin:0}
+.notice.warn{background:var(--warn-soft);color:var(--ink);border-left:4px solid var(--warn)}
+.notice.info{background:var(--sec-soft);color:var(--ink)}
+.notice.ok{background:var(--ok-soft);color:var(--ink);border-left:4px solid var(--ok)}
+.actions{display:flex;gap:10px;justify-content:space-between;flex-wrap:wrap;align-items:center;border-top:1px solid var(--rule);padding-top:16px}
+.actions .right{display:flex;gap:10px;align-items:center}
+.done-box{display:flex;gap:20px;align-items:center;flex-wrap:wrap}
+</style></head>
+<body class="sc-base sc-scope">
+<script src="/ui/shell.js" data-current="shelving"></script>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="crate" viewBox="0 0 56 40"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+    <circle cx="20" cy="11" r="8" opacity=".55"/><circle cx="36" cy="10" r="8" opacity=".55"/>
+    <path d="M4 14h48v24H4z" fill="var(--stock)"/><path d="M4 22h48"/><path d="M22 18h12" /></g></symbol>
+</svg>
+<main>
+  <div>
+    <h1>Set up your shelves</h1>
+    <p class="muted" id="intro" style="margin:6px 0 0">Tell the app how your crates are arranged. It works out which records belong in which crate. Nothing in your shelf plan changes until the last step.</p>
+  </div>
+  <ol class="steps" id="steps" aria-label="Steps"></ol>
+
+  <!-- 1 -->
+  <section class="card panel" id="p1" data-step="1" aria-labelledby="h1s" hidden>
+    <div id="owner-offer" class="notice info" hidden>
+      <p><strong>Already happy with your shelves?</strong> This keeps the shelf layout you have now and changes nothing in your plan.</p>
+      <p><button class="btn" id="keep-owner" type="button">Keep my current shelves (owner layout)</button> <span id="owner-msg" role="status" aria-live="polite"></span></p>
+      <p class="hint">Or set up a new layout below.</p>
+    </div>
+    <h2 id="h1s" tabindex="-1">How many units do you have?</h2>
+    <p class="hint">A unit is a group of crates that sit together: a shelving cube, a wall rack, a cabinet. You can have 1 to 10.</p>
+    <div class="summary" id="sum1" role="alert"></div>
+    <div class="field"><label for="nunits">Number of units</label>
+      <input type="number" id="nunits" min="1" max="10" step="1" inputmode="numeric" aria-describedby="err-units">
+      <p class="err" id="err-units"></p></div>
+  </section>
+
+  <!-- 2 -->
+  <section class="card panel" id="p2" data-step="2" aria-labelledby="h2s" hidden>
+    <h2 id="h2s" tabindex="-1">Shape each unit</h2>
+    <p class="hint">Give each unit a short name and say how many crates wide (columns) and high (rows) it is. The drawing shows the order in which records are filled in: crate 1 first.</p>
+    <div class="summary" id="sum2" role="alert"></div>
+    <div id="units" style="display:grid;gap:14px"></div>
+  </section>
+
+  <!-- 3 -->
+  <section class="card panel" id="p3" data-step="3" aria-labelledby="h3s" hidden>
+    <h2 id="h3s" tabindex="-1">How full is a crate?</h2>
+    <div class="summary" id="sum3" role="alert"></div>
+    <div class="field"><label for="capacity">Records per crate</label>
+      <input type="number" id="capacity" min="20" max="120" step="1" inputmode="numeric" aria-describedby="hint-cap err-capacity">
+      <p class="hint" id="hint-cap">About 60 records is a full crate: you can still flip through them without them leaning over. The app fills a crate to this number, then starts the next one. Choose 20 to 120.</p>
+      <p class="err" id="err-capacity"></p></div>
+    <p class="hint" id="capnote" aria-live="polite"></p>
+    <div class="field" style="max-width:none">
+      <label style="display:flex;gap:8px;align-items:center;font-weight:600"><input type="checkbox" id="na-on" style="width:18px;height:18px;accent-color:var(--sec)"> Keep one crate for new arrivals</label>
+      <p class="hint">The newest records you add wait there, unsorted, until you have time to file them. This crate is not used for the rest of your collection.</p>
+    </div>
+    <div class="row" id="na-fields" hidden>
+      <div class="field"><label for="na-cube">Which crate?</label><select id="na-cube" aria-describedby="err-newCube"></select><p class="err" id="err-newCube"></p></div>
+      <div class="field"><label for="na-count">How many new records?</label><input type="number" id="na-count" min="0" max="120" step="1" inputmode="numeric" aria-describedby="err-newCount"><p class="err" id="err-newCount"></p></div>
+    </div>
+  </section>
+
+  <!-- 4 -->
+  <section class="card panel" id="p4" data-step="4" aria-labelledby="h4s" hidden>
+    <h2 id="h4s" tabindex="-1">Preview</h2>
+    <p class="hint">This is where your records would go. Previewing saves nothing: your layout and your shelf plan stay as they are until you press Create.</p>
+    <div id="status" role="status" aria-live="polite"></div>
+    <div id="notices" style="display:grid;gap:8px"></div>
+    <div class="map" id="map"></div>
+  </section>
+
+  <!-- done -->
+  <section class="card panel" id="pdone" aria-labelledby="hdone" hidden>
+    <div class="done-box"><span class="sc-record lg" aria-hidden="true"></span>
+      <div style="display:grid;gap:10px"><h2 id="hdone" tabindex="-1">Your shelves are ready</h2><p id="donetext" style="margin:0"></p>
+        <p style="margin:0"><a class="btn primary" id="golink" href="/shelves">Open my shelves</a></p></div></div>
+  </section>
+
+  <div class="actions" id="actions">
+    <button class="btn" id="back" type="button">Back</button>
+    <div class="right"><span id="navmsg" class="muted" role="status" aria-live="polite"></span>
+      <button class="btn primary" id="next" type="button">Next</button></div>
+  </div>
+</main>
+<script src="/ui/shelf-setup.js"></script>
+<script>
+"use strict";
+const SS = window.ShelfSetup, $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const STEPS = ["Units", "Shape", "Crates", "Preview"];
+const App = { step: 1, st: { units: SS.resizeUnits([], 3), capacity: SS.DEFAULT_CAPACITY, newArrivals: { on: false, cube: "", count: SS.DEFAULT_NEW }, keep: {} },
+  hadPlan: false, editing: false, saved: null, report: null, previewOk: false, busy: false, done: false };
+
+function stepOf(field) { return field === "units" ? 1 : /^unit-/.test(field) ? 2 : 3; }
+function renderSteps() {
+  $("#steps").innerHTML = STEPS.map((n, i) => `<li${App.step === i + 1 && !App.done ? ' aria-current="step"' : ""} class="${App.done || App.step > i + 1 ? "done" : ""}">${n}${App.done || App.step > i + 1 ? '<span class="sr"> (done)</span>' : ""}</li>`).join("");
+}
+
+/* ----- errors in words, next to the field and in a summary on the step ----- */
+function showErrors(errs, step) {
+  document.querySelectorAll(".err").forEach((e) => { e.textContent = ""; });
+  document.querySelectorAll("[aria-invalid]").forEach((e) => e.removeAttribute("aria-invalid"));
+  const mine = errs.filter((e) => stepOf(e.field) === step);
+  mine.forEach((e) => { const p = document.getElementById("err-" + e.field), i = document.getElementById(e.field) || document.querySelector('[data-f="' + e.field + '"]');
+    if (p) p.textContent = e.message; if (i) i.setAttribute("aria-invalid", "true"); });
+  const sum = $("#sum" + step);
+  if (sum) sum.innerHTML = mine.length ? "<p><strong>Please fix " + (mine.length === 1 ? "this" : "these " + mine.length + " things") + " first:</strong></p>" + mine.map((e) => "<p>" + esc(e.message) + "</p>").join("") : "";
+  return mine;
+}
+function focusFirstInvalid() { const i = document.querySelector('[aria-invalid="true"]'); if (i) i.focus(); }
+
+/* ----- step 1 ----- */
+$("#nunits").addEventListener("input", (e) => {
+  const v = e.target.value.trim(), n = Number(v);
+  if (v === "" || !Number.isInteger(n) || n < 1 || n > 10) { App.nunitsBad = true; return; }
+  App.nunitsBad = false; App.st.units = SS.resizeUnits(App.st.units, n); showErrors([], 1);
+});
+
+/* ----- step 2 ----- */
+function crateGrid(u) {
+  const cells = SS.gridCells(u);
+  const valid = Number.isInteger(u.cols) && Number.isInteger(u.rows) && u.cols >= 1 && u.cols <= 8 && u.rows >= 1 && u.rows <= 8;
+  if (!valid) return '<p class="hint">Enter columns and rows from 1 to 8 to see the crates.</p>';
+  const na = App.st.newArrivals.on ? App.st.newArrivals.cube : "";
+  return `<div class="grid" style="grid-template-columns:repeat(${u.cols},auto)" role="img" aria-label="Unit ${esc(u.name)}: ${u.cols} columns by ${u.rows} rows, ${cells.length} crates, numbered in the order they are filled">` +
+    cells.map((c) => `<div class="crate${c.code === na ? " na" : ""}"><svg aria-hidden="true" focusable="false"><use href="#crate"></use></svg><span class="n">${c.n}</span></div>`).join("") + "</div>";
+}
+function buildUnits() {
+  $("#units").innerHTML = App.st.units.map((u, i) => `<fieldset class="unit" data-i="${i}"><legend><span class="sc-sticker">Unit ${esc(u.name || i + 1)}</span></legend>
+    <div class="unit-body"><div class="unit-fields">
+      <div class="row">
+        <div class="field"><label for="unit-${i}-name">Name</label><input type="text" id="unit-${i}-name" maxlength="4" value="${esc(u.name)}" autocomplete="off" aria-describedby="err-unit-${i}-name"><p class="err" id="err-unit-${i}-name"></p></div>
+        <div class="field"><label for="unit-${i}-cols">Columns (across)</label><input type="number" id="unit-${i}-cols" min="1" max="8" step="1" value="${u.cols}" aria-describedby="err-unit-${i}-cols"><p class="err" id="err-unit-${i}-cols"></p></div>
+        <div class="field"><label for="unit-${i}-rows">Rows (high)</label><input type="number" id="unit-${i}-rows" min="1" max="8" step="1" value="${u.rows}" aria-describedby="err-unit-${i}-rows"><p class="err" id="err-unit-${i}-rows"></p></div>
+      </div>
+      <fieldset class="radios"><legend>Reading order</legend>
+        <label><input type="radio" name="order-${i}" value="columns" data-f="unit-${i}-order"${u.order === "columns" ? " checked" : ""}> By columns: down the first column, then the next one to the right</label>
+        <label><input type="radio" name="order-${i}" value="rows" data-f="unit-${i}-order"${u.order === "rows" ? " checked" : ""}> By rows: along the top row, then the next row down</label>
+      </fieldset></div>
+      <div class="gridwrap" id="grid-${i}">${crateGrid(u)}</div></div></fieldset>`).join("");
+}
+$("#units").addEventListener("input", (e) => {
+  const fs = e.target.closest("fieldset.unit"); if (!fs) return;
+  const i = +fs.dataset.i, u = App.st.units[i], t = e.target;
+  if (t.type === "radio") u.order = t.value;
+  else if (t.id.endsWith("-name")) { u.name = t.value.trim(); fs.querySelector(".sc-sticker").textContent = "Unit " + (u.name || i + 1); }
+  else { const v = t.value.trim(); u[t.id.endsWith("-cols") ? "cols" : "rows"] = v === "" ? NaN : Number(v); }
+  $("#grid-" + i).innerHTML = crateGrid(u);
+  if (App.attempted) showErrors(SS.validate(App.st), 2);
+});
+
+/* ----- step 3 ----- */
+function fillCubeSelect() {
+  const ok = SS.validate(App.st).every((e) => stepOf(e.field) === 3);
+  const codes = ok ? SS.cubeCodes(App.st.units) : [], sel = $("#na-cube");
+  sel.innerHTML = codes.map((c) => `<option value="${c}">${c}</option>`).join("");
+  const na = App.st.newArrivals;
+  if (!codes.includes(na.cube)) na.cube = codes.length ? codes[codes.length - 1] : "";   // default: the last crate, out of the way
+  sel.value = na.cube;
+}
+function capNote() {
+  const st = App.st, n = SS.totalCrates(st.units);
+  $("#capnote").textContent = "Your " + SS.plural(n, "crate") + " hold up to " + SS.shelfCapacity(st).toLocaleString() + " records" + (st.newArrivals.on ? ", not counting the new-arrivals crate." : ".");
+}
+$("#capacity").addEventListener("input", (e) => { const v = e.target.value.trim(); App.st.capacity = v === "" ? NaN : Number(v); if (Number.isFinite(App.st.capacity)) capNote(); });
+$("#na-on").addEventListener("change", (e) => { App.st.newArrivals.on = e.target.checked; $("#na-fields").hidden = !e.target.checked; if (e.target.checked) fillCubeSelect(); capNote(); });
+$("#na-cube").addEventListener("change", (e) => { App.st.newArrivals.cube = e.target.value; });
+$("#na-count").addEventListener("input", (e) => { const v = e.target.value.trim(); App.st.newArrivals.count = v === "" ? NaN : Number(v); });
+
+/* ----- step 4: preview from the server ----- */
+async function post(path, body) {
+  let r;
+  try { r = await fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }); }
+  catch (e) { throw new Error("Could not reach the app. Is it still running?"); }
+  let j = {}; try { j = await r.json(); } catch (e) { /* not json */ }
+  if (r.status === 403) throw new Error("The app refused this request. Open this page from the soundClaudio window.");
+  if (!r.ok) throw new Error(j.error || "Something went wrong (" + r.status + ").");
+  return j;
+}
+const busy = (t) => `<span class="sc-busy"><i class="sc-record sm spin" aria-hidden="true"></i>${esc(t)}</span>`;
+
+async function preview() {
+  App.previewOk = false; App.report = null; $("#map").innerHTML = ""; $("#notices").innerHTML = "";
+  $("#status").innerHTML = busy("Checking your layout against your collection…"); setNav();
+  try {
+    const j = await post("/shelves/layout", SS.layoutRequest(App.st, false));
+    if (j.preview_error) {
+      $("#status").textContent = "There is no collection data yet, so there is nothing to place, and nothing was saved. Come back here once your collection has loaded.";
+      $("#notices").innerHTML = ""; return;
+    }
+    App.report = j; App.previewOk = true; drawPreview();
+  } catch (e) { $("#status").innerHTML = ""; $("#notices").innerHTML = `<div class="notice warn" role="alert"><p>${esc(e.message)}</p><p>Go back and check the earlier steps.</p></div>`; }
+  setNav();
+}
+function drawPreview() {
+  const rep = App.report, d = SS.describePreview(rep, { hadPlan: App.hadPlan, capacity: App.st.capacity });
+  $("#status").textContent = d.summary + (d.moves ? " " + d.moves : "");
+  const parts = d.warnings.map((w) => `<div class="notice warn"><p><strong>Check this:</strong> ${esc(w)}</p></div>`).concat(d.notes.map((w) => `<div class="notice info"><p>${esc(w)}</p></div>`));
+  $("#notices").innerHTML = parts.join("");
+  const byCode = {}; rep.cubes.forEach((c) => { byCode[c.code] = c; });
+  const na = App.st.newArrivals.on ? App.st.newArrivals.cube : "";
+  $("#map").innerHTML = App.st.units.map((u) => `<div class="unit-map"><h3><span class="sc-sticker">Unit ${esc(u.name)}</span><span class="muted" style="font-weight:400">${u.cols} × ${u.rows}</span></h3>
+    <div class="cells" style="grid-template-columns:repeat(${u.cols},minmax(110px,1fr))">${SS.gridCells(u).map((g) => {
+      const c = byCode[g.code] || { count: 0, sections: [] }, f = SS.fill(c.count, App.st.capacity), isNew = g.code === na;
+      const what = isNew ? "New arrivals" : c.sections.map((s) => s.name.replace(/ \d\/\d$/, "")).filter((x, i, a) => a.indexOf(x) === i).join(" · ");
+      const state = f.over ? " over" : f.empty ? " empty" : "";
+      return `<div class="cell${state}${isNew ? " new" : ""}" role="group" aria-label="Crate ${g.code}: ${esc(what || "empty")}, ${c.count} records${f.over ? ", over capacity" : ""}"><span class="code">${g.code}</span><span class="what">${esc(what || "Empty")}</span><span class="cnt">${c.count} of ${App.st.capacity}${f.over ? " · too full" : ""}</span><span class="bar" aria-hidden="true"><b style="display:block;width:${f.pct}%"></b></span></div>`;
+    }).join("")}</div></div>`).join("");
+}
+
+/* ----- navigation ----- */
+function setNav() {
+  const last = App.step === 4;
+  $("#back").hidden = App.step === 1 || App.done;
+  $("#actions").hidden = App.done;
+  const n = $("#next");
+  n.textContent = last ? "Create my shelves" : App.step === 3 ? "Preview" : "Next";
+  n.disabled = App.busy || (last && !App.previewOk);
+  $("#navmsg").textContent = "";
+}
+function show(step, focus) {
+  App.step = step;
+  document.querySelectorAll(".panel[data-step]").forEach((p) => { p.hidden = +p.dataset.step !== step; });
+  $("#pdone").hidden = !App.done;
+  if (step === 1) { $("#nunits").value = App.st.units.length; }
+  if (step === 2) buildUnits();
+  if (step === 3) { fillCubeSelect(); $("#capacity").value = Number.isFinite(App.st.capacity) ? App.st.capacity : ""; $("#na-on").checked = App.st.newArrivals.on; $("#na-fields").hidden = !App.st.newArrivals.on; $("#na-count").value = Number.isFinite(App.st.newArrivals.count) ? App.st.newArrivals.count : ""; capNote(); }
+  renderSteps(); setNav();
+  if (focus !== false) $("#h" + step + "s").focus();
+}
+async function next() {
+  App.attempted = true;
+  if (App.step === 1) {
+    if (App.nunitsBad) { showErrors([{ field: "units", message: "A shelf set-up has 1 to 10 units. Enter a whole number in that range." }], 1); return focusFirstInvalid(); }
+    return show(2);
+  }
+  const errs = SS.validate(App.st);
+  if (App.step === 2) { const m = showErrors(errs, 2); if (m.length) return focusFirstInvalid(); return show(3); }
+  if (App.step === 3) { const m = showErrors(errs, 3); if (m.length) return focusFirstInvalid(); show(4); return preview(); }
+  /* step 4: only now save the layout (the old one is kept as a backup), then write the plan */
+  App.busy = true; setNav(); $("#status").innerHTML = busy("Placing your records…");
+  try {
+    await post("/shelves/layout", SS.layoutRequest(App.st, true));
+    const j = await post("/shelves/plan", { apply: true });
+    App.done = true; App.busy = false;
+    $("#donetext").textContent = j.written ? SS.plural(j.releases, "release") + " placed in " + SS.plural(App.report.cubes.length, "crate") + "." + (App.hadPlan ? " Your previous plan was kept as a backup file next to it." : "") : "Your plan already matched this layout, so nothing changed.";
+    renderSteps(); document.querySelectorAll(".panel[data-step]").forEach((p) => { p.hidden = true; }); $("#pdone").hidden = false; setNav(); $("#hdone").focus();
+  } catch (e) {
+    App.busy = false; $("#status").textContent = ""; $("#notices").insertAdjacentHTML("afterbegin", `<div class="notice warn" role="alert"><p>${esc(e.message)}</p></div>`); setNav();
+  }
+}
+$("#next").addEventListener("click", next);
+$("#back").addEventListener("click", () => { if (App.step > 1) show(App.step - 1); });
+document.addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.matches("input[type=number],input[type=text]") && !App.busy) { e.preventDefault(); next(); } });
+
+/* ----- start: pre-fill from the saved layout when there is one ----- */
+(async function init() {
+  try { const r = await fetch("/shelves/layout"); if (r.ok) { App.saved = await r.json(); App.st = SS.fromLayout(App.saved); App.editing = true; } } catch (e) { /* defaults */ }
+  try { const d = await (await fetch("/shelves/data")).json(); App.hadPlan = !d.needs_setup && !d.error; } catch (e) { /* unknown: treat as no plan */ }
+  if (App.editing) { document.title = "Edit your shelf layout · claudiOrg · soundClaudio"; document.querySelector("h1").textContent = "Edit your shelf layout"; $("#intro").textContent = "Your current layout is filled in. Change what you need; the preview shows how many records would move before anything is written."; }
+  $("#owner-offer").hidden = !SS.offerOwner(App.saved, App.hadPlan);
+  show(1, false);
+})();
+$("#keep-owner").addEventListener("click", async () => {
+  $("#keep-owner").disabled = true;
+  try {
+    await post("/shelves/layout", { owner: true });
+    App.done = true; $("#donetext").textContent = "Your current shelves are kept as they are. Nothing in your shelf plan changed.";
+    renderSteps(); document.querySelectorAll(".panel[data-step]").forEach((p) => { p.hidden = true; }); $("#pdone").hidden = false; setNav(); $("#hdone").focus();
+  } catch (e) { $("#owner-msg").textContent = e.message; $("#keep-owner").disabled = false; }
+});
+</script></body></html>

@@ -1,0 +1,53 @@
+{
+  "version": 2,
+  "release_status_order": ["promo", "wishlist", "ordered", "shipped", "arrived", "paid", "collected"],
+  "release_status_extra": ["removed"],
+  "indexes": {
+    "Totali": [
+      {"name": "ux_totali_message_id", "columns": ["message_id"], "unique": true,
+       "where": "message_id IS NOT NULL AND message_id <> ''"}
+    ]
+  },
+  "tables": {
+    "Links": {
+      "primary_key": "id",
+      "columns": ["id", "status", "url", "host", "kind", "title", "context", "catno", "genres", "personal", "priority",
+        "image", "deejay_url", "mp3s", "deejay_mp3s", "thread_ids", "msg_id", "received", "subject", "resolved_at",
+        "decided_at", "draft_id", "notes", "shop", "web_order", "zg_removed", "price", "currency", "price_src"]
+    },
+    "Releases": {
+      "primary_key": "key",
+      "columns": ["key", "status", "artist", "title", "format", "label", "catno", "genres", "price", "release_date",
+        "expected_arrival", "edition", "highlight", "priority", "bandcamp", "soundcloud", "youtube", "clone", "other_links",
+        "discogs", "short_key", "promo_date", "promo_link", "order_date", "order_link", "arrived_date", "price_charged", "notes", "best_price", "best_shop"]
+    },
+    "_processed": {
+      "primary_key": "message_id",
+      "columns": ["message_id", "type", "processed_at"]
+    },
+    "_jobs": {
+      "primary_key": "id",
+      "columns": ["id", "kind", "from", "to", "status", "created_at", "done_at", "notes"]
+    },
+    "Totali": {
+      "primary_key": null,
+      "columns": ["date", "total_stated", "special_total", "sum_items", "diff_vs_tot", "n_items", "unmatched", "raw", "link", "message_id"]
+    },
+    "Arrivals": {
+      "primary_key": null,
+      "columns": ["date", "as_written", "price", "matched_key", "matched_release", "confidence", "action", "totale_link"]
+    },
+    "Lists": {
+      "primary_key": null,
+      "columns": ["date", "subject", "n_links", "summary", "link"]
+    },
+    "settings": {
+      "primary_key": "key",
+      "columns": ["key", "value"]
+    },
+    "meta": {
+      "primary_key": "key",
+      "columns": ["key", "value"]
+    }
+  }
+}

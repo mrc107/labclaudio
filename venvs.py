@@ -19,8 +19,12 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 
-APP = "labClaudio"                                   # the /ping "app" value and the name users see
-APP_ALIASES = ["djadmin-labels"]                     # older names of the same app (still accepted from /ping)
+APP = "labClaudio"                                   # the /ping "app" value. NOT the product name any more: the tracker's Etichette hook and
+                                                     # every released app look for exactly this, so it stays (the labels part of soundClaudio)
+PRODUCT = "soundClaudio"                             # the name users see on the Mac app (bundle, window, menus, zips)
+APP_ALIASES = ["djadmin-labels"]                     # older names of the same app (still accepted from /ping). NOT soundClaudio: that is the
+                                                     # umbrella name, and a future hub/tracker service must never be taken for the labels service
+FEATURES = ["labels"]                                # /ping "features" (additive, 0.3.0): what this service does inside soundClaudio
 LABEL = "local.soundclaudio.labclaudio"              # LaunchAgent label (plist file name = LABEL + ".plist")
 OLD_LABEL = "local.djadmin.labels"
 TOML_NAME = "labclaudio.toml"                        # settings file in the install folder (git-ignored)

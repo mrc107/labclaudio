@@ -22,6 +22,9 @@ allowed_origins = []   # e.g. ["https://hub.example.com"]
 script_hosts = []      # Apps Script sandbox hosts allowed to call the service, e.g. ["n-abc123-0lu-script.googleusercontent.com"]; empty = none; ["*"] = any (reads only)
 site_origins = []      # sites that may only read GET /ping (a hub page showing the version), e.g. ["https://hub.example.com"]
 
+[scan]
+base_url = ""   # where the QR labels point: your hub address, e.g. "https://hub.example.com" (needs the hub worker with the scan page); "" = off
+
 [labels]
 renderer = "docker"      # "native" draws the labels with this Python, no Docker (macOS 10.13: see legacy/README.md)
 docker_image = "labels-render"

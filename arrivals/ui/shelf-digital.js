@@ -18,8 +18,8 @@
 
   // Text colours (the CSS in sound.css carries the same values; a test compares them and checks the contrast).
   const COLORS = {
-    light: {red: "#B3261E", orange: "#A64B00", yellow: "#786000", green: "#1E6B3F", muted: "#5E6067", paper: "#F2F1EC", stock: "#FFFFFF", soft: "#F3E0EC"},
-    dark:  {red: "#FF8F85", orange: "#FFA24A", yellow: "#F0D44F", green: "#6FD99A", muted: "#A2A5AD", paper: "#141519", stock: "#1D1F25", soft: "#47203A"},
+    light: {red: "#B3261E", orange: "#A64B00", yellow: "#786000", green: "#1E6B3F", muted: "#5E6067", paper: "#F2F1EC", stock: "#FFFFFF", soft: "#DCEFEE"},
+    dark:  {red: "#FF8F85", orange: "#FFA24A", yellow: "#F0D44F", green: "#6FD99A", muted: "#A2A5AD", paper: "#141519", stock: "#1D1F25", soft: "#133A3A"},
   };
 
   function luminance(hex) {

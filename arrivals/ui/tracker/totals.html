@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Weekly totals</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="/ui/sound.css">
+<style>
+/* Shared soundClaudio theme (ui/sound.css): tokens only, no colours or fonts of its own; the aliases below keep this page's names. */
+:root{--bg:var(--paper);--card:var(--stock);--line:var(--rule);--mute:var(--ink-2);--acc:var(--accent);--wish:var(--warn);--acc-on-ink:var(--bg);--raise:color-mix(in srgb,var(--ink) 8%,var(--stock));--raise-2:color-mix(in srgb,var(--ink) 14%,var(--stock))}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 var(--font);padding:0 max(3vw,12px) 40px}
+a{color:inherit}
+.sc-nav{margin:0 calc(-1*max(3vw,12px)) 8px}   /* the page pads its body; the bar runs edge to edge */
+header.pg{position:sticky;top:0;z-index:5;background:linear-gradient(var(--bg) 85%,transparent);padding:14px 0 8px;margin-bottom:8px}
+.top{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+h1{font-size:26px;margin:0;font-weight:800;letter-spacing:-.01em}
+h2{font-size:15px;margin:28px 0 8px;font-weight:800}
+.views{display:flex;gap:4px;margin-left:8px;flex-wrap:wrap}
+.chip{flex:none;border:1px solid var(--line);background:transparent;color:var(--mute);border-radius:99px;padding:6px 12px;font:600 14px var(--cond);cursor:pointer;text-decoration:none}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.grow{flex:1}
+.mini{border:1px solid var(--line);background:transparent;color:var(--mute);border-radius:6px;padding:4px 8px;font:600 12px var(--cond);cursor:pointer;text-decoration:none}
+.hint{color:var(--mute);margin:0 0 16px;font-size:14px;max-width:70ch}
+table{border-collapse:separate;border-spacing:0 8px;width:100%}
+td,th{padding:10px;vertical-align:top;text-align:left}
+th{font:600 12px var(--cond);color:var(--mute);padding:0 10px;text-transform:uppercase;letter-spacing:.04em}
+tbody tr{background:var(--card)}
+tbody td{border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+tbody td:first-child{border-left:1px solid var(--line);border-radius:10px 0 0 10px}
+tbody td:last-child{border-right:1px solid var(--line);border-radius:0 10px 10px 0}
+tr.off td,tr.off td b,tr.off td a{color:var(--ink-2)} tr.off img{opacity:.6}   /* dimmed by colour, not opacity: text keeps its contrast */
+td a{text-decoration:none} td a:hover{text-decoration:underline}
+td b{font-weight:600;font-size:16px}
+.src{font:500 12px var(--cond);padding:1px 6px;border-radius:4px;border:1px solid var(--line);color:var(--mute)}
+.src.pending{border-color:var(--wish);color:var(--wish)} .src.you{border-color:var(--ok);color:var(--ok)}
+.flag{color:var(--warn);font-size:12px} .ok{color:var(--ok);font-size:12px}
+input[type=checkbox]{accent-color:var(--acc);width:18px;height:18px}
+select,input[type=text],input:not([type]),input[type=number],input[type=search]{background:var(--stock);border:1px solid var(--line);color:var(--ink);border-radius:8px;padding:8px 10px;font:inherit;font-size:14px}
+select{max-width:460px;width:100%;margin-bottom:6px}
+input.id{width:150px} input.cp{width:56px}
+#q{font-size:16px;width:min(420px,100%)}
+img.th{width:42px;height:42px;object-fit:cover;border-radius:6px;vertical-align:middle;background:var(--raise-2)}
+button{font:600 13px var(--font);min-height:36px;padding:0 12px;border-radius:8px;border:1px solid var(--line);background:var(--raise);color:var(--ink);cursor:pointer;white-space:nowrap}
+button:hover{border-color:var(--mute)} button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--acc)}
+button.main{background:var(--acc);border-color:var(--acc);color:var(--accent-ink)}
+.bar{display:flex;gap:8px;align-items:center;margin:16px 0;flex-wrap:wrap}
+pre{background:var(--stock);border:1px solid var(--line);border-radius:8px;color:var(--mute);padding:10px 12px;white-space:pre-wrap;font:500 13px/1.45 var(--cond)}
+#found div{display:flex;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.pos{color:var(--bad);font-weight:600}.neg{color:var(--ok);font-weight:600}.zero{color:var(--mute)}
+details{background:var(--card);border:1px solid var(--line);border-radius:10px;margin:0 0 8px}
+details>summary{cursor:pointer;padding:10px 12px;display:flex;gap:14px;flex-wrap:wrap;align-items:baseline;list-style:none}
+details>summary::-webkit-details-marker{display:none}
+details>summary::before{content:"▸";color:var(--mute)} details[open]>summary::before{content:"▾"}
+details .inner{padding:0 12px 10px}
+.big{font:800 28px var(--font),sans-serif}
+.num{font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+.sub{color:var(--mute);font:500 13px var(--cond)}
+
+#paste textarea{width:100%;min-height:150px;box-sizing:border-box;background:var(--stock);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font:500 14px/1.45 var(--cond)}
+#paste .inner{padding-top:4px}
+#paste button{min-height:36px}
+#review h3{margin:14px 0 6px;font:700 17px var(--font),sans-serif}
+#review h3:focus{outline:2px solid var(--accent);outline-offset:3px}
+#review table{width:100%;border-collapse:collapse}
+#review caption{text-align:left;color:var(--mute);font:500 13px var(--cond);padding:4px 0}
+#review th,#review td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+#review td select{max-width:260px;min-height:32px}
+#review .nums{margin:8px 0;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--stock)}
+#review ul.notes{margin:6px 0 10px 18px;padding:0;color:var(--mute)}
+#review .conf{font-weight:700;text-transform:uppercase;font-size:12px;letter-spacing:.04em}
+#review .blocked{color:var(--warn);font-weight:600}
+@media(max-width:720px){
+  table,thead,tbody,tr,td{display:block} thead{display:none}
+  tbody tr{margin:0 0 8px;border:1px solid var(--line);border-radius:10px;padding:4px}
+  tbody td{border:0!important;border-radius:0!important}
+  select{max-width:100%}
+  #review caption,#review td select{display:block;width:100%;box-sizing:border-box}
+  #review td{display:block}
+}
+</style></head><body>
+<script src="/ui/shell.js" data-css="nav" data-current="tracker"></script>
+
+<header class="pg"><div class="top"><h1>traClaudio</h1>
+  <div class="views"><a class="chip" href="/tracker" aria-pressed="false">📥 News</a><a class="chip" href="/ui/tracker/arrivals.html" aria-pressed="false">📦 Arrivals</a><span class="chip" aria-pressed="true">🧾 Weekly totals</span><a class="chip" href="/ui/tracker/settings.html" aria-pressed="false">⚙️ Settings</a></div></div></header>
+<p class="hint">What Claudio's weekly "nuovo totale" charged for each record, against the store price. <span class="pos">+ red</span> = you paid more than expected, <span class="neg">− green</span> = you paid less. Prices in other currencies are converted roughly (marked ~). A line is compared only when it is matched to a record that has a store price.</p>
+<details id="paste" open><summary><b>Paste the weekly totale</b><span class="sub">the shop's "nuovo totale" mail</span></summary><div class="inner">
+  <p class="hint">Paste the mail text. Nothing is saved until you press Confirm: first you see what would change, and a backup is made before anything is written.</p>
+  <label for="mail" class="sub">Mail text</label>
+  <textarea id="mail" rows="8" spellcheck="false" autocomplete="off"></textarea>
+  <div class="bar"><button class="main" id="checkbtn" type="button">Check it</button><button id="clearbtn" type="button">Clear</button></div>
+  <div id="review" aria-live="polite"></div>
+</div></details>
+<div id="sum"></div>
+<div id="weeks"><p class="hint">loading…</p></div>
+<pre id="log" style="display:none"></pre>
+
+<script src="/ui/tracker/api.js"></script>
+<script src="/ui/tracker/setup-card.js"></script>
+<script src="/ui/tracker/totale-view.js"></script>
+<script>
+const $ = s => document.querySelector(s);
+</script>
+<script>
+const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+</script>
+<script>
+const say = t => { $("#log").style.display = t ? "block" : "none"; $("#log").textContent = t; };
+// gs() comes from api.js
+</script>
+<script>
+// navigation is plain links now
+</script>
+<script>
+const eur = x => "€" + Math.abs(x).toFixed(2);
+function diffHtml(d, approx) {
+  if (d == null) return '<span class="sub">–</span>';
+  if (Math.abs(d) < 0.005) return '<span class="zero">= ' + eur(0) + '</span>';
+  return '<span class="' + (d > 0 ? "pos" : "neg") + '">' + (d > 0 ? "+" : "−") + " " + eur(d) + (approx ? " ~" : "") + "</span>";
+}
+</script>
+<script>
+function draw(d) {
+  const miss = [], seen = {};
+  d.weeks.forEach(w => w.items.forEach(x => { if (x.hasStore && x.expected == null && x.row && !seen[x.row]) { seen[x.row] = 1; miss.push(x); } }));
+  window.MISSING = miss;
+  $("#sum").innerHTML = `<div class="big">${diffHtml(d.diff, true)}</div>
+    <div class="sub">total difference · ${d.compared} of ${d.n} line items compared${miss.length ? ` · ${miss.length} matched records have no store price yet` : ""}</div>
+    <div class="bar">${miss.length ? `<button class="main" onclick="readPrices()">Read ${miss.length} missing store prices</button>` : ""}</div>`;
+  $("#weeks").innerHTML = d.weeks.map(w => `<details><summary>
+      <b>${esc(w.date)}</b><span>stated ${w.total_stated !== "" ? eur(+w.total_stated) : "–"}</span><span class="sub">${w.n} items${w.sum_items !== "" ? " · " + eur(+w.sum_items) : ""}</span>
+      <span>${w.compared ? diffHtml(w.diff, true) : '<span class="sub">no comparison yet</span>'}</span><span class="sub">${w.compared}/${w.n} compared</span>
+      ${/^https?:\/\//i.test(w.link || "") ? `<a class="sub" href="${esc(w.link)}" target="_blank" onclick="event.stopPropagation()">mail ↗</a>` : ""}</summary>
+      <div class="inner"><table><thead><tr><th>Line item</th><th class="num">Paid</th><th class="num">Expected</th><th class="num">Difference</th></tr></thead><tbody>
+      ${w.items.map(x => `<tr><td>${x.release ? `<b>${esc(x.release)}</b> <span class="sub">${esc(x.as_written)}</span>` : `${esc(x.as_written)} <span class="flag">not matched</span>`}</td>
+        <td class="num">${eur(x.paid)}</td><td class="num">${x.expected == null ? '<span class="sub">–</span>' : (x.approx ? "~" : "") + eur(x.expected)}</td><td class="num">${diffHtml(x.diff, x.approx)}</td></tr>`).join("")}
+      </tbody></table></div></details>`).join("") || '<p class="hint">No totals yet.</p>';
+}
+</script>
+<script>
+async function load() { const d = await gs("tot_data"); draw(d); }
+async function readPrices() {
+  const todo = window.MISSING || []; let n = 0;
+  for (const x of todo) {
+    say("reading store pages… " + (++n) + "/" + todo.length);
+    try { await gs("api_refreshRelease", x.row, x.key); } catch (e) { say("Error: " + e.message); return; }
+  }
+  say("done: " + todo.length + " records checked (a shop that blocks the request leaves its record without a price)"); load();
+}
+</script>
+<script>
+// ---- paste the weekly totale: check (writes nothing) -> review -> confirm (dry run) -> "Yes, write it"
+let TV = null;                                   // {text, preview, rows}
+const money = TotaleView.money;
+function numsHtml(n, plan) {
+  const bits = [`Items <b>${money(n.items)}</b>`, `TOT <b>${money(n.tot)}</b>`];
+  if (n.special != null) bits.push(`Special <b>${money(n.special)}</b>`);
+  if (n.shipping != null) bits.push(`Shipping <b>${money(n.shipping)}</b>`);
+  let line = bits.join(" · ");
+  if (n.final_with_shipping != null) line += ` · Final to pay with shipping <b>${money(n.final_with_shipping)}</b>`;
+  const d = plan.diff, words = TotaleView.differenceWords(d);
+  const cls = d == null ? "zero" : Math.abs(d) < 0.005 ? "zero" : d > 0 ? "pos" : "neg";
+  const warn = plan.rounding === "flag" ? ` <span class="flag">CHECK: the items do not add up to the stated total. You can still confirm.</span>` : "";
+  return `<div class="nums" role="status">${line}<br>Difference items vs TOT: <span class="${cls}">${d == null ? "–" : (d > 0 ? "+" : d < 0 ? "−" : "") + money(Math.abs(d))} (${esc(words)})</span>${warn}</div>`;
+}
+function rowHtml(r, m, n) {
+  const cand = (m.candidates || []), seen = new Set(cand.map(c => c.key));
+  const sel = cand.concat((TV.preview.open_releases || []).filter(o => !seen.has(o.key)));
+  const needPick = !(m.confidence === "high" || m.confidence === "medium") || !m.release_key;
+  const opts = '<option value="">— choose a record —</option>' + sel.map(c => `<option value="${esc(c.key)}"${r.pick === c.key ? " selected" : ""}>${esc(c.release)}</option>`).join("");
+  const copyNote = m.copy ? ` <span class="sub">(copy: its own price)</span>` : "";
+  return `<tr><td><input type="checkbox" data-i="${m.index}" data-f="tick" id="t${m.index}"${r.ticked ? " checked" : ""} aria-label="Apply line ${m.index + 1}: ${esc(m.as_written)}"></td>
+    <td>${esc(m.as_written)}${copyNote}</td><td class="num">${money(m.price)}</td>
+    <td>${m.release_key ? esc(m.release) : '<span class="flag">no match</span>'}${needPick ? `<br><label class="sub" for="p${m.index}">Pick the record for line ${m.index + 1}</label><br><select id="p${m.index}" data-i="${m.index}" data-f="pick">${opts}</select>` : ""}</td>
+    <td><span class="conf">${esc(m.confidence)}</span></td><td class="sub">${esc((m.reasons || []).join("; "))}</td></tr>`;
+}
+function drawReview() {
+  const t = TV, p = t.preview, plan = p.plan;
+  const notes = (p.notes || []).map(x => `<li>${esc(x)}</li>`).join("");
+  const rec = p.already_recorded ? `<p class="blocked" role="alert">This totale was recorded before. Nothing can be written again.</p>` : "";
+  $("#review").innerHTML = `<h3 id="rvh" tabindex="-1">Review: ${p.items.length} line${p.items.length === 1 ? "" : "s"}</h3>${rec}
+    ${numsHtml(p.numbers, plan)}${notes ? `<ul class="notes">${notes}</ul>` : ""}
+    <table><caption>Tick the lines to record as arrived. Prices are read from the mail and cannot be edited here.</caption>
+    <thead><tr><th>Apply</th><th>As written</th><th class="num">Price</th><th>Matched record</th><th>Confidence</th><th>Why</th></tr></thead>
+    <tbody>${t.rows.map((r, i) => rowHtml(r, plan.matches[i], p.numbers)).join("")}</tbody></table>
+    <div class="bar"><button class="main" id="confirmbtn" type="button"></button><span id="confirmmsg" class="sub"></span></div><div id="applyout"></div>`;
+  refreshConfirm();
+}
+function refreshConfirm() {
+  const b = $("#confirmbtn"); if (!b) return;
+  const n = TotaleView.countTicked(TV.rows);
+  b.textContent = TV.stage === "confirm" ? "Yes, write it" : "Record " + n + " line" + (n === 1 ? "" : "s") + " as arrived";
+  b.disabled = TV.preview.already_recorded || !TotaleView.canConfirm(TV.rows);
+  const blocked = TV.rows.some(r => r.ticked && !TotaleView.canConfirm([r]));
+  $("#confirmmsg").textContent = blocked ? "Pick a record for each ticked line that is not matched, or untick it." : "";
+}
+async function checkIt() {
+  const text = $("#mail").value; say("");
+  try {
+    const preview = await gs("api_totalePreview", text);
+    const sug = {}; preview.plan.matches.forEach(m => { sug[m.index] = m; });
+    TV = { text, preview, stage: "check", rows: preview.items.map(it => { const m = sug[it.index]; return { index: it.index, ticked: preview.preselected.includes(it.index) && !preview.already_recorded, pick: "", suggested: m.release_key, confidence: m.confidence }; }) };
+    drawReview(); $("#rvh").focus();
+  } catch (e) { $("#review").innerHTML = ""; say("Error: " + e.message); }
+}
+async function confirmIt() {
+  if (!TV || !TotaleView.canConfirm(TV.rows)) return;
+  const first = TV.stage !== "confirm";
+  const b = $("#confirmbtn"); b.disabled = true;
+  try {
+    const res = await gs("api_totaleApply", TV.text, TotaleView.pickBody(TV.rows), first);
+    if (first) {
+      TV.stage = "confirm"; refreshConfirm();
+      $("#applyout").innerHTML = `<p role="status"><b>${esc(res.message)}</b></p>` + itemsHtml(res.items);
+      b.focus();
+    } else {
+      $("#applyout").innerHTML = `<p role="status"><b>${esc(res.message)}</b>${res.backup ? `<br><span class="sub">Backup: ${esc(res.backup)}</span>` : ""}</p>` + itemsHtml(res.items);
+      $("#confirmbtn").remove(); load();
+    }
+  } catch (e) { say("Error: " + e.message); refreshConfirm(); }
+}
+function itemsHtml(items) {
+  return "<ul>" + (items || []).map(x => `<li>${esc(x.as_written)} → ${x.action === "marked arrived" ? esc(x.release) + " (arrived)" : '<span class="flag">CHECK</span> ' + esc(x.why || "")}</li>`).join("") + "</ul>";
+}
+document.addEventListener("click", e => { if (e.target.id === "checkbtn") checkIt(); else if (e.target.id === "confirmbtn") confirmIt(); else if (e.target.id === "clearbtn") { $("#mail").value = ""; $("#review").innerHTML = ""; TV = null; say(""); } });
+document.addEventListener("change", e => {
+  const i = e.target.dataset && e.target.dataset.i; if (i === undefined || !TV) return;
+  const r = TV.rows[+i]; if (e.target.dataset.f === "tick") r.ticked = e.target.checked; else if (e.target.dataset.f === "pick") { r.pick = e.target.value; if (r.pick) { r.ticked = true; const c = $("#t" + i); if (c) c.checked = true; } }
+  TV.stage = "check"; const ao = $("#applyout"); if (ao) ao.innerHTML = ""; refreshConfirm();
+});
+</script>
+<script>
+window.addEventListener("error", e => say("Error: " + e.message));
+window.addEventListener("unhandledrejection", e => say("Error: " + String((e.reason && e.reason.message) || e.reason)));
+</script>
+<script>
+load();
+</script>
+</body></html>

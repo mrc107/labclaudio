@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Settings</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="/ui/sound.css">
+<style>
+:root{--bg:var(--paper);--card:var(--stock);--line:var(--rule);--mute:var(--ink-2);--acc:var(--accent);--wish:var(--warn);--acc-on-ink:var(--bg);--raise:color-mix(in srgb,var(--ink) 8%,var(--stock));--raise-2:color-mix(in srgb,var(--ink) 14%,var(--stock))}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 var(--font);padding:0 max(3vw,12px) 60px}
+a{color:inherit}
+.sc-nav{margin:0 calc(-1*max(3vw,12px)) 8px}   /* the page pads its body; the bar runs edge to edge */
+header.pg{padding:14px 0 8px;margin-bottom:8px}
+.top{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+h1{font-size:26px;margin:0;font-weight:800;letter-spacing:-.01em}
+h2{font-size:16px;margin:30px 0 4px;font-weight:800}
+.views{display:flex;gap:4px;margin-left:8px;flex-wrap:wrap}
+.chip{border:1px solid var(--line);background:transparent;color:var(--mute);border-radius:99px;padding:6px 12px;font:600 14px var(--cond);text-decoration:none}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.hint{color:var(--mute);margin:0 0 12px;font-size:14px;max-width:70ch}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;margin:0 0 8px;display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) minmax(0,1fr) auto;gap:8px;align-items:end}
+.card label{display:block;font:600 12px var(--cond);color:var(--mute);text-transform:uppercase;letter-spacing:.04em;margin-bottom:3px}
+.card .wide{grid-column:1/-1}
+input,select,textarea{background:var(--stock);border:1px solid var(--line);color:var(--ink);border-radius:8px;padding:8px 10px;font:inherit;font-size:15px;width:100%}
+textarea{height:84px}
+button{border:1px solid var(--line);background:var(--raise);color:var(--ink);border-radius:8px;min-height:38px;padding:0 14px;font:600 14px var(--font);cursor:pointer}
+button.main{background:var(--acc);border-color:var(--acc);color:var(--accent-ink)}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--acc)}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:18px}
+.msg{font-size:14px;white-space:pre-line}.msg.bad{color:var(--bad)}.msg.good{color:var(--ok)}
+.welcome{border:1px solid var(--acc);border-radius:10px;padding:10px 14px;margin:8px 0 0;max-width:70ch}
+@media(max-width:720px){.card{grid-template-columns:1fr 1fr}}
+</style></head><body>
+<script src="/ui/shell.js" data-css="nav" data-current="tracker"></script>
+
+<header class="pg"><div class="top"><h1>Settings</h1>
+  <div class="views"><a class="chip" href="/tracker" aria-pressed="false">📥 News</a><a class="chip" href="/ui/tracker/arrivals.html" aria-pressed="false">📦 Arrivals</a><a class="chip" href="/ui/tracker/totals.html" aria-pressed="false">🧾 Weekly totals</a><span class="chip" aria-pressed="true">⚙️ Settings</span></div></div></header>
+
+<div id="welcome" class="welcome" hidden><b>Welcome.</b> Add the shops that email you new releases, check your Discogs user, then press Save. Until then the inbox stays empty.</div>
+<div id="mailcard"></div>
+
+<h2>Gmail access</h2>
+<p class="hint">Your Gmail address and an <b>app password</b> (made at myaccount.google.com/apppasswords, 16 letters, needs 2-step verification). The password is kept in the macOS Keychain, never in a file, and this page never shows it again. The tracker only reads your mail until you turn writing on elsewhere.</p>
+<div class="card" id="gmailbox" style="grid-template-columns:1fr 1fr">
+  <div class="wide" id="gdone" hidden><b id="gwho"></b> <button id="gnew" type="button">New password</button></div>
+  <div id="gform" class="wide" style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+    <div><label for="gaddr">Gmail address</label><input id="gaddr" type="email" autocomplete="username" placeholder="your Gmail address" spellcheck="false"></div>
+    <div><label for="gpass">App password (not your Google password)</label><input id="gpass" type="password" autocomplete="new-password" placeholder="abcd efgh ijkl mnop" spellcheck="false"></div>
+    <div class="wide row" style="margin-top:6px"><button class="main" id="gsave" type="button">Save and test</button><button id="gcancel" type="button" hidden>Cancel</button></div>
+  </div>
+  <div class="wide"><span class="msg" id="gmsg" role="status" aria-live="polite"></span></div>
+</div>
+<details id="gmailFilterGuide" style="margin:8px 0 0;max-width:70ch">
+  <summary style="cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600">Optional: let Gmail sort your shops' mail (advanced)</summary>
+  <p class="hint">Without this, the app finds shop mail by sender address only. That works, but it also picks up receipts and other mail from the shop. A Gmail label lets you say exactly which mails count.</p>
+  <ol class="hint">
+    <li>In Gmail, open Settings &gt; See all settings &gt; Filters and Blocked Addresses &gt; Create a new filter.</li>
+    <li>In the From field, put the shop's address. One filter per shop, or several addresses separated by OR.</li>
+    <li>Press Create filter, tick "Apply the label", choose New label, and name it exactly <code>&lt;prefix&gt;z_general</code> using the prefix you type below (for example <code>shop/z_general</code>; the slash makes it a nested label).</li>
+    <li>Also tick "Skip the Inbox" only if you want to read shop mail inside traClaudio only.</li>
+    <li>Press Create filter.</li>
+    <li>Type the same prefix in the box below and press Save prefix.</li>
+  </ol>
+  <div class="row" style="margin-top:8px"><label for="lblPrefix" style="margin:0">Label prefix</label><input id="lblPrefix" placeholder="shop/" spellcheck="false" autocomplete="off" style="max-width:220px;min-height:44px"><button type="button" id="lblSave" style="min-height:44px">Save prefix</button><span class="msg" id="lblMsg" role="status" aria-live="polite"></span></div>
+</details>
+
+<h2>Shops</h2>
+<p class="hint">One entry per shop that emails you releases. <b>Mail</b>: pressing Order creates your "ordino" reply in the shop's email thread. <b>Web</b>: pressing Order opens the shop's page; the release counts as ordered when the shop's confirmation email arrives.</p>
+<div id="shops"></div>
+<button id="add" type="button">+ Add a shop</button>
+
+<h2>Gmail labels <span class="hint">(optional)</span></h2>
+<p class="hint">Leave empty to get one inbox with every email from your shops. To keep only some mailings, write the Gmail label names (one per line): only threads carrying one of them are kept.</p>
+<textarea id="labels" aria-label="Gmail labels, one per line"></textarea>
+<p class="hint" style="margin-top:8px">Emails whose subject contains this word are always kept (a tip meant for you, for example your first name). Empty = none.</p>
+<input id="word" aria-label="Personal word" style="max-width:260px">
+
+<h2>Discogs</h2>
+<p class="hint">Your Discogs user name: "Add to Discogs" on the Arrivals page writes to this collection. The Discogs token is set on the soundClaudio setup page (the same one the labels use).</p>
+<input id="duser" aria-label="Discogs user" style="max-width:260px">
+
+<h2>History</h2>
+<p class="hint" id="histInfo">News history loaded back to …</p>
+<p class="hint"><a href="/tracker">Load more history from the News page</a></p>
+
+<h2>Labels app <span class="hint">(this computer only)</span></h2>
+<p class="hint">Address of the labClaudio app on the computer where you open this site. It is remembered in this browser only. Empty = no Labels button.</p>
+<input id="lurl" aria-label="Labels app address" style="max-width:360px" placeholder="http://127.0.0.1:8766">
+
+<div class="row"><button class="main" id="save" type="button">Save</button><span class="msg" id="msg" role="status"></span></div>
+
+<script src="/ui/tracker/api.js"></script>
+<script src="/ui/tracker/setup-card.js"></script>
+<script src="/ui/tracker/first-run.js"></script>
+<script src="/ui/tracker/backfill-view.js"></script>
+<script>try { TrackerFirstRun.markSeen(localStorage); } catch (e) {}</script>
+<script>
+const $ = id => document.getElementById(id);
+const LS = "djadmin.labelsUrl";
+const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+function say(t, kind) { $("msg").textContent = t; $("msg").className = "msg" + (kind ? " " + kind : ""); }
+
+function shopCard(s) {
+  const d = document.createElement("div"); d.className = "card";
+  d.innerHTML = `
+    <div><label>Email it sends from</label><input class="e" value="${esc(s.email)}" placeholder="the address the shop sends from"></div>
+    <div><label>Name</label><input class="n" value="${esc(s.name)}" placeholder="Shop name"></div>
+    <div><label>Order by</label><select class="o"><option value="mail">Mail (reply “ordino”)</option><option value="web">Web (open the shop)</option></select></div>
+    <div><button type="button" class="rm" aria-label="Remove this shop">Remove</button></div>
+    <div class="wide cartbox"><label>Cart (web only): empty = the release page · shopify = add to the Shopify cart · or an https:// address using {url} {catno} {title}</label><input class="c" value="${esc(s.cart)}" placeholder="shopify"></div>`;
+  const o = d.querySelector(".o"), box = d.querySelector(".cartbox");
+  o.value = s.order === "web" ? "web" : "mail";
+  const sync = () => { box.hidden = o.value !== "web"; };
+  o.onchange = sync; sync();
+  d.querySelector(".rm").onclick = () => d.remove();
+  return d;
+}
+function collect() {
+  return {
+    shops: [...document.querySelectorAll("#shops .card")].map(d => ({ email: d.querySelector(".e").value, name: d.querySelector(".n").value,
+      order: d.querySelector(".o").value, cart: d.querySelector(".c").value })),
+    tasteLabels: $("labels").value.split("\n"), personalWord: $("word").value, discogsUser: $("duser").value,
+  };
+}
+function fill(st) {
+  $("shops").innerHTML = ""; st.shops.forEach(s => $("shops").appendChild(shopCard(s)));
+  $("labels").value = (st.tasteLabels || []).join("\n"); $("word").value = st.personalWord || ""; $("duser").value = st.discogsUser || "";
+  $("welcome").hidden = st.saved;
+  if (!st.saved) TrackerSetup.show($("mailcard"));
+  guide(st);
+}
+let mailActive = false, mailChecked = false;
+function guide(st) {
+  if (!mailChecked) return;                                     // wait for the Gmail status, or a connected user flashes "Connect your Gmail"
+  const g = document.querySelector(".first-run"); if (g) g.remove();
+  TrackerFirstRun.show($("mailcard"), { saved: !!st.saved, shops: (st.shops || []).length, discogsUser: st.discogsUser || "", mail: mailActive });
+}
+function gsay(t, kind) { $("gmsg").textContent = t; $("gmsg").className = "msg" + (kind ? " " + kind : ""); }
+function gshow(active, address) {                       // connected: one line and "New password"; otherwise the form
+  $("gdone").hidden = !active; $("gform").style.display = active ? "none" : "grid";
+  if (active) { $("gwho").textContent = "✓ Connected as " + address; gsay(""); }
+  $("gcancel").hidden = true;
+}
+async function gstatus() {
+  try { const m = await gs("api_mailStatus"); mailActive = !!m.active; mailChecked = true; if (m.address && !$("gaddr").value) $("gaddr").value = m.address;
+    gshow(mailActive, m.address); if (!mailActive) gsay("Not connected yet.");
+    guide(await gs("api_getSettings")); } catch (e) { gsay(e.message, "bad"); }
+}
+$("gnew").onclick = () => { $("gdone").hidden = true; $("gform").style.display = "grid"; $("gcancel").hidden = false; gsay("Your current password stays until the new one works."); $("gpass").focus(); };
+$("gcancel").onclick = () => { $("gpass").value = ""; gstatus(); };
+$("gsave").onclick = async () => {
+  ["gsave", "gcancel", "gnew"].forEach(i => $(i).disabled = true);
+  gsay("Saving to the Keychain and logging in to Gmail (macOS may ask you to allow it)…");
+  const pw = $("gpass").value; $("gpass").value = "";            // cleared at once, success or not
+  try { await gs("api_connectMail", $("gaddr").value, pw); await gstatus(); gsay("Connected: Gmail accepted the password.", "good"); }
+  catch (e) { gsay(e.message, "bad"); }
+  ["gsave", "gcancel", "gnew"].forEach(i => $(i).disabled = false);
+};
+gstatus();
+$("add").onclick = () => { const c = shopCard({ email: "", name: "", order: "mail", cart: "" }); $("shops").appendChild(c); c.querySelector(".e").focus(); };
+$("save").onclick = async () => {
+  $("save").disabled = true; say("Saving…");
+  try {
+    const st = await gs("api_saveSettings", collect());
+    const url = $("lurl").value.trim();
+    if (/^https?:\/\/\S+$/i.test(url) || url === "") localStorage.setItem(LS, url.replace(/\/+$/, "")); else throw new Error("The labels app address must start with http:// or https:// (or be empty).");
+    fill(st); say("Saved.", "good");
+  } catch (e) { say(e.message, "bad"); }
+  $("save").disabled = false;
+};
+(async () => {
+  try { $("histInfo").textContent = TrackerBackfillView.infoLine(await gs("api_backfillState")); } catch (e) { $("histInfo").textContent = "History: " + e.message; }
+})();
+const lblSay = (t, kind) => { $("lblMsg").textContent = t; $("lblMsg").className = "msg" + (kind ? " " + kind : ""); };
+gs("api_getLabelPrefix").then(r => { $("lblPrefix").value = (r && r.prefix) || ""; }).catch(e => lblSay(e.message, "bad"));
+$("lblSave").onclick = async () => {
+  $("lblSave").disabled = true; lblSay("Saving…");
+  try { const r = await gs("api_setLabelPrefix", $("lblPrefix").value.trim()); $("lblPrefix").value = (r && r.prefix) || $("lblPrefix").value.trim(); lblSay("Saved.", "good"); }
+  catch (e) { lblSay(e.message, "bad"); }
+  $("lblSave").disabled = false;
+};
+(async () => {
+  const stored = localStorage.getItem(LS);
+  $("lurl").value = stored === null ? String((window.DJADMIN && window.DJADMIN.LABELS_URL) || "") : stored;
+  say("Loading…");
+  try { fill(await gs("api_getSettings")); say(""); } catch (e) { say(e.message, "bad"); }
+})();
+</script>
+</body></html>

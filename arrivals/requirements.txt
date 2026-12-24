@@ -1,3 +1,4 @@
 pyrekordbox>=0.5
 sqlcipher3-wheels>=0.5.7
 pytest
+segno==1.6.6

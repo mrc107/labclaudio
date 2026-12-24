@@ -9,6 +9,7 @@ pygments==2.21.0
 pyrekordbox==0.5.0
 pytest==9.2.0
 python-dateutil==4.0.0
+segno==1.6.6
 sqlalchemy==2.1.10
 sqlcipher3-wheels==0.5.7
 typing-extensions==4.16.0

@@ -8,7 +8,7 @@
    traClaudio shows as disabled ("coming soon") until TRACKER_READY is true. */
 (function (root) {
   "use strict";
-  var TRACKER_READY = false;
+  var TRACKER_READY = true;
   var SECTIONS = [
     { id: "labels", name: "Labels", href: "/", sub: "labClaudio" },
     { id: "tracker", name: "traClaudio", href: "/tracker", sub: "arrivals tracker", soon: !TRACKER_READY },

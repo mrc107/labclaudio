@@ -94,6 +94,17 @@ SCRIPT_HOSTS = {h.lower() for h in C.get("integration", "script_hosts")}
 # googleusercontent host, e.g. image hosting, is refused). The sandbox name is not derivable from the deployment id, so
 # Opt-in only: with script_hosts empty (the default) every Apps Script origin is refused, because anyone can host a page there.
 # Pin the one host you use in labclaudio.toml [integration] script_hosts; "*" allows any Apps Script page for reads (not for /collection/add).
+MAIL_SECRET_FNS = ("api_setMailPassword", "api_testMail", "api_connectMail")
+
+
+def is_local_client(client_address):
+    """True only for a socket peer on this Mac (127.0.0.1 or ::1), judged from the connection, never from a header."""
+    try:
+        return client_address[0] in ("127.0.0.1", "::1")
+    except (TypeError, IndexError):
+        return False
+
+
 SELF_ORIGIN = re.compile(r"^http://(127\.0\.0\.1|localhost):%d$" % PORT)
 OK_ORIGIN = re.compile(r"^(https://script\.google\.com|https://[a-z0-9-]+-script\.googleusercontent\.com|http://(127\.0\.0\.1|localhost):%d)$" % PORT)
 SITE_ORIGINS = set(C.get("integration", "site_origins"))     # hub sites (labclaudio.toml): may only read GET /ping (version display)
@@ -908,6 +919,34 @@ DESIGN_FILES = {                                    # url path -> (file in ui/, 
 }
 
 
+TRACKER_FILES = {                                   # /ui/tracker/<name> -> content type (fixed allow-list: no user path ever reaches the disk)
+    "arrivals.html": "text/html; charset=utf-8",
+    "totals.html": "text/html; charset=utf-8",
+    "settings.html": "text/html; charset=utf-8",
+    "api.js": "text/javascript; charset=utf-8",          # the gs() shim
+    "sync-view.js": "text/javascript; charset=utf-8",     # News page: what to say while checking Gmail
+    "backfill-view.js": "text/javascript; charset=utf-8", # News page: load one more month of history
+    "juno-clips.js": "text/javascript; charset=utf-8",    # News page: find Juno preview clips
+    "vinylfuture-clips.js": "text/javascript; charset=utf-8", # News page: find Vinylfuture preview clips
+    "preload-queue.js": "text/javascript; charset=utf-8", # News page: prepare next cards, autoplay next
+    "first-run.js": "text/javascript; charset=utf-8",     # the new-user checklist
+    "setup-card.js": "text/javascript; charset=utf-8",   # "Email access is not set up yet" card
+    "inbox-keys.js": "text/javascript; charset=utf-8",
+    "time-filter.js": "text/javascript; charset=utf-8",
+    "totale-view.js": "text/javascript; charset=utf-8",   # rules of the paste-a-totale review
+}
+MAX_TRACKER_BODY = 1024 * 1024                      # POST /tracker/api (settings, a box of records): 1 MB
+
+
+def tracker_api():
+    """The tracker's Api (tracker/service.py), imported on first use so the labels app never depends on it at start."""
+    root = str(HERE.parent)
+    if root not in sys.path:
+        sys.path.append(root)
+    from tracker import service
+    return service.get_api()
+
+
 def plain_error(e):
     """An exception -> (message a person can act on, HTTP code, is it a setup problem). The technical text goes to the log and to
     the answer's "detail" field, never as the main message."""
@@ -916,7 +955,7 @@ def plain_error(e):
     if isinstance(e, SystemExit):
         raw = str(e.code) if e.code not in (None, 0) else "the request was stopped"
         if raw.startswith(("No Discogs token", "No Discogs username")):
-            return ("labClaudio does not have your Discogs login yet. Open the setup page (labClaudio menu > Discogs setup, "
+            return ("soundClaudio does not have your Discogs login yet. Open the setup page (soundClaudio menu > Discogs setup, "
                     "or http://127.0.0.1:%d/setup) and paste your Discogs token." % PORT), 503, True
         return raw, 503, True
     if isinstance(e, urllib.error.HTTPError):
@@ -1019,7 +1058,7 @@ class H(BaseHTTPRequestHandler):
     def _get(self):
         path = urlparse(self.path).path
         if path == "/ping":
-            return self.send({"ok": True, "app": venvs.APP, "aliases": venvs.APP_ALIASES, "version": VERSION, "api": API_VERSION,
+            return self.send({"ok": True, "app": venvs.APP, "aliases": venvs.APP_ALIASES, "features": venvs.FEATURES + ["tracker"], "version": VERSION, "api": API_VERSION,
                               "capabilities": CAPABILITIES, "generator": GENERATOR})
         if path == "/missing":
             return self.missing()
@@ -1056,6 +1095,13 @@ class H(BaseHTTPRequestHandler):
         if path == "/bpm/push":                # state of a background Discogs write (job id from /bpm/save)
             job = (parse_qs(urlparse(self.path).query).get("job") or [""])[0]
             return self.send(JOBS.get(job, {"state": "unknown", "msg": "no such job (the service may have restarted)"}))
+        if path in ("/tracker", "/tracker/"):
+            return self.send((HERE / "ui" / "tracker" / "tracker.html").read_bytes(), "text/html; charset=utf-8")
+        if path.startswith("/ui/tracker/"):
+            ctype = TRACKER_FILES.get(path[len("/ui/tracker/"):])      # exact names only: "..", "/" and unknown names are not in the table
+            if ctype is None:
+                return self.send({"error": "not found"}, code=404)
+            return self.send((HERE / "ui" / "tracker" / path[len("/ui/tracker/"):]).read_bytes(), ctype)
         if path == "/shelves":
             return self.send((HERE / "ui" / "shelves.html").read_bytes(), "text/html; charset=utf-8")
         if path == "/shelves/data":
@@ -1301,8 +1347,35 @@ class H(BaseHTTPRequestHandler):
         excluded = DG.set_excluded(A.DATA, ids, body["exclude"])
         return self.send(dict(DG.view(A.DATA), excluded=excluded))
 
+    def tracker_post(self):
+        """The tracker pages' door: {fn, args} in, Api.handle's {ok, result} / {ok: false, error} out (HTTP 200 for both).
+        Only this server's own pages (strict origin, then this host and port): it changes the user's tracker."""
+        if not (self.origin_ok(strict=True) and SELF_ORIGIN.match(self.headers.get("Origin", ""))):
+            return self.send({"error": "origin not allowed"}, code=403)
+        n = self.body_length()
+        if n is None:
+            return
+        if n > MAX_TRACKER_BODY:
+            return self.send({"error": "request too large"}, code=413)
+        try:
+            body = json.loads(self.rfile.read(n) or b"{}")
+            if not isinstance(body, dict):
+                raise ValueError
+        except ValueError:                                  # includes bad UTF-8 and bad JSON
+            return self.send({"error": "bad request body"}, code=400)
+        if body.get("fn") in MAIL_SECRET_FNS and not is_local_client(self.client_address):
+            return self.send({"error": "this call is only accepted from this Mac"}, code=403)     # the Gmail password: loopback only
+        try:
+            api = tracker_api()
+        except Exception as e:                              # no database (bad folder, newer schema ...): say so, never a traceback
+            sys.stderr.write(f"POST /tracker/api: tracker database not ready: {e.__class__.__name__}: {e}\n")
+            return self.send({"ok": False, "error": "The tracker database could not be opened. Check the soundClaudio log."})
+        return self.send(api.handle(body))
+
     def _post(self):
         path = urlparse(self.path).path
+        if path == "/tracker/api":
+            return self.tracker_post()
         if path in DIGITAL_POSTS:
             return self.digital_post(path)
         if path in ("/shelves/layout", "/shelves/plan", "/shelves/move", "/shelves/undo"):

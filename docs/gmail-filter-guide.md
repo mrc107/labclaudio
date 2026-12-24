@@ -1,0 +1,18 @@
+# Optional: let Gmail sort your shops' mail (advanced)
+
+You do not need this. Without it, traClaudio finds shop mail by the sender address only. That works, but it also picks up receipts and other mail from the same shop. A Gmail label lets you say exactly which mails count.
+
+1. In Gmail open Settings > See all settings > Filters and Blocked Addresses > Create a new filter.
+2. In the From field type the shop's address. Use one filter per shop, or put several addresses in the same field separated by OR.
+3. Press Create filter, tick "Apply the label", choose New label and name it exactly `<prefix>z_general`, using the prefix you will type in traClaudio (for example `shop/z_general`; the slash makes it a nested label).
+4. Also tick "Skip the Inbox" only if you want to read shop mail inside traClaudio only.
+5. Press Create filter.
+6. In traClaudio open Settings > Gmail access, type the same prefix (for example `shop/`) in the prefix box and press Save prefix.
+
+## What this changes
+
+traClaudio will look at the mail carrying your labels instead of guessing from the sender address. Nothing is deleted or moved in Gmail by traClaudio itself; "Skip the Inbox" is a Gmail filter option that only hides new shop mail from your Gmail inbox.
+
+## Undo
+
+Delete the filter in Gmail (Settings > Filters and Blocked Addresses > delete), then clear the prefix box in traClaudio Settings and press Save prefix.

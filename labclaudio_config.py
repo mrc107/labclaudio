@@ -57,6 +57,9 @@ DEFAULTS = {
         # e.g. ["https://hub.example.com"]. Nothing else is allowed to them.
         "site_origins": [],
     },
+    "scan": {
+        "base_url": "",                               # address of your public scan pages, e.g. "https://hub.example.com"; "" = QR labels off
+    },
     "labels": {
         "renderer": "native" if in_app() else "docker",   # "docker" (the labels-render image) or "native" (this Python + the fonts in legacy/fonts: old Macs)
         "docker_image": "labels-render",

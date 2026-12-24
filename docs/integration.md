@@ -12,13 +12,13 @@ Current interface version: **api 1** (`GET /ping` → `"api": 1`).
 `GET http://127.0.0.1:8766/ping`
 
 ```json
-{"ok": true, "app": "labClaudio", "aliases": ["djadmin-labels"], "version": "0.2.0", "api": 1,
+{"ok": true, "app": "labClaudio", "aliases": ["djadmin-labels"], "version": "0.3.0", "api": 1, "features": ["labels"],
  "capabilities": ["labels", "missing-bpm", "bpm-record", "rpm-sides", "collection", "bpm-discogs"], "generator": "make_labels_v15"}
 ```
 
 Callers should check `app` and `api`, and use `capabilities` to decide what to offer (a build without microphone support
 simply omits `bpm-record`). `app` was `"djadmin-labels"` before v0.1.7; that old id is listed in `aliases`, so a caller written for it should
-accept `app == "labClaudio"` **or** `"djadmin-labels" in aliases`. If the request fails, the service is not running: say so and show how to start it
+accept `app == "labClaudio"` **or** `"djadmin-labels" in aliases`. From v0.3.0 the Mac app is called soundClaudio; `app` stays `"labClaudio"` (this is the labels part of it), `aliases` is unchanged (soundClaudio is the umbrella name, not an alias of this service: a future hub or tracker service may answer as soundClaudio and must not be taken for the labels service), and `features` (`["labels"]`) is new and additive: a service of v0.2.0 and older has no `features`, so never require it. If the request fails, the service is not running: say so and show how to start it
 (open the **Install labClaudio** app and press *Update / repair*; or, from a source checkout,
 `cd arrivals && "$HOME/Library/Application Support/soundClaudio/labClaudio/venvs/arrivals/bin/python" labels_server.py`, or `./setup.sh --apply --service`;
 environments made by `./setup.sh` and by the app live outside the repo, see `venvs.py`; a manual older-Mac install uses `arrivals/.venv`). The port is `[service] port`

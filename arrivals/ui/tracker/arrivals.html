@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Arrivals</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="/ui/sound.css">
+<style>
+/* Shared soundClaudio theme (ui/sound.css): tokens only, no colours or fonts of its own; the aliases below keep this page's names. */
+:root{--bg:var(--paper);--card:var(--stock);--line:var(--rule);--mute:var(--ink-2);--acc:var(--accent);--wish:var(--warn);--acc-on-ink:var(--bg);--raise:color-mix(in srgb,var(--ink) 8%,var(--stock));--raise-2:color-mix(in srgb,var(--ink) 14%,var(--stock))}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 var(--font);padding:0 max(3vw,12px) 40px}
+a{color:inherit}
+.sc-nav{margin:0 calc(-1*max(3vw,12px)) 8px}   /* the page pads its body; the bar runs edge to edge */
+header.pg{position:sticky;top:0;z-index:5;background:linear-gradient(var(--bg) 85%,transparent);padding:14px 0 8px;margin-bottom:8px}
+.top{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+h1{font-size:26px;margin:0;font-weight:800;letter-spacing:-.01em}
+h2{font-size:15px;margin:28px 0 8px;font-weight:800}
+.views{display:flex;gap:4px;margin-left:8px;flex-wrap:wrap}
+.chip{flex:none;border:1px solid var(--line);background:transparent;color:var(--mute);border-radius:99px;padding:6px 12px;font:600 14px var(--cond);cursor:pointer;text-decoration:none}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.grow{flex:1}
+.pos{color:var(--bad);font-weight:600}.neg{color:var(--ok);font-weight:600}.zero{color:var(--mute)}
+.paid{margin-top:4px;font:500 13px var(--cond);color:var(--mute)}
+.mini{border:1px solid var(--line);background:transparent;color:var(--mute);border-radius:6px;padding:4px 8px;font:600 12px var(--cond);cursor:pointer;text-decoration:none}
+.hint{color:var(--mute);margin:0 0 16px;font-size:14px;max-width:70ch}
+table{border-collapse:separate;border-spacing:0 8px;width:100%}
+td,th{padding:10px;vertical-align:top;text-align:left}
+th{font:600 12px var(--cond);color:var(--mute);padding:0 10px;text-transform:uppercase;letter-spacing:.04em}
+tbody tr{background:var(--card)}
+tbody td{border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+tbody td:first-child{border-left:1px solid var(--line);border-radius:10px 0 0 10px}
+tbody td:last-child{border-right:1px solid var(--line);border-radius:0 10px 10px 0}
+tr.off td,tr.off td b,tr.off td a{color:var(--ink-2)} tr.off img{opacity:.6}   /* dimmed by colour, not opacity: text keeps its contrast */
+td a{text-decoration:none} td a:hover{text-decoration:underline}
+td b{font-weight:600;font-size:16px}
+.src{font:500 12px var(--cond);padding:1px 6px;border-radius:4px;border:1px solid var(--line);color:var(--mute)}
+.src.pending{border-color:var(--wish);color:var(--wish)} .src.you{border-color:var(--ok);color:var(--ok)}
+.flag{color:var(--warn);font-size:12px} .ok{color:var(--ok);font-size:12px}
+input[type=checkbox]{accent-color:var(--acc);width:18px;height:18px}
+select,input[type=text],input:not([type]),input[type=number],input[type=search]{background:var(--stock);border:1px solid var(--line);color:var(--ink);border-radius:8px;padding:8px 10px;font:inherit;font-size:14px}
+select{max-width:460px;width:100%;margin-bottom:6px}
+input.id{width:150px} input.cp{width:56px}
+#q{font-size:16px;width:min(420px,100%)}
+img.th{width:42px;height:42px;object-fit:cover;border-radius:6px;vertical-align:middle;background:var(--raise-2)}
+button{font:600 13px var(--font);min-height:36px;padding:0 12px;border-radius:8px;border:1px solid var(--line);background:var(--raise);color:var(--ink);cursor:pointer;white-space:nowrap}
+button:hover{border-color:var(--mute)} button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--acc)}
+button.main{background:var(--acc);border-color:var(--acc);color:var(--accent-ink)}
+.bar{display:flex;gap:8px;align-items:center;margin:16px 0;flex-wrap:wrap}
+pre{background:var(--stock);border:1px solid var(--line);border-radius:8px;color:var(--mute);padding:10px 12px;white-space:pre-wrap;font:500 13px/1.45 var(--cond)}
+#found div{display:flex;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
+@media(max-width:720px){
+  table,thead,tbody,tr,td{display:block} thead{display:none}
+  tbody tr{margin:0 0 8px;border:1px solid var(--line);border-radius:10px;padding:4px}
+  tbody td{border:0!important;border-radius:0!important}
+  select{max-width:100%}
+}
+</style></head><body>
+<script src="/ui/shell.js" data-css="nav" data-current="tracker"></script>
+
+<header class="pg"><div class="top"><h1>traClaudio</h1>
+  <div class="views"><a class="chip" href="/tracker" aria-pressed="false">📥 News</a><span class="chip" aria-pressed="true">📦 Arrivals</span><a class="chip" href="/ui/tracker/totals.html" aria-pressed="false">🧾 Weekly totals</a><a class="chip" href="/ui/tracker/settings.html" aria-pressed="false">⚙️ Settings</a></div>
+  <span class="grow"></span><a class="mini" href="#" onclick="reset();return false">start over from the tracker</a></div></header>
+<p class="hint">Tick what is in the box and pick the exact Discogs release (the right pressing), then add to Discogs.
+Already ticked = the ones marked arrived/paid in the tracker. Untick whatever is missing; tick an open order if it has arrived too.</p>
+
+<table><thead><tr><th>In box</th><th>Copies</th><th>Record</th><th>Discogs release</th><th></th></tr></thead>
+<tbody id="rows"></tbody></table>
+
+<h2>Anything else in the box?</h2>
+<div class="bar"><input id="q" placeholder="artist title, or catalogue number" size="40">
+<button onclick="findOther()">Search Discogs</button></div>
+<div id="found"></div>
+
+<div class="bar">
+ <button onclick="save()">Save</button>
+ <button class="main" onclick="addToDiscogs()">Add to Discogs</button>
+ <button id="labelsBtn" onclick="makeLabels()" title="Make the 89 × 36 mm labels with the labClaudio app on this computer">Labels</button>
+ <span id="labelsState" style="font-size:12px;color:var(--ink-2)"></span>
+</div>
+<pre id="log" style="display:none"></pre>
+
+<script src="/ui/tracker/api.js"></script>
+<script src="/ui/tracker/setup-card.js"></script>
+<script>
+let rows = [], cands = {}, digi = {};
+</script>
+<script>
+const $ = s => document.querySelector(s);
+</script>
+<script>
+const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+</script>
+<script>
+const say = t => { $("#log").style.display = "block"; $("#log").textContent = t; };
+
+</script>
+<script>
+// gs() comes from api.js
+</script>
+<script>
+function draw() {
+  $("#rows").innerHTML = rows.map((r, i) => {
+    const c = cands[i] || [], src = r.source === "pending order" ? "pending" : (r.source === "added by you" ? "you" : "");
+    const opts = ['<option value="">— choose the exact release —</option>'].concat(c.map(x =>
+      `<option value="${x.id}" ${x.id === r.discogs_id ? "selected" : ""}>${esc(x.title)} · ${esc(x.catno)} · ${esc(x.year)} ${esc(x.country)} · ${esc(x.format)}</option>`));
+    if (r.discogs_id && !c.some(x => x.id === r.discogs_id)) opts.push(`<option value="${r.discogs_id}" selected>${esc(r.discogs_title || r.discogs_id)}</option>`);
+    const pick = c.find(x => x.id === r.discogs_id);
+    return `<tr class="${r.include ? "" : "off"}">
+      <td><input type="checkbox" ${r.include ? "checked" : ""} onchange="rows[${i}].include=this.checked;draw()"></td>
+      <td><input class="cp" type="number" min="1" value="${r.copies || 1}" onchange="rows[${i}].copies=+this.value"></td>
+      <td><b>${esc(r.artist)}</b> – ${esc(r.title)} <span style="color:var(--ink-2)">${esc(r.label)} ${esc(r.catno)}</span><br>
+          <span class="src ${src}">${esc(r.source)}</span> ${r.note ? `<span class="flag">${esc(r.note)}</span>` : ""}</td>
+      <td>${pick && pick.thumb ? `<img class="th" src="${esc(pick.thumb)}"> ` : ""}
+          <select onchange="rows[${i}].discogs_id=this.value;rows[${i}].discogs_title=this.selectedOptions[0].text;draw()">${opts.join("")}</select><br>
+          <input class="id" placeholder="or paste ID / URL" onchange="setId(${i},this.value)">
+          <button onclick="lookup(${i},true)">search again</button>
+          ${r.discogs_id ? `<a href="https://www.discogs.com/release/${r.discogs_id}" target="_blank">open</a>` : (r.include ? '<span class="flag">pick one</span>' : "")}
+          ${r.auto ? '<span class="ok">only vinyl match for this cat#</span>' : ""}</td>
+      <td>${r.result ? `<span class="ok">${esc(r.result)}</span>` : ""}
+          <button onclick="digital(${i})">digital version</button><div>${digi[i] || ""}</div>
+          ${r.source === "added by you" ? `<button onclick="rows.splice(${i},1);cands={};digi={};draw();lookAll()">remove</button>` : ""}</td></tr>`;
+  }).join("");
+}
+
+</script>
+<script>
+function linkTitles() {
+  var trs = document.querySelectorAll("#rows tr");
+  for (var i = 0; i < trs.length; i++) {
+    var r = rows[i], td = trs[i].children[2];
+    if (!r || !r.discogs_id || !td) continue;
+    var b = td.querySelector("b");
+    if (!b || !b.nextSibling) continue;
+    var t = b.nextSibling, a = document.createElement("a");
+    a.href = "https://www.discogs.com/release/" + String(r.discogs_id).replace(/\D/g, "");
+    a.target = "_blank";
+    td.insertBefore(a, b);
+    a.appendChild(b);
+    a.appendChild(t);
+  }
+}
+var drawPlain = draw;
+draw = function () { drawPlain(); linkTitles(); };
+</script>
+<script>
+var PRICES = {};
+function eur2(x) { return "€" + Math.abs(x).toFixed(2); }
+function diff2(d, approx) {
+  if (d == null) return "";
+  if (Math.abs(d) < 0.005) return '<span class="zero">= ' + eur2(0) + "</span>";
+  return '<span class="' + (d > 0 ? "pos" : "neg") + '">' + (d > 0 ? "+" : "−") + " " + eur2(d) + (approx ? " ~" : "") + "</span>";
+}
+</script>
+<script>
+function drawPrices() {
+  var trs = document.querySelectorAll("#rows tr");
+  for (var i = 0; i < trs.length; i++) {
+    var r = rows[i], p = r && PRICES[r.key], td = trs[i].children[2];
+    if (!p || !td) continue;
+    var h = "paid " + eur2(p.paid) + (p.copies > 1 ? " (" + p.copies + "×)" : "");
+    h += p.expected == null ? ' · <span class="sub">no store price yet</span>' : " · expected " + (p.approx ? "~" : "") + eur2(p.expected) + " → " + diff2(p.diff, p.approx);
+    td.insertAdjacentHTML("beforeend", '<div class="paid">' + h + "</div>");
+  }
+}
+var drawBase = draw;
+draw = function () { drawBase(); drawPrices(); };
+</script>
+<script>
+gs("arr_prices").then(function (p) { PRICES = p; draw(); });
+</script>
+<script>
+function setId(i, v) { const m = String(v).match(/(\d{4,})/); if (m) { rows[i].discogs_id = m[1]; rows[i].discogs_title = "release " + m[1]; rows[i].auto = false; draw(); } }
+
+</script>
+<script>
+async function lookup(i, force) {
+  const r = rows[i];
+  if (!force && (cands[i] || !r.include)) return;
+  const res = await gs("arr_search", r.catno || "", (r.artist + " " + r.title).trim());
+  cands[i] = res.results;
+  if (!r.discogs_id && res.sure) { r.discogs_id = res.sure; r.auto = true; }   // one vinyl release with this exact cat#: preselect
+  draw();
+}
+
+</script>
+<script>
+async function findOther() {
+  const q = $("#q").value.trim(); if (!q) return;
+  const res = await gs("arr_search", "", q);
+  $("#found").innerHTML = res.results.map((x, k) => `<div><img class="th" src="${esc(x.thumb)}">
+    <span>${esc(x.title)} · ${esc(x.catno)} · ${esc(x.year)} ${esc(x.country)} · ${esc(x.format)}</span>
+    <a href="https://www.discogs.com/release/${x.id}" target="_blank">open</a> <button onclick='addOther(${JSON.stringify(x).replace(/'/g, "&#39;")})'>it's in the box</button></div>`).join("") || "nothing found";
+}
+
+</script>
+<script>
+function addOther(x) {
+  const [artist, ...t] = x.title.split(" - ");
+  rows.push({key: "", artist, title: t.join(" - "), label: "", catno: x.catno, tracker_status: "", source: "added by you",
+             include: true, copies: 1, discogs_id: x.id, discogs_title: x.title, note: "not in the tracker", result: ""});
+  cands[rows.length - 1] = [x]; draw();
+}
+
+</script>
+<script>
+async function digital(i) {
+  digi[i] = "searching…"; draw();
+  const d = await gs("arr_digital", rows[i]);
+  const bc = d.bandcamp.map(b => `<div>${b.match === "forse" ? '<span class="flag">maybe</span>' : '<span class="ok">' + b.match + '</span>'}
+    <a href="${esc(b.url)}" target="_blank">Bandcamp: ${esc(b.name)}</a></div>`).join("") || '<div class="flag">nothing on Bandcamp</div>';
+  digi[i] = bc + '<div>' + d.stores.map(s => `<a href="${esc(s.url)}" target="_blank">${esc(s.name)}</a>`).join(" · ") + '</div>'; draw();
+}
+</script>
+<script>
+async function save() { await gs("arr_save", rows); say("saved"); }
+</script>
+<script>
+async function reset() { if (!confirm("Start over from the tracker? Your choices here will be lost.")) return; rows = await gs("arr_reset"); cands = {}; draw(); lookAll(); }
+
+</script>
+<script>
+async function addToDiscogs() {
+  const todo = rows.filter(r => r.include);
+  const missing = todo.filter(r => !r.discogs_id);
+  if (missing.length) return say("Pick a release first for:\n" + missing.map(r => `${r.artist} – ${r.title}`).join("\n"));
+  if (!confirm(`Add these ${todo.length} to your Discogs collection?\n\n` + todo.map(r => `${r.copies > 1 ? r.copies + "× " : ""}${r.discogs_title || r.discogs_id}`).join("\n"))) return;
+  say("adding…"); const j = await gs("arr_add", rows); rows = j.rows; draw();
+  say(rows.filter(r => r.result).map(r => `${r.artist} – ${r.title}: ${r.result}`).join("\n") + "\n\nLabels: on the Mac run  labels-new");
+}
+
+</script>
+<script>
+// navigation is plain links now
+</script>
+<script>
+async function lookAll() { for (let i = 0; i < rows.length; i++) { try { await lookup(i); } catch (e) { break; } } }
+</script>
+<script>
+</script>
+<script>
+// the address is kept per computer (the Settings page stores it in this browser); the default is this app
+var LABELS = (function () { var o = localStorage.getItem("djadmin.labelsUrl"); return String(o === null ? ((window.DJADMIN && window.DJADMIN.LABELS_URL) || "") : o).replace(/\/+$/, ""); })();
+// Is the labels app running? A no-cors request cannot be read, but it fails when nothing listens, which is all we need.
+// Informational only: the button stays enabled (the check can fail wrongly on some browsers, e.g. mixed-content rules).
+async function labelsPing() {
+  var el = document.getElementById("labelsState");
+  if (!LABELS) { document.getElementById("labelsBtn").style.display = "none"; return; }
+  try { await fetch(LABELS + "/ping", { mode: "no-cors", cache: "no-store" }); el.textContent = "labels app: running"; }
+  catch (e) { el.textContent = "labels app: not reachable (is it running on this computer?)"; }
+}
+labelsPing();
+function makeLabels() {
+  if (!LABELS) { say("The labels address is empty (set it on the Settings page)."); return; }
+  var todo = rows.filter(function (r) { return r.include && r.discogs_id; });
+  if (!todo.length) { say("Tick at least one row with its release chosen (and add it to Discogs first)."); return; }
+  var ids = todo.map(function (r) { return String(r.discogs_id).replace(/\D/g, ""); }).join(",");
+  var url = LABELS + "/make?ids=" + ids;
+  var w = window.open(url, "_blank");
+  say(w ? "The labels app tab has opened: press “Make labels”." : "Tab blocked: open " + url + " (is the labels app running on this computer? see its README: ./setup.sh --apply --service; address in Settings)");
+}
+</script>
+<script>
+window.addEventListener("error", e => say("Error: " + e.message));
+</script>
+<script>
+window.addEventListener("unhandledrejection", e => say("Error: " + String((e.reason && e.reason.message) || e.reason)));
+</script>
+<script>
+(async () => {
+  say("loading…");
+  rows = await gs("arr_box");
+  say(rows.length ? "" : "No records in the box (press “start over from the tracker”)");
+  if (rows.length) $("#log").style.display = "none";
+  draw(); lookAll();
+})();
+
+</script>
+</body></html>

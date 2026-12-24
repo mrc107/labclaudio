@@ -2,7 +2,7 @@
 
 Tick each line. Write down what you saw if it fails. Use the zip from the release (or a local build).
 
-Safe test setup: use a spare Mac user (System Settings > Users & Groups), or in Terminal use a temp home: `export HOME=$(mktemp -d)` and open the app from that same Terminal with `"/path/to/labClaudio.app/Contents/MacOS/labClaudio" --port 8790`. A spare port keeps your real service on 8766 untouched.
+Safe test setup: use a spare Mac user (System Settings > Users & Groups), or in Terminal use a temp home: `export HOME=$(mktemp -d)` and open the app from that same Terminal with `"/path/to/soundClaudio.app/Contents/MacOS/soundClaudio" --port 8790`. A spare port keeps your real service on 8766 untouched.
 
 1. [ ] Unzip the zip. Check the zip with `shasum -a 256 -c <file>.sha256`.
 2. [ ] Open it from a downloaded (quarantined) copy the way docs/app.md section 3 says for your macOS (macOS 15+: Done, then Privacy & Security > Open Anyway; macOS 14 or older: right-click > Open). Expected: one warning, then the window opens.
@@ -15,7 +15,7 @@ Safe test setup: use a spare Mac user (System Settings > Users & Groups), or in 
 9. [ ] Quit with Cmd-Q and open again. Expected: no setup page this time.
 10. [ ] Microphone: open the BPM page and start a recording. Expected: macOS asks for permission. Press Allow. A BPM comes back for a playing record.
 11. [ ] Say no once (reset with `tccutil reset Microphone` for the test user) and check the page shows a readable message, not a crash.
-12. [ ] Background switch ON: app menu > Keep labClaudio running in the background. Confirm the question. Quit and reopen the app. Check `launchctl list | grep labclaudio` shows the helper.
+12. [ ] Background switch ON: app menu > Keep soundClaudio running in the background. Confirm the question. Quit and reopen the app. Check `launchctl list | grep labclaudio` shows the helper.
 13. [ ] With the switch on and the app closed, open the tracker page and press **Etichette**. Expected: it works (the helper answers).
 14. [ ] Background switch OFF: same menu item. Expected: the helper stops, its plist is in the archive folder (not deleted), the Etichette button does nothing when the app is closed.
 15. [ ] Update banner: needs a release newer than the app. Test with an older build or a spare release. Expected: one bar, correct version, the link opens the release page in the browser, the x hides it.
@@ -45,3 +45,21 @@ Safe test setup: use a spare Mac user (System Settings > Users & Groups), or in 
 33. [ ] Menu > Check setup...: a box lists "OK" lines. Stop the labClaudio service (or use a fresh account) and open it again: the failing line says what to do.
 34. [ ] Menu > Report a problem...: a zip appears on the Desktop and Finder shows it. Open it: info.txt, setup-check.txt, labclaudio.log, data-folder.txt. Search the files for your Discogs token, your e-mail and your user name: none should appear.
 35. [ ] Point the app at an unusable data folder (for example `LABCLAUDIO_DATA=/Volumes/not-there/labClaudio` when you start it from Terminal). Expected: a clear message and the app closes; no crash window.
+
+## 0.3.0: traClaudio (the tracker pages) as a new user
+
+Use a spare Mac user or a temp home, never your own data. Tick each line.
+
+24. [ ] First start: the tracker opens on **Settings** (once), with the "Get started" steps. It goes to the News page on the next visit.
+25. [ ] Add a shop (any address) and your Discogs user. Both are saved and shown again after a reload.
+26. [ ] Gmail access: type your Gmail address and a Google **app password** (not your normal password) and press **Save and test**. Expected: one message, "connected". With a wrong password: a clear message and nothing changed.
+27. [ ] **New password** replaces the saved one (the old one is kept if the new one fails). The password is never shown on any page.
+28. [ ] News page: **Check for new mail** shows what it found and adds nothing until you press **Add them**. **Not now** adds nothing.
+29. [ ] **Load one more month** (bottom of News) asks first, then loads, and the cards appear.
+30. [ ] Optional Gmail filter guide (Settings > Gmail access): the steps are readable, and saving a prefix such as `shop/` sticks after a reload. Clearing it also sticks.
+31. [ ] Play a clip on a card with preview files. Autoplay next is on: when the last track ends, the next release starts. Pause during the wait: nothing starts by itself.
+32. [ ] A release with several YouTube links shows one tab per link.
+33. [ ] A shop whose clips do not load shows **Listen on <shop>**, not an error.
+34. [ ] Light and dark theme, and a phone-width window: every button is at least 44 px and the icons are readable.
+35. [ ] Orders page: a draft order never sends anything. Nothing in the app writes to your mailbox.
+36. [ ] No file of the tester's holds anything of yours: the build prints no leak warning (see 22) and the data folder starts empty.

@@ -9,8 +9,8 @@ The assets of version X (all from the VERSION file):
     Install-labClaudio-X.zip         the installer app (macOS 10.13+)           installer/build_app.py
     labClaudio-X.zip                 the developer package                      installer/build_package.py
     labClaudio-legacy-X.zip          the manual package for old Macs            installer/build_package.py --legacy
-    labClaudio-app-X-arm64.zip       the Mac app, Apple chip                    installer/build_mac_app.py
-    labClaudio-app-X-x86_64.zip      the Mac app, Intel                         installer/build_mac_app.py
+    soundClaudio-app-X-arm64.zip     the Mac app, Apple chip (labClaudio-app-* up to 0.2.0)   installer/build_mac_app.py
+    soundClaudio-app-X-x86_64.zip    the Mac app, Intel                         installer/build_mac_app.py
 Every zip gets a .sha256 file ("<hash>  <name>", what `shasum -a 256 -c` reads). Publishing is the only step that leaves this Mac,
 so it is a separate flag and waits for you to type the version.
 """
@@ -35,8 +35,10 @@ def read_version(root=ROOT):
 
 
 def asset_names(v):
+    """The five zips of version v. The installer and developer names did not change; the Mac app zips are soundClaudio-app-*
+    (build_mac_app.zip_name makes the same names). The repo (mrc107/labclaudio) did not change either."""
     return [f"Install-labClaudio-{v}.zip", f"labClaudio-{v}.zip", f"labClaudio-legacy-{v}.zip",
-            f"labClaudio-app-{v}-arm64.zip", f"labClaudio-app-{v}-x86_64.zip"]
+            f"soundClaudio-app-{v}-arm64.zip", f"soundClaudio-app-{v}-x86_64.zip"]
 
 
 def build_steps(root=ROOT, py=None):

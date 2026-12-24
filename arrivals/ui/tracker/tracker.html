@@ -1,0 +1,682 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#F2F1EC" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141519" media="(prefers-color-scheme: dark)">
+<title>traClaudio news</title>
+<link rel="stylesheet" href="/ui/sound.css">
+<style>
+/* VOICE  a record shop's listening counter: quick, tactile, no fluff
+   IDEA   a crate you flip through; the deck at the bottom is the shop's turntable with its pitch fader
+   COLOUR the shared soundClaudio theme (ui/sound.css): follows light/dark, one teal accent for "ordina"
+   TYPE   Fira Sans via the shared tokens (--font, --cond)
+   LAYOUT filters on top, crate list in the middle, deck fixed at the bottom */
+:root{--bg:var(--paper);--card:var(--stock);--line:var(--rule);--mute:var(--ink-2);--acc:var(--accent);--wish:var(--warn);--acc-on-ink:var(--bg);--raise:color-mix(in srgb,var(--ink) 8%,var(--stock));--raise-2:color-mix(in srgb,var(--ink) 14%,var(--stock));--deck-h:150px}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 var(--font);padding-bottom:calc(var(--deck-h) + 24px)}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+a{color:inherit}
+header.pg{position:sticky;top:0;z-index:5;background:linear-gradient(var(--bg) 85%,transparent);padding:14px max(3vw,12px) 8px}
+.top{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+h1{font-size:26px;margin:0;font-weight:800;letter-spacing:-.01em}
+.count{color:var(--mute);font-family:var(--cond)}
+.grow{flex:1}
+input[type=search]{background:var(--card);border:1px solid var(--line);color:var(--ink);border-radius:8px;padding:9px 12px;font-size:16px;width:min(320px,100%)}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:10px 0 4px;scrollbar-width:none}
+.chip{flex:none;min-height:44px;border:1px solid var(--line);background:transparent;color:var(--mute);border-radius:99px;padding:6px 12px;font:600 13px var(--cond);cursor:pointer}
+.tfilter{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:2px 0 6px;color:var(--mute);font-size:13px}
+.tfilter select,.tfilter input{background:var(--card);border:1px solid var(--line);color:var(--ink);border-radius:8px;padding:5px 8px;font-size:14px;width:auto}
+.tfilter[hidden],.tfilter [hidden]{display:none}.tfilter input[type=number]{width:5em}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+main{padding:0 max(3vw,12px);display:grid;gap:8px}
+.card{display:grid;grid-template-columns:72px minmax(0,1fr) auto;gap:12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px;cursor:pointer}
+.card:focus-visible,.card.sel{border-color:var(--acc)}
+/* dimmed (done/skipped) cards: no opacity, so text keeps its contrast: --mute on --bg is 6.9:1 */
+.card.done{background:var(--bg);border-style:dashed}.card.done .cover{opacity:.45}.card.done a.t,.card.done .ctx{color:var(--mute)}
+.coverlink{display:block;line-height:0;border-radius:6px}.cover{width:72px;height:72px;border-radius:6px;object-fit:cover;background:var(--raise-2) repeating-radial-gradient(circle at 50% 50%,var(--raise-2) 0 2px,var(--raise) 2px 4px)}
+.t{font-weight:600;font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ctx{color:var(--mute);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.meta{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px;font:500 12px var(--cond);color:var(--mute)}
+.tag{border:1px solid var(--line);border-radius:4px;padding:1px 6px}
+.tag.dj{border-color:var(--acc);color:var(--acc)}.tag.p{border-color:var(--wish);color:var(--wish)}
+.acts{display:flex;gap:6px}
+.btn{border:1px solid var(--line);background:var(--raise);color:var(--ink);border-radius:8px;min-height:44px;min-width:44px;padding:0 12px;font:600 13px var(--font);cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.btn:hover{border-color:var(--mute)}.btn:focus-visible{outline:2px solid var(--acc)}
+.btn.o{background:var(--acc);border-color:var(--acc);color:var(--accent-ink)}
+.btn.w[aria-pressed=true]{background:var(--wish);color:var(--stock);border-color:var(--wish)}
+.detail{grid-column:1/-1;display:none;border-top:1px solid var(--line);padding-top:10px}
+.card.sel .detail{display:block}
+.srcs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+.tracks{display:grid;gap:4px}
+.trk{display:flex;gap:10px;align-items:center;min-height:44px;background:var(--paper);border-radius:6px;padding:8px 10px;cursor:pointer;border:1px solid transparent}
+.trk.on{border-color:var(--acc)}.trk:hover{border-color:var(--line)}
+.trk b{font:600 12px var(--cond);color:var(--mute);width:3.5em}
+.links{display:flex;gap:14px;flex-wrap:wrap;margin-top:8px;font-size:13px;color:var(--mute)}
+iframe{width:100%;border:0;border-radius:8px;background:#000}
+.empty{color:var(--mute);padding:40px 0;text-align:center}
+.deck{position:fixed;left:0;right:0;bottom:0;z-index:9;background:var(--stock);border-top:1px solid var(--line);padding:10px max(3vw,12px) max(10px,env(safe-area-inset-bottom));display:grid;grid-template-columns:auto minmax(0,1fr) minmax(220px,340px);gap:14px;align-items:center}
+.deck .now{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.deck .sub{color:var(--mute);font:500 12px var(--cond)}
+.tp{display:flex;gap:6px}
+.round{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--stock);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;padding:0}
+.round.play{background:var(--ink);color:var(--bg)}
+.scrub{display:flex;gap:8px;align-items:center;font:500 12px var(--cond);color:var(--mute)}
+input[type=range]{width:100%;accent-color:var(--acc)}
+.pitch{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center}
+.pv{font:600 18px var(--cond);min-width:4.2em;text-align:right;font-variant-numeric:tabular-nums}
+.pitch .opts{grid-column:1/-1;display:flex;gap:6px;justify-content:flex-end}
+.mini{border:1px solid var(--line);background:transparent;color:var(--mute);border-radius:6px;padding:4px 8px;min-height:44px;min-width:44px;font:600 12px var(--cond);cursor:pointer}
+.mini[aria-pressed=true]{color:var(--ink);border-color:var(--ink)}
+.toast{position:fixed;left:50%;bottom:calc(var(--deck-h) + 12px);transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 14px;border-radius:8px;display:none;gap:12px;align-items:center;z-index:10;max-width:92vw}
+/* Undo on the inverted toast: it inherits the toast's own text colour, so contrast is the toast's in both themes */
+.toast button{background:none;border:0;color:var(--acc-on-ink);font-weight:800;cursor:pointer;text-decoration:underline}
+.toast button:focus-visible{outline-color:var(--acc-on-ink)}
+a.t{color:var(--ink);text-decoration:none;display:block}a.t:hover{text-decoration:underline}
+.meta a{color:var(--mute)}.price{color:var(--ink);font-weight:600}
+.views{display:flex;gap:4px;margin-left:8px;flex-wrap:wrap}.views .chip{font-size:14px}
+.trow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.trow .meta{margin-top:2px}.tot{display:grid;grid-template-columns:7em 5em 5em 5em minmax(0,1fr);gap:8px;font:500 13px var(--cond);padding:8px 12px;border-bottom:1px solid var(--line)}
+.tot b{color:var(--ink)}.bad{color:var(--bad)}
+.cmp{margin-top:4px;font:500 12px var(--cond);color:var(--mute)}.cmp summary{cursor:pointer}.cmp a{margin-right:12px}
+.keys{color:var(--mute);font:500 12px var(--cond);padding:16px max(3vw,12px);display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.keys[data-off] .klist{text-decoration:line-through}
+@media(max-width:720px){
+  .card{grid-template-columns:56px minmax(0,1fr)}.cover{width:56px;height:56px}
+  .acts{grid-column:1/-1}.acts .btn{flex:1;min-height:48px}
+  .deck{grid-template-columns:minmax(0,1fr) auto}.deck .info{grid-column:1/-1}.pitch{grid-column:1/-1}
+}
+@media(max-width:720px){header.pg{transition:transform .2s ease}header.pg.hide{transform:translateY(-100%)}}
+/* line icons: one sprite (#ic-*) defined at the top of <body>; colour follows the text */
+.ic{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+.round .ic{width:22px;height:22px}.tag .ic{width:14px;height:14px;vertical-align:-2px;margin-right:3px}
+.round.play .ic{fill:currentColor}
+button:focus-visible,a:focus-visible,.trk:focus-visible,.card:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+/* status text (sync, history, player): errors are red, not muted */
+.msg{color:var(--mute)}.msg.bad,.bad{color:var(--bad)}.msg.good,.good{color:var(--ok)}
+@media(pointer:coarse){.btn,.mini,.chip,.trk{min-height:48px;min-width:48px}.round{width:48px;height:48px}}
+@media(prefers-reduced-motion:no-preference){.card{transition:border-color .15s}}
+@media(prefers-reduced-motion:reduce){header.pg{transition:none}}
+</style>
+</head>
+<body>
+<script src="/ui/shell.js" data-css="nav" data-current="tracker"></script>
+<svg style="display:none" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+<symbol id="ic-play" viewBox="0 0 24 24"><path d="M7 5l12 7-12 7z"/></symbol>
+<symbol id="ic-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></symbol>
+<symbol id="ic-prev" viewBox="0 0 24 24"><path d="M18 5l-9 7 9 7zM6 5v14"/></symbol>
+<symbol id="ic-next" viewBox="0 0 24 24"><path d="M6 5l9 7-9 7zM18 5v14"/></symbol>
+<symbol id="ic-shop" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></symbol>
+<symbol id="ic-skip" viewBox="0 0 24 24"><path d="M4 7h16v3H4zM6 10v9h12v-9M10 14h4"/></symbol>
+<symbol id="ic-order" viewBox="0 0 24 24"><path d="M3 4h2l2.4 11h10.2L20 8H6.2"/><circle cx="9" cy="19" r="1.2"/><circle cx="17" cy="19" r="1.2"/></symbol>
+<symbol id="ic-heart" viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></symbol>
+<symbol id="ic-tip" viewBox="0 0 24 24"><path d="M12 4l2.5 5.2 5.5.8-4 3.9.9 5.6L12 17l-4.9 2.5.9-5.6-4-3.9 5.5-.8z"/></symbol>
+<symbol id="ic-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.5-4M4 4v4h4M4 13a8 8 0 0 0 14.5 4M20 20v-4h-4"/></symbol>
+</svg>
+
+<header class="pg">
+  <div class="top">
+    <h1>traClaudio</h1><div class="views" role="tablist"><button class="chip" id="vInbox" aria-pressed="true">📥 News</button><button class="chip" id="vTracker" aria-pressed="false">📋 Orders</button><a class="chip" href="/ui/tracker/arrivals.html" aria-pressed="false">📦 Arrivals</a><a class="chip" href="/ui/tracker/totals.html" aria-pressed="false">🧾 Weekly totals</a><a class="chip" href="/ui/tracker/settings.html" aria-pressed="false">⚙️ Settings</a></div><span class="count" id="count">loading…</span><span class="grow"></span>
+    <input type="search" id="q" placeholder="Search artist, label, catno" aria-label="Search">
+  </div>
+  <div class="chips" id="chips" role="toolbar" aria-label="Filters"></div>
+  <div class="tfilter" id="tfilter"><label for="tPreset">Time</label>
+    <select id="tPreset" aria-label="Time range"><option value="week">Last week</option><option value="month">Last month</option><option value="3months">Last 3 months</option><option value="6months">Last 6 months</option><option value="year">Last year</option><option value="all">All</option><option value="custom">Custom</option></select>
+    <span id="tCustom" hidden>from <input type="number" id="tFromN" min="0" max="1200" step="1" aria-label="From, amount ago"> <select id="tFromU" aria-label="From, unit"><option value="days">days</option><option value="weeks">weeks</option><option value="months" selected>months</option></select>
+      to <input type="number" id="tToN" min="0" max="1200" step="1" aria-label="To, amount ago"> <select id="tToU" aria-label="To, unit"><option value="days">days</option><option value="weeks">weeks</option><option value="months" selected>months</option></select> ago</span></div>
+</header>
+<section id="syncPanel" hidden style="margin:8px 0;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card)">
+  <div class="row" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+    <button class="btn" id="syncBtn" type="button" style="min-height:44px">Check for new mail</button>
+    <button class="btn o" id="syncApply" type="button" hidden style="min-height:44px">Add them</button>
+    <button class="btn" id="syncNo" type="button" hidden style="min-height:44px">Not now</button>
+    <span id="syncMsg" class="msg" role="status" aria-live="polite"></span>
+  </div>
+  <ul id="syncList" style="margin:8px 0 0;padding-left:20px;color:var(--mute);font-size:14px"></ul>
+</section>
+<main id="list"><p class="empty">Loading the crate…</p></main>
+<section id="nmPanel" hidden style="margin:12px 0;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card)">
+  <p id="nmInfo" style="margin:0 0 8px;color:var(--mute)">News history loaded back to …</p>
+  <div class="row" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+    <button class="btn" id="nmBtn" type="button" disabled style="min-height:44px">Load one more month</button>
+    <button class="btn o" id="nmConfirm" type="button" hidden style="min-height:44px">Confirm: load it</button>
+    <button class="btn" id="nmCancel" type="button" hidden style="min-height:44px">Cancel</button>
+    <span id="nmMsg" class="msg" role="status" aria-live="polite"></span>
+  </div>
+</section>
+<div class="keys"><button class="mini" id="shortcuts" aria-pressed="true" title="One-key shortcuts (J, K, O, W, S, U, Space, arrows…). Enter on a card always opens it.">Shortcuts on</button><span class="klist">J/K card · Enter open · Space play · ←/→ ±5s · ↑/↓ track · +/− pitch 0.1% · 0 reset · O order (asks again when sending directly) · W wishlist · S skip · U undo</span></div>
+
+<div class="deck" aria-label="Player">
+  <div class="tp">
+    <button class="round" id="prev" aria-label="Previous track"><svg class="ic" aria-hidden="true" focusable="false"><use href="#ic-prev"></use></svg></button>
+    <button class="round play" id="play" aria-label="Play"><svg class="ic" aria-hidden="true" focusable="false"><use href="#ic-play"></use></svg></button>
+    <button class="round" id="next" aria-label="Next track"><svg class="ic" aria-hidden="true" focusable="false"><use href="#ic-next"></use></svg></button>
+  </div>
+  <div class="info">
+    <div class="now" id="now">No track</div>
+    <div class="scrub"><span id="cur">0:00</span><input type="range" id="seek" min="0" max="1000" value="0" aria-label="Seek"><span id="dur">0:00</span></div>
+    <div class="sub" id="srcinfo" aria-live="polite"></div>
+  </div>
+  <div class="pitch">
+    <span class="sub">PITCH</span>
+    <input type="range" id="pitch" min="-8" max="8" step="0.1" value="0" aria-label="Pitch">
+    <span class="pv" id="pv">±0.0%</span>
+    <div class="opts">
+      <button class="mini" id="autoplay" aria-pressed="true" title="When a release ends, play the next card in the list">Autoplay next</button>
+      <button class="mini" id="range16" aria-pressed="false">±16</button>
+      <button class="mini" id="keylock" aria-pressed="false">Key lock</button>
+      <button class="mini" id="reset">Reset</button>
+      <button class="mini" id="sendmode" aria-pressed="false" title="Order: create a draft or send directly">Draft</button>
+      <button class="mini" id="undoLast" hidden>Undo</button>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast" role="status"><span id="tmsg"></span><button id="undo">Undo</button></div>
+<script src="/ui/tracker/api.js"></script>
+<script src="/ui/tracker/setup-card.js"></script>
+<script src="/ui/tracker/first-run.js"></script>
+<script src="/ui/tracker/sync-view.js"></script>
+<script src="/ui/tracker/backfill-view.js"></script>
+<script src="/ui/tracker/juno-clips.js"></script>
+<script src="/ui/tracker/vinylfuture-clips.js"></script>
+<script src="/ui/tracker/preload-queue.js"></script>
+<script src="/ui/tracker/inbox-keys.js"></script>
+<script src="/ui/tracker/time-filter.js"></script>
+<audio id="au" preload="none"></audio>
+<script>
+(function () {
+  var h = document.querySelector('header.pg'), last = 0;
+  addEventListener('scroll', function () {
+    var y = Math.max(0, scrollY), d = y - last;
+    if (y <= h.offsetHeight || d < -4) h.classList.remove('hide');
+    else if (d > 4) h.classList.add('hide');
+    last = y;
+  }, { passive: true });
+  document.getElementById('q').addEventListener('focus', function () { h.classList.remove('hide'); });
+})();
+</script>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const safeUrl = u => /^https:\/\//.test(String(u || '')) ? String(u) : '';
+// gs() comes from api.js
+const fmt = s => isFinite(s) ? Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0') : '0:00';
+const au = $('au');
+const ico = n => '<svg class="ic" aria-hidden="true" focusable="false"><use href="#ic-' + n + '"></use></svg>';   // static names only, never data
+function svgIcon(n) {
+  const NS = 'http://www.w3.org/2000/svg', v = document.createElementNS(NS, 'svg'), u = document.createElementNS(NS, 'use');
+  v.setAttribute('class', 'ic'); v.setAttribute('aria-hidden', 'true'); v.setAttribute('focusable', 'false'); u.setAttribute('href', '#ic-' + n); v.appendChild(u); return v;
+}
+const setIcon = (btn, n) => { const u = btn.querySelector('use'); if (u) u.setAttribute('href', '#ic-' + n); };
+
+const TOUCH = !!(window.matchMedia && matchMedia('(pointer:coarse)').matches);   // phone or tablet: orders there only ever make a draft
+let cards = [], view = [], sel = -1, filter = 'open', q = '', sources = {}, queue = [], qi = -1, lastAct = null, sendOrders = false;
+let mode = 'inbox', tracker = null, tfilter = 'ordered';
+const money = (p, c) => p ? (({ EUR: '€', GBP: '£', USD: '$' })[c] || (c ? c + ' ' : '€')) + String(p).replace(/\.(\d)$/, '.$10') : '';
+try { filter = localStorage.getItem('us_filter') || 'open'; } catch (e) {}
+let tspec = { preset: 'all' }, trange = { from: null, to: null };
+try { tspec = TimeFilter.fromStorage(localStorage.getItem('us_time')); } catch (e) {}
+function tcards() { setTime(); return cards.filter(c => TimeFilter.inRange(c.received, trange)); }
+function setTime() { trange = TimeFilter.timeRange(tspec, new Date()); }
+function paintTime() {
+  $('tPreset').value = tspec.preset; $('tCustom').hidden = tspec.preset !== 'custom';
+  const f = tspec.from || { n: '', unit: 'months' }, t = tspec.to || { n: '', unit: 'months' };
+  $('tFromN').value = f.n; $('tFromU').value = f.unit; $('tToN').value = t.n; $('tToU').value = t.unit;
+}
+function readTime() {
+  tspec = { preset: $('tPreset').value, from: { n: $('tFromN').value, unit: $('tFromU').value }, to: { n: $('tToN').value, unit: $('tToU').value } };
+  try { localStorage.setItem('us_time', TimeFilter.toStorage(tspec)); } catch (e) {}
+  setTime(); $('tCustom').hidden = tspec.preset !== 'custom'; sel = -1; chips(); render();
+}
+setTime();
+const K = window.InboxKeys;
+let shortcutsOn = true;
+try { shortcutsOn = K.shortcutsFromStorage(localStorage.getItem('us_shortcuts')); } catch (e) {}
+
+function firstRunBox() { let b = document.getElementById('firstrun'); if (!b) { b = document.createElement('div'); b.id = 'firstrun'; $('list').parentNode.insertBefore(b, $('list')); } return b; }
+function load() {
+  gs('api_list').then(d => { $('syncPanel').hidden = !d.mail; $('nmPanel').hidden = !d.mail; if (TrackerFirstRun.goToSettings(d, TrackerFirstRun.seenSettings(localStorage), localStorage)) { location.replace('/ui/tracker/settings.html'); return; } cards = d.cards; sendOrders = K.sendOnDevice(d.sendOrders, TOUCH); paintSend(); chips(); render(); if (d.setup || !d.mail) { gs('api_getSettings').then(c => TrackerFirstRun.show(firstRunBox(), { saved: !d.setup, shops: (c.shops || []).length, discogsUser: c.discogsUser || '', mail: !!d.mail })).catch(() => {}); } })
+    .catch(e => { $('list').innerHTML = '<p class="empty">Error: ' + esc(e.message) + '</p>'; if (TrackerSetup.isNoMail(e.message)) TrackerSetup.show($('list')); });
+}
+
+TrackerBackfillView.mount({ info: 'nmInfo', btn: 'nmBtn', confirm: 'nmConfirm', cancel: 'nmCancel', msg: 'nmMsg', setup: 'list' }, gs, function () { load(); });
+
+function chips() {
+  const all = tcards(), open = all.filter(c => c.status === 'open');
+  const genres = {};
+  open.forEach(c => String(c.genres || '').split(' / ').filter(Boolean).forEach(g => genres[g] = (genres[g] || 0) + 1));
+  const defs = [['open', '🎧 To listen', open.length], ['personal', '⭐ Tip', open.filter(c => c.personal).length], ['wishlist', '💛 Wishlist', all.filter(c => c.status === 'wishlist').length],
+    ['bin', '🗑 Bin', all.filter(c => c.status === 'skipped').length], ['deejay', '🏷 deejay.de', open.filter(c => c.hasDeejay).length]]
+    .concat(Object.keys(genres).sort((a, b) => genres[b] - genres[a]).map(g => ['g:' + g, g, genres[g]]))
+    .concat([['done', '✅ Done', all.filter(c => c.status === 'ordered').length]]);
+  $('chips').innerHTML = defs.map(([k, l, n]) => `<button class="chip" data-f="${esc(k)}" aria-pressed="${k === filter}">${esc(l)} ${n}</button>`).join('');
+}
+
+function match(c) {
+  if (filter === 'wishlist') return c.status === 'wishlist';
+  if (filter === 'done') return c.status === 'ordered';
+  if (filter === 'bin') return c.status === 'skipped';
+  if (c.status !== 'open') return false;
+  if (filter === 'personal') return c.personal;
+  if (filter === 'deejay') return c.hasDeejay;
+  if (filter.startsWith('g:')) return String(c.genres).split(' / ').includes(filter.slice(2));
+  return true;
+}
+
+function render() {
+  const qq = q.toLowerCase();
+  view = tcards().filter(match).filter(c => !qq || [c.title, c.context, c.catno, c.genres, c.host].join(' ').toLowerCase().includes(qq))
+    .sort((a, b) => (b.priority - a.priority) || (b.personal - a.personal) || String(b.received).localeCompare(String(a.received)));
+  const inTime = tcards();
+  $('count').textContent = inTime.filter(c => c.status === 'open').length + ' to listen · ' + inTime.filter(c => c.status === 'wishlist').length + ' in wishlist';
+  if (!view.length) { $('list').innerHTML = '<p class="empty">' + (!inTime.length && cards.length ? 'Nothing in this time range — choose a wider range' : 'Nothing here. Sync runs every 30 minutes.') + '</p>'; sel = -1; return; }
+  $('list').innerHTML = view.map((c, i) => {
+    const d = c.received ? new Date(c.received).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : '';
+    const img = safeUrl(c.image);
+    return `<article class="card ${c.status === 'ordered' || c.status === 'skipped' ? 'done' : ''}" tabindex="0" data-i="${i}" aria-expanded="false" aria-controls="d${i}" aria-label="${esc(c.title)}">
+      <a class="coverlink" href="${esc(safeUrl(c.url))}" target="_blank" rel="noopener" tabindex="-1" aria-label="Open ${esc(c.title)} at ${esc(c.host)}" title="Open at ${esc(c.host)}">${img ? `<img class="cover" src="${esc(img)}" alt="" loading="lazy">` : '<div class="cover"></div>'}</a>
+      <div><a class="t" href="${esc(safeUrl(c.url))}" target="_blank" rel="noopener" title="${esc(c.title)} (open ${esc(c.host)})">${esc(c.title)}</a><div class="ctx" title="${esc(c.context && c.context !== c.title ? c.context : c.subject)}">${esc(c.context && c.context !== c.title ? c.context : c.subject)}</div>
+        <div class="meta">${c.personal ? '<span class="tag p">' + ico('tip') + 'Tip</span>' : ''}${c.hasDeejay ? '<span class="tag dj">deejay.de</span>' : ''}${c.webOrder && c.status !== 'ordered' ? '<span class="tag p" title="Order page opened; marked ordered when the shop\'s confirmation mail is found">awaiting confirmation</span>' : ''}
+        ${c.catno ? `<span class="tag">${esc(c.catno)}</span>` : ''}${String(c.genres || '').split(' / ').filter(Boolean).map(g => `<span class="tag">${esc(g)}</span>`).join('')}
+        ${c.price ? `<span class="tag price" title="${esc(c.price_src)}">${esc(money(c.price, c.currency))}</span>` : ''}<a href="${esc(safeUrl(c.url))}" target="_blank" rel="noopener" aria-label="Open at ${esc(c.host)}">${esc(c.host)} ${ico('shop')}</a><span>${esc(d)}</span>${c.status !== 'open' ? `<span>· ${esc(c.status)}</span>` : ''}</div></div>
+      <div class="acts">${c.status === 'ordered' || c.status === 'skipped'
+        ? `<button class="btn" data-a="reopen">Reopen</button>`
+        : `<button class="btn o" data-a="order"${c.orderVia === 'web' ? ' title="Opens ' + esc(c.shop || 'the shop') + ' to add it to the cart"' : ''}>${ico('order')}Order${c.orderVia === 'web' ? ico('shop') : ''}</button><button class="btn w" data-a="wishlist" aria-pressed="${c.status === 'wishlist'}">${ico('heart')}Wishlist</button><button class="btn" data-a="skip">${ico('skip')}Skip</button>`}</div>
+      <div class="detail" id="d${i}"></div></article>`;
+  }).join('');
+  if (sel >= view.length) sel = view.length - 1;
+  if (sel >= 0) select(sel, false);
+  prefetch(sel >= 0 ? sel : null);
+}
+
+function select(i, focus = true) {
+  userAct();
+  document.querySelectorAll('.card.sel').forEach(e => { e.classList.remove('sel'); e.setAttribute('aria-expanded', 'false'); });
+  sel = Math.max(0, Math.min(i, view.length - 1));
+  const el = document.querySelector(`.card[data-i="${sel}"]`);
+  if (!el) return;
+  el.classList.add('sel'); el.setAttribute('aria-expanded', 'true');
+  if (focus) { el.focus({ preventScroll: true }); el.scrollIntoView({ block: 'nearest' }); }
+  detail(view[sel], $('d' + sel));
+  prefetch(sel);
+}
+
+function detail(c, box) {
+  const links = `<div class="links"><a href="${esc(safeUrl(c.url))}" target="_blank" rel="noopener">Original page ↗</a>
+    ${safeUrl(c.deejay_url) ? `<a href="${esc(c.deejay_url)}" target="_blank" rel="noopener">deejay.de ↗</a>` : ''}
+    ${/^[0-9a-f]+$/.test(c.msg_id || '') ? `<a href="https://mail.google.com/mail/u/0/#all/${c.msg_id}" target="_blank" rel="noopener">Email ↗</a>` : ''}
+    ${c.notes ? `<span>${esc(c.notes)}</span>` : ''}</div>`;
+  if (sources[c.id]) return paintSources(c, box, links);
+  box.innerHTML = '<div class="sub">Looking for previews…</div>' + links;
+  prepare(c, m => { if (view[sel] && view[sel].id === c.id) box.innerHTML = '<div class="sub">' + m + '</div>' + links; })
+    .then(() => { if (view[sel] && view[sel].id === c.id) paintSources(c, box, links); })
+    .catch(e => { box.innerHTML = '<div class="sub">No preview: ' + esc(e.message) + '</div>' + links; });
+}
+
+const probeOne = u => new Promise(r => { const a = new Audio(); let done = false; const fin = ok => { if (!done) { done = true; a.src = ''; r(ok); } };
+  a.preload = 'metadata'; a.onloadedmetadata = () => fin(true); a.onerror = () => fin(false); setTimeout(() => fin(false), 6000); a.src = u; });
+async function probeSources(list) {
+  for (const s of list) if (s.probe && s.tracks) {
+    const ok = await Promise.all(s.tracks.map(t => probeOne(t.mp3)));
+    s.tracks = s.tracks.filter((t, i) => ok[i]).map((t, i) => ({ ...t, title: t.title && t.title.length < 6 ? t.title : 'Track ' + (i + 1) }));
+    s.probe = false;
+  }
+  return list.filter(s => s.embed || (s.tracks && s.tracks.length));
+}
+const BLOCKED = /(^|\.)(wordandsound\.net)$/;
+const pend = {}, requested = new Set();
+const JUNO_KEY = 'tc_juno_', JUNO_CLIP = /^https:\/\/www\.juno\.co\.uk\/MP3\/SF\d+-\d{2}-\d{2}-\d{2}\.mp3$/;
+function junoCached(id) { try { const v = sessionStorage.getItem(JUNO_KEY + id); return v ? JSON.parse(v) : null; } catch (e) { return null; } }
+function junoStore(id, list) { try { sessionStorage.setItem(JUNO_KEY + id, JSON.stringify(list)); } catch (e) {} }
+// Juno's clips are not in the mail: find them by asking the browser (the page can play them, a server fetch is blocked). Result cached per product id.
+async function withJuno(c, list) {
+  const p = TrackerJunoClips.parseProductUrl(c.url);
+  if (!p || list.some(x => x.tracks && x.tracks.some(t => t.mp3))) return list;
+  let clips = junoCached(p.id);
+  if (!Array.isArray(clips) || !clips.length) { clips = await TrackerJunoClips.discover(p.id, probeOne); if (clips.length) junoStore(p.id, clips); }   // only a non-empty result is kept
+  clips = clips.filter(t => t && typeof t.mp3 === 'string' && JUNO_CLIP.test(t.mp3)).map(t => ({ title: String(t.title || ''), mp3: t.mp3 }));
+  return clips.length ? list.concat([{ src: 'Juno', tracks: clips }]) : list;
+}
+// Vinylfuture: same idea (release number from the URL, clips tried a, b, c... in the browser). Only a non-empty result is cached.
+const CLIP_KEY = 'tc_vf_', VF_CLIP = /^https:\/\/www\.vinylfuture\.com\/streamit\/\d\/\d\/\d{5,9}[a-l]\.mp3$/;
+function clipCached(id) { try { const v = sessionStorage.getItem(CLIP_KEY + id); return v ? JSON.parse(v) : null; } catch (e) { return null; } }
+function clipStore(id, list) { try { sessionStorage.setItem(CLIP_KEY + id, JSON.stringify(list)); } catch (e) {} }
+async function withVinylfuture(c, list) {
+  const p = TrackerVinylfutureClips.parseProductUrl(c.url);
+  if (!p || list.some(x => x.tracks && x.tracks.some(t => t.mp3))) return list;
+  let clips = clipCached(p.id);
+  if (!Array.isArray(clips) || !clips.length) { clips = await TrackerVinylfutureClips.discover(p.id, probeOne); if (clips.length) clipStore(p.id, clips); }
+  clips = clips.filter(t => t && typeof t.mp3 === 'string' && VF_CLIP.test(t.mp3)).map(t => ({ title: String(t.title || ''), mp3: t.mp3 }));
+  return clips.length ? list.concat([{ src: 'Vinylfuture', tracks: clips }]) : list;
+}
+// Fetch + probe the previews of one card (data only, no players). One run per card at a time; the result is kept in sources[].
+function prepare(c, stage) {
+  if (sources[c.id]) return Promise.resolve(sources[c.id]);
+  if (pend[c.id]) return pend[c.id];
+  const p = (async () => {
+    let s;
+    try { s = await gs('api_sources', c.id); } catch (e) { if (!TrackerJunoClips.parseProductUrl(c.url) && !TrackerVinylfutureClips.parseProductUrl(c.url)) throw e; s = []; }
+    if (stage && s.some(x => x.probe)) stage('Checking which previews exist…');
+    s = await withVinylfuture(c, await withJuno(c, await probeSources(s)));
+    sources[c.id] = s; return s;
+  })();
+  pend[c.id] = p; const done = () => { delete pend[c.id]; }; p.then(done, done);
+  return p;
+}
+const prepQ = TrackerPreload.createQueue(c => prepare(c), 2);
+// Prepare the next 4 cards after the one in view (-1: the top of the list at load) so opening them is instant.
+function prefetch(from) {
+  if (from !== null && !(from >= 0)) return;                    // null = top of the list (load); -1 = not found: nothing
+  TrackerPreload.plan(view, from, 4, requested).forEach(i => { const c = view[i]; requested.add(c.id); if (!sources[c.id]) prepQ.push(c).catch(() => requested.delete(c.id)); });
+}
+const listenNote = c => `<div class="links" style="margin:0 0 8px"><a class="btn" href="${esc(safeUrl(c.url))}" target="_blank" rel="noopener" style="text-decoration:none">${ico('play')}Listen on ${esc(c.host)}</a><span class="sub">No preview could be loaded here.</span></div>`;
+// Same link, built without innerHTML: used when a clip fails while a card is open.
+function listenEl(c) {
+  const d = document.createElement('div'), a = document.createElement('a'), n = document.createElement('span'), href = safeUrl(c.url);
+  d.className = 'links lnote'; d.style.margin = '0 0 8px'; a.className = 'btn'; a.style.textDecoration = 'none';
+  if (href) a.setAttribute('href', href); a.setAttribute('target', '_blank'); a.setAttribute('rel', 'noopener');
+  a.appendChild(svgIcon('play')); a.appendChild(document.createTextNode('Listen on ' + String(c.host || 'the shop')));
+  n.className = 'sub'; n.textContent = 'This clip could not be loaded here.'; d.appendChild(a); d.appendChild(n); return d;
+}
+const blockedNote = c => BLOCKED.test(String(c.host || '').replace(/^www\./, '')) ? `<div class="links" style="margin:0 0 8px"><a class="btn" href="${esc(safeUrl(c.url))}" target="_blank" rel="noopener" style="text-decoration:none">${ico('play')}Listen on ${esc(c.host)}</a><span class="sub">${esc(c.host)} only plays its clips on its own site (bot check), so they can't play here.</span></div>` : '';
+function paintSources(c, box, links) {
+  const s = sources[c.id];
+  if (!s.length) { box.innerHTML = listenNote(c) + links; return; }
+  const k = box.dataset.src ? +box.dataset.src : 0, cur = s[Math.min(k, s.length - 1)];
+  const tabs = s.length > 1 ? `<div class="srcs">${s.map((x, j) => `<button class="mini" data-src="${j}" aria-pressed="${j === k}">${esc(x.src)}</button>`).join('')}</div>` : `<div class="srcs"><span class="mini" style="color:var(--ink);border-color:var(--ink)">Source: ${esc(cur.src)}</span></div>`;
+  const body = cur.embed
+    ? `<iframe title="${esc(cur.src)} player: ${esc(c.title)}" src="${esc(safeUrl(cur.embed))}" height="${/^youtube/.test(cur.src) ? 220 : 166}" allow="autoplay; encrypted-media"></iframe><div class="sub">Pitch is not available on embedded players.</div>`
+    : `<div class="tracks">${cur.tracks.map((t, j) => `<div class="trk" data-t="${j}" tabindex="0" role="button" aria-label="Play ${esc(t.title || 'track ' + (j + 1))}"><b>${esc(t.title && t.title.length < 6 ? t.title : String(j + 1))}</b><span>${esc(t.title && t.title.length >= 6 ? t.title : '')}</span><span class="grow"></span><span class="sub">${t.dur ? fmt(t.dur) : ''}</span></div>`).join('')}</div>`;
+  const guess = cur.guess ? `<div class="sub" style="color:var(--wish)">Guessed from the title, check it is the right record: ${esc(cur.matched)} · <a href="${esc(safeUrl(cur.discogs))}" target="_blank" rel="noopener">Discogs ↗</a></div>` : '';
+  box.innerHTML = blockedNote(c) + tabs + guess + body + links;
+  box.querySelectorAll('[data-src]').forEach(b => b.onclick = e => { e.stopPropagation(); userAct(); box.dataset.src = b.dataset.src; paintSources(c, box, links); });
+  box.querySelectorAll('.trk').forEach(r => {
+    r.onclick = e => { e.stopPropagation(); playQueue(c, cur, +r.dataset.t); };
+    r.onkeydown = e => { if ((e.key === 'Enter' || e.key === ' ') && !e.metaKey && !e.ctrlKey && !e.altKey) { e.preventDefault(); e.stopPropagation(); playQueue(c, cur, +r.dataset.t); } };
+  });
+}
+
+let queueCardId = null;
+const guard = TrackerPreload.createGuard();
+let autoBusy = false, chain = false, hops = 0;
+// Any user action (play, pause, select, source tab, leaving News) makes a running autoplay hop stale and ends the autoplay chain.
+function userAct() { if (!autoBusy) { guard.bump(); chain = false; hops = 0; } }
+function playQueue(c, src, j) {
+  userAct();
+  queue = src.tracks.map(t => ({ ...t, card: c.title, src: src.src })); qi = j; queueCardId = c.id; start();
+}
+function start() {
+  const t = queue[qi]; if (!t) return;
+  au.src = t.mp3; au.playbackRate = rate(); applyKeylock();
+  au.play().catch(() => {});
+  $('now').textContent = t.card + ' — ' + (t.title || 'Track ' + (qi + 1)); $('now').title = $('now').textContent;
+  $('srcinfo').textContent = t.src;
+  document.querySelectorAll('.trk').forEach(r => { r.classList.toggle('on', +r.dataset.t === qi); r.setAttribute('aria-pressed', +r.dataset.t === qi); });
+  prefetch(view.findIndex(x => x.id === queueCardId));      // -1 (card not in this view): does nothing
+}
+// A clip that will not load: say so and offer the shop's own page (there is no server-side audio fallback).
+au.onerror = () => {
+  const t = queue[qi]; if (!t || !au.getAttribute('src')) return;
+  au.removeAttribute('src'); au.load();                          // Play must not replay the broken clip
+  if (chain && autoplay && mode === 'inbox') {                   // autoplay chain: next clip of this card, then the next playable card
+    $('srcinfo').textContent = 'Clip skipped (could not be loaded).';
+    if (qi < queue.length - 1) { qi++; start(); } else autoNext();
+    return;
+  }
+  $('srcinfo').textContent = 'This clip could not be loaded.';
+  const c = view[sel], box = document.querySelector('.card.sel .detail');
+  if (c && c.id === queueCardId && box && !box.querySelector('.lnote')) box.insertBefore(listenEl(c), box.firstChild);
+};
+au.onplaying = () => { hops = 0; };
+au.onplay = () => { setIcon($('play'), 'pause'); $('play').setAttribute('aria-label', 'Pause'); };
+au.onpause = () => { setIcon($('play'), 'play'); $('play').setAttribute('aria-label', 'Play'); };
+au.ontimeupdate = () => { $('cur').textContent = fmt(au.currentTime); $('dur').textContent = fmt(au.duration); if (au.duration) $('seek').value = au.currentTime / au.duration * 1000; };
+au.onended = () => { if (qi < queue.length - 1) { qi++; start(); } else if (autoplay && mode === 'inbox') autoNext(); };
+// Autoplay next: after the last track of a release, open the next card that has previews and play its first clip.
+// Cards with only an embedded player (YouTube/SoundCloud) cannot be started from here: we open that card and stop, so its own play button is one tap away.
+let autoplay = true;
+try { const v = localStorage.getItem('us_autoplay'); autoplay = v === null ? true : v === '1'; } catch (e) {}
+function paintAutoplay() { $('autoplay').setAttribute('aria-pressed', autoplay); }
+$('autoplay').onclick = () => { autoplay = !autoplay; try { localStorage.setItem('us_autoplay', autoplay ? '1' : '0'); } catch (e) {} paintAutoplay(); };
+paintAutoplay();
+async function autoNext() {
+  const tok = guard.token(); let lastId = queueCardId;
+  while (hops++ < 25) {
+    const from = view.findIndex(x => x.id === lastId), j = from + 1;
+    if (from < 0) return;
+    if (j >= view.length) { $('srcinfo').textContent = 'End of the list.'; return; }
+    await prepare(view[j]).catch(() => {});
+    if (!guard.valid(tok) || mode !== 'inbox') return;         // the user did something meanwhile, or left News
+    const at = view.findIndex(x => x.id === lastId) + 1;       // the list may have been re-drawn while waiting
+    if (at < 1 || !view[at]) return;
+    if (TrackerPreload.nextPlayable(view, at - 1, x => sources[x.id]) !== at) { lastId = view[at].id; continue; }   // no previews: skip it
+    const c = view[at], k = sources[c.id].findIndex(x => x.tracks && x.tracks.length);
+    autoBusy = true;
+    try {
+      $('d' + at).dataset.src = k >= 0 ? k : 0;
+      select(at, false); const el = document.querySelector('.card.sel'); if (el) el.scrollIntoView({ block: 'nearest' });
+      if (k >= 0) { chain = true; playQueue(c, sources[c.id][k], 0); } else { chain = false; $('srcinfo').textContent = 'Next: ' + c.title + ' (embedded player: press play on it)'; }
+    } finally { autoBusy = false; }
+    return;
+  }
+}
+$('seek').oninput = e => { if (au.duration) au.currentTime = e.target.value / 1000 * au.duration; };
+$('play').onclick = () => { userAct(); return au.src ? (au.paused ? au.play() : au.pause()) : (sel >= 0 && document.querySelector('.card.sel .trk')?.click()); };
+$('prev').onclick = () => { userAct(); if (au.currentTime > 3 || qi <= 0) au.currentTime = 0; else { qi--; start(); } };
+$('next').onclick = () => { userAct(); if (qi < queue.length - 1) { qi++; start(); } };
+
+/* pitch fader: deejay.de style, playbackRate = 1 + pct/100 */
+const rate = () => 1 + parseFloat($('pitch').value) / 100;
+function setPitch(v) {
+  const max = +$('pitch').max; v = Math.max(-max, Math.min(max, Math.round(v * 10) / 10));
+  $('pitch').value = v; $('pv').textContent = (v > 0 ? '+' : v < 0 ? '' : '±') + v.toFixed(1) + '%'; au.playbackRate = rate();
+}
+function applyKeylock() { const on = $('keylock').getAttribute('aria-pressed') === 'true'; au.preservesPitch = on; au.mozPreservesPitch = on; au.webkitPreservesPitch = on; }
+$('pitch').oninput = e => setPitch(+e.target.value);
+$('pitch').ondblclick = () => setPitch(0);
+$('reset').onclick = () => setPitch(0);
+$('range16').onclick = e => { const on = e.target.getAttribute('aria-pressed') !== 'true'; e.target.setAttribute('aria-pressed', on); $('pitch').max = on ? 16 : 8; $('pitch').min = on ? -16 : -8; setPitch(+$('pitch').value); };
+$('keylock').onclick = e => { e.target.setAttribute('aria-pressed', e.target.getAttribute('aria-pressed') !== 'true'); applyKeylock(); };
+applyKeylock();
+
+function paintSend() { $('sendmode').textContent = sendOrders ? 'Send directly' : 'Draft'; $('sendmode').setAttribute('aria-pressed', sendOrders); }
+$('sendmode').onclick = () => {
+  if (TOUCH) { toast('On a phone, Order only makes a draft. Switch to "Send directly" from a computer.', false); return; }
+  const want = !sendOrders;
+  if (want && !confirmBox('sendmode', 'With "Send directly", Order emails Claudio immediately. Turn on?')) return;
+  gs('api_setSend', want).then(v => { sendOrders = v; paintSend(); });
+};
+let armed = { key: '', at: 0 };
+function confirmBox(key, msg) { if (armed.key === key && Date.now() - armed.at < 4000) { armed = { key: '', at: 0 }; return true; } armed = { key, at: Date.now() }; toast(msg + ' Press again to confirm.', false); return false; }
+
+/* actions */
+function act(i, a) {
+  const c = view[i]; if (!c) return;
+  const prev = c.status, prevWeb = c.webOrder;
+  const web = a === 'order' && c.orderVia === 'web';   // a web order is only confirmed when the shop's mail arrives, so the card stays open
+  c.status = web ? prev : a === 'order' ? 'ordered' : a === 'skip' ? 'skipped' : a === 'wishlist' ? (prev === 'wishlist' ? 'open' : 'wishlist') : 'open';
+  const action = a === 'wishlist' && prev === 'wishlist' ? 'reopen' : a;
+  lastAct = { id: c.id, prev, title: c.title, a }; paintUndo();
+  // A web shop: the browser must open the shop page. The tab is opened now, inside the click (otherwise popup blockers stop it), and pointed at the cart when the answer comes.
+  const shopTab = web ? window.open('', '_blank') : null;
+  if (web) c.webOrder = new Date().toISOString();
+  render(); chips(); if (sel >= 0) select(Math.min(i, view.length - 1));
+  gs('api_act', c.id, action, TOUCH).then(r => {
+    if (shopTab) { if (r.web) shopTab.location.href = r.web; else shopTab.close(); }
+    else if (r.web) window.open(r.web, '_blank');
+    const parts = [a === 'order' ? (r.web ? 'Opened ' + (r.shop || 'the shop') + ': it counts as ordered when its confirmation mail arrives' + (c.orderVia === 'web' && !shopTab ? ' (blocked? allow pop-ups for this site)' : '') : r.sent ? 'Order sent' : '"ordino" draft created') : a === 'skip' ? 'Skipped' : a === 'reopen' ? 'Reopened' : 'Wishlist updated'];
+    if (r.archived.length) parts.push('archived: ' + r.archived.join(', '));
+    if (r.unarchived && r.unarchived.length) parts.push('moved back to inbox: ' + r.unarchived.join(', '));
+    toast(parts.join(' · '), a !== 'reopen');
+  }).catch(e => { if (shopTab) shopTab.close(); c.status = prev; c.webOrder = prevWeb; if (lastAct && lastAct.id === c.id) { lastAct = null; paintUndo(); } render(); chips(); toast('Error: ' + e.message, false); });
+}
+function undo() {
+  if (!lastAct) return;
+  const c = cards.find(x => x.id === lastAct.id); lastAct = null; paintUndo(); if (!c) return;
+  c.status = 'open'; c.webOrder = ''; render(); chips();
+  gs('api_act', c.id, 'reopen').then(r => toast('Undone' + (r.draftDeleted ? ' · draft deleted' : '') + (r.unarchived.length ? ' · email moved back to inbox' : ''), false));
+}
+let tt;
+function toast(m, canUndo) { $('tmsg').textContent = m; $('undo').style.display = canUndo ? '' : 'none'; $('toast').style.display = 'flex'; clearTimeout(tt); tt = setTimeout(() => $('toast').style.display = 'none', 6000); }
+$('undo').onclick = undo;
+// Undo stays reachable after the 6 s toast: a button in the deck until the next action or an undo.
+function paintUndo() {
+  const b = $('undoLast'); b.hidden = !lastAct;
+  if (lastAct) { const l = { order: 'order', skip: 'skip', wishlist: 'wishlist', reopen: 'reopen' }[lastAct.a] || lastAct.a; b.textContent = 'Undo ' + l; b.title = 'Undo ' + l + ': ' + lastAct.title; b.setAttribute('aria-label', b.title); }
+}
+$('undoLast').onclick = undo;
+function paintShortcuts() {
+  $('shortcuts').setAttribute('aria-pressed', shortcutsOn); $('shortcuts').textContent = shortcutsOn ? 'Shortcuts on' : 'Shortcuts off';
+  document.querySelector('.keys').toggleAttribute('data-off', !shortcutsOn);
+}
+$('shortcuts').onclick = () => { shortcutsOn = !shortcutsOn; try { localStorage.setItem('us_shortcuts', K.shortcutsToStorage(shortcutsOn)); } catch (e) {} paintShortcuts(); };
+paintShortcuts();
+// Keep the page's bottom padding and the toast above the deck, however many rows the deck wraps to (mobile: 3).
+const deckH = () => document.documentElement.style.setProperty('--deck-h', document.querySelector('.deck').offsetHeight + 'px');
+if (window.ResizeObserver) new ResizeObserver(deckH).observe(document.querySelector('.deck')); else addEventListener('resize', deckH);
+deckH();
+
+/* tracker view */
+const TNEXT = { ordered: ['arrived', 'Arrived'], arrived: ['paid', 'Paid'], paid: ['collected', 'In collection'] };
+const TICON = { ordered: '🚚', arrived: '📬', paid: '💶', collected: '💿' };
+const TLABEL = { ordered: 'Incoming', arrived: 'Arrived', paid: 'Paid', collected: 'In collection', wishlist: 'Wishlist' };
+function setMode(m) {
+  userAct();
+  mode = m; $('vInbox').setAttribute('aria-pressed', m === 'inbox'); $('vTracker').setAttribute('aria-pressed', m === 'tracker');
+  document.querySelector('.keys').style.display = m === 'inbox' ? '' : 'none'; $('tfilter').hidden = m !== 'inbox';
+  if (m === 'inbox') { chips(); render(); return; }
+  if (!tracker) { $('list').innerHTML = '<p class="empty">Loading your orders…</p>'; gs('api_tracker').then(d => { tracker = d; renderTracker(); }).catch(e => { $('list').innerHTML = '<p class="empty">Error: ' + esc(e.message) + '</p>'; }); }
+  else renderTracker();
+}
+function storeLink(r) { return [r.bandcamp, r.clone, r.soundcloud, r.youtube].concat(String(r.other_links || '').split(/\s+/)).map(safeUrl).find(Boolean) || ''; }
+function renderTracker() {
+  const rel = tracker.releases, cnt = k => rel.filter(r => r.status === k).length;
+  const defs = ['ordered', 'arrived', 'paid', 'collected'].map(k => [k, TICON[k] + ' ' + TLABEL[k], cnt(k)]).concat([['totali', '🧾 Totals', tracker.totali.length]]);
+  $('chips').innerHTML = defs.map(([k, l, n]) => `<button class="chip" data-t="${k}" aria-pressed="${k === tfilter}">${esc(l)} ${n}</button>`).join('');
+  $('count').textContent = cnt('ordered') + ' incoming · ' + cnt('arrived') + ' to pay';
+  if (tfilter === 'totali') {
+    $('list').innerHTML = '<div class="tot"><b>Date</b><b>TOT</b><b>Special</b><b>Diff</b><b>Unmatched</b></div>' + tracker.totali.map(t => {
+      const d = Math.abs(parseFloat(t.diff_vs_tot) || 0);
+      return `<div class="tot"><a href="${esc(safeUrl(t.link))}" target="_blank" rel="noopener">${esc(String(t.date).slice(0, 10))} ↗</a><span>€${esc(t.total_stated)}</span><span>${t.special_total ? '€' + esc(t.special_total) : ''}</span><span class="${d >= 1 ? 'bad' : ''}">${esc(t.diff_vs_tot)}</span><span>${esc(t.unmatched)}</span></div>`;
+    }).join('');
+    return;
+  }
+  const qq = q.toLowerCase();
+  const rows = rel.filter(r => r.status === tfilter).filter(r => !qq || [r.artist, r.title, r.catno, r.label, r.notes].join(' ').toLowerCase().includes(qq))
+    .sort((a, b) => String(b.order_date || b.arrived_date).localeCompare(String(a.order_date || a.arrived_date)));
+  if (!rows.length) { $('list').innerHTML = '<p class="empty">Nothing here.</p>'; return; }
+  const bar = tfilter === 'ordered' ? `<div class="meta"><button class="btn" id="refAll">${ico('refresh')}Read price & release date from the store pages (${rows.length})</button></div>` : '';
+  $('list').innerHTML = bar + rows.map(r => {
+    const name = [r.artist, r.title].filter(Boolean).join(' – '), sl = storeLink(r), nx = TNEXT[r.status];
+    const pp = v => { const m = String(v || '').match(/^([\d.]+)\s*([A-Z]{3})?/); return m ? money(m[1], m[2] || 'EUR') : ''; };
+    const price = r.price_charged ? '€' + r.price_charged + ' paid to Claudio' : r.price ? pp(r.price) + (r.best_price ? ' (' + pp(r.best_price) + ' · ' + esc(r.best_shop) + ')' : '') : '';
+    const exp = r.status === 'ordered' ? (r.expected_arrival || r.release_date) : '';
+    const cq = encodeURIComponent(r.catno || name);
+    const cmp = r.status === 'ordered' ? `<details class="cmp"><summary>compare prices</summary>${[['deejay.de', 'deejay.de'], ['Juno', 'juno.co.uk'], ['Decks', 'decks.de'], ['Redeye', 'redeyerecords.co.uk'], ['Yoyaku', 'yoyaku.io'], ['Clone', 'clone.nl'], ['Boomkat', 'boomkat.com']].map(([n, d]) => `<a href="https://www.google.com/search?q=${encodeURIComponent('site:' + d + ' ')}${cq}" target="_blank" rel="noopener">${n}</a>`).join('')}</details>` : '';
+    const day = x => x ? String(x).slice(0, 10) : '';
+    return `<div class="trow"><div>${sl ? `<a class="t" href="${esc(sl)}" target="_blank" rel="noopener">${esc(name)}</a>` : `<div class="t">${esc(name)}</div>`}
+      <div class="meta">${r.catno ? `<span class="tag">${esc(r.catno)}</span>` : ''}${r.label ? `<span>${esc(r.label)}</span>` : ''}${price ? `<span class="tag price">${r.price_charged ? esc(price) : price}</span>` : ''}${exp ? `<span>expected ${esc(day(exp))}</span>` : ''}
+      ${r.order_date ? `<span>ordered ${esc(day(r.order_date))}</span>` : ''}${r.arrived_date ? `<span>arrived ${esc(day(r.arrived_date))}</span>` : ''}
+      ${safeUrl(r.discogs) ? `<a href="${esc(r.discogs)}" target="_blank" rel="noopener">Discogs ↗</a>` : ''}
+      ${safeUrl(r.order_link) ? `<a href="${esc(r.order_link)}" target="_blank" rel="noopener">Order ↗</a>` : safeUrl(r.promo_link) ? `<a href="${esc(r.promo_link)}" target="_blank" rel="noopener">Promo ↗</a>` : ''}
+      ${r.notes ? `<span>${esc(r.notes)}</span>` : ''}</div>${cmp}</div>
+      <div class="acts">${r.status === 'ordered' ? `<button class="btn" data-refresh="${esc(r.row)}" data-key="${esc(r.key)}" title="Read price and release date from the store page" aria-label="Read price and release date from the store page">${ico('refresh')}</button>` : ''}${nx ? `<button class="btn" data-row="${esc(r.row)}" data-key="${esc(r.key)}" data-next="${nx[0]}">${esc(nx[1])}</button>` : ''}</div></div>`;
+  }).join('');
+}
+async function refreshRow(row, key) {
+  const r = tracker.releases.find(x => String(x.row) === String(row)); if (!r) return;
+  const out = await gs('api_refreshRelease', +row, key);
+  ['price', 'release_date', 'expected_arrival', 'best_price', 'best_shop'].forEach(k => r[k] = out[k]);
+  renderTracker();
+  return out;
+}
+$('vInbox').onclick = () => setMode('inbox');
+$('vTracker').onclick = () => setMode('tracker');
+
+/* events */
+$('chips').addEventListener('click', e => { const b = e.target.closest('[data-t]'); if (!b) return; tfilter = b.dataset.t; renderTracker(); });
+['tPreset', 'tFromN', 'tFromU', 'tToN', 'tToU'].forEach(id => $(id).addEventListener('change', readTime));
+paintTime();
+$('chips').onclick = e => { const b = e.target.closest('[data-f]'); if (!b) return; filter = b.dataset.f; try { localStorage.setItem('us_filter', filter); } catch (x) {} sel = -1; chips(); render(); };
+$('q').oninput = e => { q = e.target.value; sel = -1; mode === 'inbox' ? render() : renderTracker(); };
+$('list').onclick = e => {
+  const rf = e.target.closest('[data-refresh]');
+  if (rf) { rf.disabled = true; rf.textContent = '…'; refreshRow(rf.dataset.refresh, rf.dataset.key).then(o => toast(o.notes.length ? o.notes.join(' · ') : 'Updated', false)).catch(err => { renderTracker(); toast('Error: ' + err.message, false); }); return; }
+  if (e.target.closest('#refAll')) {
+    const todo = tracker.releases.filter(r => r.status === 'ordered'); let n = 0;
+    (async () => { for (const r of todo) { toast('Reading store pages… ' + (++n) + '/' + todo.length, false); try { await refreshRow(r.row, r.key); } catch (err) { toast('Error: ' + err.message, false); return; } } toast('Done: ' + todo.length + ' records checked', false); })();
+    return;
+  }
+  const tb = e.target.closest('[data-next]');
+  if (tb) {
+    const r = tracker.releases.find(x => String(x.row) === tb.dataset.row), prev = r.status;
+    r.status = tb.dataset.next; renderTracker();
+    gs('api_setReleaseStatus', +tb.dataset.row, tb.dataset.key, tb.dataset.next)
+      .then(() => toast(r.artist + ' – ' + r.title + ': ' + TLABEL[r.status], false))
+      .catch(err => { r.status = prev; renderTracker(); toast('Error: ' + err.message, false); });
+    return;
+  }
+  const card = e.target.closest('.card'); if (!card) return;
+  const i = +card.dataset.i, b = e.target.closest('[data-a]');
+  if (b) { e.stopPropagation(); act(i, b.dataset.a); return; }
+  if (e.target.closest('a,.detail')) return;
+  if (i !== sel) select(i);
+};
+document.addEventListener('keydown', e => {
+  const el = e.target instanceof Element ? e.target : null;
+  const action = K.keyAction({ key: e.key, meta: e.metaKey, ctrl: e.ctrlKey, alt: e.altKey, mode, shortcutsOn,
+    target: el ? { tag: el.tagName, type: el.getAttribute('type'), editable: el.isContentEditable, isCard: el.matches('.card'), isTrack: el.matches('.trk') } : {} });
+  if (!action) return;
+  const focusedCard = el && el.matches('.card') ? +el.dataset.i : -1;
+  const run = {
+    'next-card': () => select(sel + 1), 'prev-card': () => select(sel - 1),
+    open: () => select(focusedCard >= 0 ? focusedCard : sel < 0 ? 0 : sel),
+    play: () => $('play').click(), 'seek-back': () => au.currentTime = Math.max(0, au.currentTime - 5),
+    'seek-fwd': () => au.currentTime = au.currentTime + 5, 'prev-track': () => $('prev').click(), 'next-track': () => $('next').click(),
+    'pitch-up': () => setPitch(+$('pitch').value + .1), 'pitch-down': () => setPitch(+$('pitch').value - .1), 'pitch-reset': () => setPitch(0),
+    order: () => {
+      const c = view[sel]; if (sel < 0 || !c || c.status === 'ordered') return;
+      // "O" never emails the shop on one press: with "Send directly" on it asks for a second O within 4 s; otherwise it makes a draft (or opens a web shop).
+      if (K.orderNeedsConfirm(sendOrders, c.orderVia) && !confirmBox('order:' + c.id, 'O sends the order email to Claudio now: ' + c.title + '.')) return;
+      act(sel, 'order');
+    },
+    wishlist: () => sel >= 0 && act(sel, 'wishlist'), skip: () => sel >= 0 && act(sel, 'skip'), undo,
+  }[action];
+  if (run) { e.preventDefault(); run(); }
+});
+// ---- Check for new mail: preview first (reads Gmail only), then confirm
+let syncToken = null, syncTimer = null;
+function syncSay(t, bad) { $('syncMsg').textContent = t; $('syncMsg').className = 'msg' + (bad ? ' bad' : ''); }
+function syncPaint(st) {
+  const d = TrackerSyncView.describe(st);
+  syncSay(d.text, d.phase === 'error');
+  $('syncList').innerHTML = '';
+  d.cards.slice(0, 10).forEach(c => { const li = document.createElement('li'); li.textContent = c.title; $('syncList').appendChild(li); });
+  syncToken = d.token;
+  $('syncApply').hidden = !d.canApply; $('syncNo').hidden = !d.canApply;
+  $('syncBtn').disabled = d.phase === 'running';
+  return d;
+}
+function syncPoll() {
+  clearTimeout(syncTimer);
+  gs('api_syncStatus').then(st => {
+    const d = syncPaint(st);
+    if (d.phase === 'running') syncTimer = setTimeout(syncPoll, 1500);
+    else if (d.phase === 'applied') load();
+  }).catch(e => { syncSay(e.message, true); $('syncBtn').disabled = false; });
+}
+$('syncBtn').onclick = () => { $('syncBtn').disabled = true; gs('api_syncPreview').then(syncPoll).catch(e => { syncSay(e.message, true); $('syncBtn').disabled = false; }); };
+$('syncApply').onclick = () => { if (!syncToken) return; $('syncApply').hidden = true; $('syncNo').hidden = true; gs('api_syncApply', syncToken).then(syncPoll).catch(e => { syncSay(e.message, true); $('syncBtn').disabled = false; }); };
+$('syncNo').onclick = () => { syncToken = null; $('syncApply').hidden = true; $('syncNo').hidden = true; $('syncList').innerHTML = ''; syncSay('Nothing was added.', false); };
+
+load();
+}
+</script>
+</body>
+</html>

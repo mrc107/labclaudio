@@ -5,22 +5,22 @@
 
 /* section colours. Labels = the app accent. */
 :root{
-  --labels:#2631B5; --labels-ink:#FFFFFF; --labels-soft:#E6E8F8;
+  --labels:#0B6B6B; --labels-ink:#FFFFFF; --labels-soft:#DCEFEE;
   --tracker:#0B6B6B; --tracker-ink:#FFFFFF; --tracker-soft:#DCEFEE;
-  --shelving:#8A2C66; --shelving-ink:#FFFFFF; --shelving-soft:#F3E0EC;
+  --shelving:#0B6B6B; --shelving-ink:#FFFFFF; --shelving-soft:#DCEFEE;
 }
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
-  --labels:#8F99FF; --labels-ink:#10122E; --labels-soft:#272B55;
+  --labels:#5CD0C8; --labels-ink:#08201F; --labels-soft:#133A3A;
   --tracker:#5CD0C8; --tracker-ink:#08201F; --tracker-soft:#133A3A;
-  --shelving:#E79BC7; --shelving-ink:#2E0F20; --shelving-soft:#47203A;}}
+  --shelving:#5CD0C8; --shelving-ink:#08201F; --shelving-soft:#133A3A;}}
 :root[data-theme="dark"],[data-theme="dark"]{
-  --labels:#8F99FF; --labels-ink:#10122E; --labels-soft:#272B55;
+  --labels:#5CD0C8; --labels-ink:#08201F; --labels-soft:#133A3A;
   --tracker:#5CD0C8; --tracker-ink:#08201F; --tracker-soft:#133A3A;
-  --shelving:#E79BC7; --shelving-ink:#2E0F20; --shelving-soft:#47203A;}
+  --shelving:#5CD0C8; --shelving-ink:#08201F; --shelving-soft:#133A3A;}
 [data-theme="light"]{
-  --labels:#2631B5; --labels-ink:#FFFFFF; --labels-soft:#E6E8F8;
+  --labels:#0B6B6B; --labels-ink:#FFFFFF; --labels-soft:#DCEFEE;
   --tracker:#0B6B6B; --tracker-ink:#FFFFFF; --tracker-soft:#DCEFEE;
-  --shelving:#8A2C66; --shelving-ink:#FFFFFF; --shelving-soft:#F3E0EC;}
+  --shelving:#0B6B6B; --shelving-ink:#FFFFFF; --shelving-soft:#DCEFEE;}
 
 /* the current section colour: set data-section on <html> or any container; default Labels.
    --sec is resolved where it is declared, so put data-section on the same element as data-theme, or inside it (never an ancestor of a data-theme island). */
@@ -42,7 +42,10 @@
 
 /* 3g. top navigation bar (injected by shell.js) */
 .sc-nav{display:flex;align-items:flex-end;gap:20px;padding:0 20px;min-height:54px;background:var(--stock);border-bottom:1px solid var(--rule);font:14px/1.45 var(--font);color:var(--ink)}
-.sc-nav .sc-tabs{border-bottom:0;flex:1;padding:0}
+.sc-nav .sc-tabs{border-bottom:0;flex:1;padding:0;min-width:0;overflow-x:auto;scrollbar-width:none}   /* narrow screens: the tabs scroll inside the bar instead of widening the page */
+.sc-nav .sc-tabs::-webkit-scrollbar{display:none}
+.sc-nav .sc-tab{flex:none}
+.sc-nav .sc-tab:focus-visible{outline-offset:-3px}   /* inside the box: the scrolling tab strip would clip a ring drawn outside it */
 .sc-nav .sc-tab{margin-bottom:0;top:0;padding-top:12px;padding-bottom:12px;background:var(--stock);border-color:transparent}
 .sc-nav .sc-tab[aria-current="page"]{background:var(--paper);border-color:var(--rule);border-bottom:0;padding-top:12px}
 .sc-brand{align-self:center;display:flex;align-items:center;gap:9px;font:600 18px var(--cond);letter-spacing:.01em;color:var(--ink);text-decoration:none}

@@ -4,7 +4,7 @@
 
 /* ---- 1. tokens ---- */
 :root{
-  --paper:#F2F1EC; --stock:#FFFFFF; --ink:#17181B; --ink-2:#5E6067; --rule:#DCD9CF; --accent:#2631B5; --accent-ink:#FFFFFF; --accent-soft:#E6E8F8;
+  --paper:#F2F1EC; --stock:#FFFFFF; --ink:#17181B; --ink-2:#5E6067; --rule:#DCD9CF; --accent:#0B6B6B; --accent-ink:#FFFFFF; --accent-soft:#DCEFEE;
   --ok:#25704A; --ok-soft:#E1F0E7; --warn:#8F5A00; --warn-soft:#F8EBCB; --bad:#B3261E; --bad-soft:#FADFDC;
   --label-bg:#FFFFFF; --label-ink:#111214; --shadow:0 1px 2px rgba(20,20,25,.08),0 6px 18px rgba(20,20,25,.06);
   --font:"Fira Sans",system-ui,-apple-system,"Segoe UI",sans-serif; --cond:"Fira Sans Condensed","Arial Narrow",system-ui,sans-serif;
@@ -16,18 +16,18 @@
   --dg-low:#B3261E; --dg-320:#A64B00; --dg-lossless:#786000; --dg-aiff:#1E6B3F;   /* Digital column text colours, >= 4.5:1 on paper / stock / selected row (shelf-digital.js tests it) */
 }
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
-  --paper:#141519; --stock:#1D1F25; --ink:#ECEDEF; --ink-2:#A2A5AD; --rule:#31343C; --accent:#8F99FF; --accent-ink:#10122E; --accent-soft:#272B55;
+  --paper:#141519; --stock:#1D1F25; --ink:#ECEDEF; --ink-2:#A2A5AD; --rule:#31343C; --accent:#5CD0C8; --accent-ink:#08201F; --accent-soft:#133A3A;
   --ok:#7CD3A1; --ok-soft:#1B3427; --warn:#E8B75B; --warn-soft:#3A2E15; --bad:#FF9C93; --bad-soft:#3E1D1A; --shadow:0 1px 2px rgba(0,0,0,.4),0 6px 18px rgba(0,0,0,.3); color-scheme:dark;
   --vinyl-rim:rgba(255,255,255,.22);
   --dg-low:#FF8F85; --dg-320:#FFA24A; --dg-lossless:#F0D44F; --dg-aiff:#6FD99A;}}
 :root[data-theme="dark"],[data-theme="dark"]{
-  --paper:#141519; --stock:#1D1F25; --ink:#ECEDEF; --ink-2:#A2A5AD; --rule:#31343C; --accent:#8F99FF; --accent-ink:#10122E; --accent-soft:#272B55;
+  --paper:#141519; --stock:#1D1F25; --ink:#ECEDEF; --ink-2:#A2A5AD; --rule:#31343C; --accent:#5CD0C8; --accent-ink:#08201F; --accent-soft:#133A3A;
   --ok:#7CD3A1; --ok-soft:#1B3427; --warn:#E8B75B; --warn-soft:#3A2E15; --bad:#FF9C93; --bad-soft:#3E1D1A; --shadow:0 1px 2px rgba(0,0,0,.4),0 6px 18px rgba(0,0,0,.3); color-scheme:dark;
   --vinyl-rim:rgba(255,255,255,.22);
   --dg-low:#FF8F85; --dg-320:#FFA24A; --dg-lossless:#F0D44F; --dg-aiff:#6FD99A;}
 /* a light island inside a dark page (and the reverse for previews) */
 [data-theme="light"]{
-  --paper:#F2F1EC; --stock:#FFFFFF; --ink:#17181B; --ink-2:#5E6067; --rule:#DCD9CF; --accent:#2631B5; --accent-ink:#FFFFFF; --accent-soft:#E6E8F8;
+  --paper:#F2F1EC; --stock:#FFFFFF; --ink:#17181B; --ink-2:#5E6067; --rule:#DCD9CF; --accent:#0B6B6B; --accent-ink:#FFFFFF; --accent-soft:#DCEFEE;
   --ok:#25704A; --ok-soft:#E1F0E7; --warn:#8F5A00; --warn-soft:#F8EBCB; --bad:#B3261E; --bad-soft:#FADFDC; --shadow:0 1px 2px rgba(20,20,25,.08),0 6px 18px rgba(20,20,25,.06); color-scheme:light;
   --vinyl-rim:rgba(0,0,0,.18);
   --dg-low:#B3261E; --dg-320:#A64B00; --dg-lossless:#786000; --dg-aiff:#1E6B3F;}

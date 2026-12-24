@@ -312,7 +312,7 @@ def validate_extraction(obj):
         else:
             clean["raw"] = raw
     if problems:
-        raise ExtractionError("The extracted totale cannot be used:\n- " + "\n- ".join(problems))
+        raise ExtractionError("The extracted shop bill cannot be used:\n- " + "\n- ".join(problems))
     for k in ("total_stated", "special_total", "shipping"):
         if clean[k] is not None:
             clean[k] = _round2(clean[k])
@@ -501,7 +501,7 @@ def _prepare(reader, plan, confirmed):
         raise ValueError("plan has no message_id")
     prep = {"message_id": mid, "refused": None, "per_item": [], "releases": {}, "skipped": []}
     if reader.processed(mid) or reader.rows("Totali", {"message_id": mid}):
-        prep["refused"] = (f"This totale was already recorded (message id {mid}). Nothing was written. "
+        prep["refused"] = (f"This shop bill was already recorded (message id {mid}). Nothing was written. "
                            "Pasting the same email again changes nothing.")
         return prep
     cmap = _confirm_map(plan, confirmed)
@@ -622,5 +622,5 @@ def apply_plan(store, plan, confirmed, dry_run=True):
         _execute(tx, plan, prep)
     n = sum(1 for x in prep["per_item"] if x["action"] == "marked arrived")
     out.update(applied=True, items=prep["per_item"], skipped=prep["skipped"], releases=prep["releases"],
-               message=f"Recorded the totale: {n} release(s) marked arrived, {len(prep['per_item']) - n} line(s) to CHECK.")
+               message=f"Recorded the shop bill: {n} release(s) marked arrived, {len(prep['per_item']) - n} line(s) to CHECK.")
     return out

@@ -34,6 +34,7 @@ import time
 from datetime import datetime, timedelta, timezone
 from urllib.parse import quote, unquote
 
+from . import previews as _pv
 from . import store as _store
 from . import totali as _totali
 
@@ -82,6 +83,7 @@ _SHORTLINK = re.compile(r"""<link[^>]+rel=['"]shortlink['"][^>]*href=['"][^'"]*[
 YY_HOST = "yydistribution.fr"
 YY_MAX_TRACKS = 20
 YT_MAX = 10
+FOUND_IN_BROWSER = re.compile(r"(^|\.)(juno\.co\.uk|vinylfuture\.com)$")     # the page finds these shops' clips by itself
 
 
 def find_audio_urls(html):
@@ -429,6 +431,10 @@ class Api:
     def __init__(self, store, mail=None, clock=None, defaults=None, monotonic=None, zg_label=None, keychain=None, imap_factory=None, fetch=None):
         self.store = store
         self.fetch = fetch or _http_get      # fetch(url) -> text; raises on failure (injected in tests)
+        self.bandcamp_player = None          # set by the labels app: bandcamp_player(page url) -> {"embed", "tracks"} or None; raises when Bandcamp did not answer
+        self.found = {}                      # set by the labels app in the demo copy: link id -> players found before the copy was made
+        self.discogs = self.clips = None     # set by the labels app: discogs(path, params) -> dict, clips(release id) -> Bandcamp + videos
+        self._guessed = {}                   # link id -> sources, so a card is looked up on Discogs once
         self.mail = mail
         self.keychain = keychain            # None = the password calls refuse (tests never reach the real Keychain)
         self.imap_factory = imap_factory    # None = the real IMAP over SSL
@@ -580,12 +586,18 @@ class Api:
             r = tx.get("Links", id)
         if r is None:
             raise ApiError(f"unknown link {id}")
+        if id in self.found:
+            return json.loads(json.dumps(self.found[id]))
         rec = {"kind": _s(r["kind"]), "host": _s(r["host"]), "url": _s(r["url"]), "mp3s": _lines(r["mp3s"]),
                "deejay": [{"title": _track_name(u, i), "mp3": u} for i, u in enumerate(_lines(r["deejay_mp3s"]))]}
         if (not rec["mp3s"] and not rec["deejay"] and rec["kind"] != "bandcamp"
                 and re.sub(r"^www\.", "", rec["host"]).lower() == YY_HOST):
             rec["mp3s"] = self._yy_previews(rec["url"])
-        lst = _rank_sources(rec)
+        if rec["kind"] == "bandcamp":
+            web = [] if rec["mp3s"] or rec["deejay"] else self._bandcamp_sources(r, rec)
+        else:
+            web = [] if rec["mp3s"] or rec["deejay"] or rec["kind"] in ("youtube", "soundcloud") else self._web_sources(r, rec)
+        lst = _rank_sources(rec) + web
         if rec["kind"] == "youtube":
             lst += self._more_youtube(r, rec)
         for s in lst:
@@ -594,6 +606,72 @@ class Api:
         if SRC_BLOCKED.search(re.sub(r"^www\.", "", rec["host"])):
             lst = [s for s in lst if s["src"] != rec["host"]]    # (the "maybe" Discogs videos need the web: not added)
         return [s for s in lst if s.get("embed") or s.get("tracks")]
+
+    def _bandcamp_sources(self, r, rec):
+        """A Bandcamp card: the player of its own page, else the Discogs guess, else nothing. A page that did not answer is not remembered."""
+        if self.bandcamp_player is None:
+            return self._web_sources(r, rec)
+        if r["id"] in self._guessed:
+            return [dict(s) for s in self._guessed[r["id"]]]
+        try:
+            got = self.bandcamp_player(rec["url"])
+            if got and got.get("embed"):
+                found = _pv.sources({"bandcamp": got["embed"], "tracks": got.get("tracks")})
+                self._guessed[r["id"]] = found
+                return [dict(s) for s in found]
+            sure = got is None                          # the page answered and has no player: Discogs may still know one
+        except Exception as e:  # noqa: BLE001  robot check, timeout, rate limit: not "no album", so asked again next time
+            log.info("previews: Bandcamp page not read (%s)", type(e).__name__)
+            sure = False
+        out = self._web_sources(r, rec)
+        if not sure:
+            self._guessed.pop(r["id"], None)            # Bandcamp did not answer: show the Discogs guess now, ask Bandcamp again next time
+        return out
+
+    def _web_sources(self, r, rec):
+        """For a card with nothing to play: the shop's own clips, else what Discogs has for the record. Never raises: no preview is fine."""
+        try:
+            shop = _pv.shop_release(rec["url"])
+            tracks = _pv.shop_clips(self.fetch(rec["url"]), *shop) if shop else []
+            if tracks:
+                return [{"src": rec["host"], "tracks": tracks}]
+        except Exception as e:  # noqa: BLE001  also a cut-off answer or a link with a space in it
+            log.info("previews: shop page not read (%s)", type(e).__name__)
+        if self.discogs is None or self.clips is None or FOUND_IN_BROWSER.search(rec["host"].lower()):
+            return []
+        if r["id"] not in self._guessed:
+            try:
+                found, sure = self._discogs_sources(r, rec["url"])
+                if not sure:                                     # Bandcamp did not answer: show the videos now, ask again next time
+                    return found
+                self._guessed[r["id"]] = found
+            except Exception as e:  # noqa: BLE001  Discogs down or no token: not remembered, the next click asks again
+                log.info("previews: Discogs lookup failed (%s)", type(e).__name__)
+                return []
+        return [dict(s) for s in self._guessed[r["id"]]]
+
+    def _discogs_sources(self, r, url):
+        """(players, sure): sure is False when Bandcamp did not answer, so the list may be incomplete."""
+        named = _pv.discogs_link(url)
+        if named and named[0] == "release":
+            c = self.clips(named[1])
+            return _pv.sources(c), c.get("sure", True)
+        if named:
+            videos = self.discogs(f"/masters/{named[1]}").get("videos") or []
+            return _pv.sources({"videos": [{"id": _youtube_id(v.get("uri"))} for v in videos if isinstance(v, dict)]}), True
+        artist, title = _pv.split_title(r["title"])
+        cat, hit = _s(r["catno"]), None
+        asks = [{"q": f"{artist} {title}".strip()}] + ([{"q": title}] if artist and len(title.split()) > 1 else []) + ([{"catno": cat}] if cat else [])
+        for ask in asks if len(asks[0]["q"]) >= 5 else []:
+            found = self.discogs("/database/search", dict(ask, type="release", per_page=15)).get("results")
+            hit = _pv.best_match(artist, title, cat, found)
+            if hit:
+                break
+        if hit is None:
+            return [], True
+        rid = re.sub(r"\D", "", _s(hit.get("id")))
+        c = self.clips(rid)
+        return _pv.sources(c, {"guess": True, "matched": _s(hit.get("title")), "discogs": "https://www.discogs.com/release/" + rid}), c.get("sure", True)
 
     def _yy_previews(self, page_url):
         """yydistribution.fr loads its clips by JavaScript from a WordPress REST route keyed by the post id in the page's shortlink."""
@@ -1089,8 +1167,8 @@ class Api:
         try:
             kc.set(_kc.SERVICE, addr, pw)
         except _kc.KeychainError:
-            raise ApiError("The password could not be stored. It may have a character the Keychain helper cannot take "
-                           "(use printable letters and digits only), or macOS refused access.") from None
+            raise ApiError("macOS did not let soundClaudio use your Keychain, so the password was not saved. "
+                           "Your password is probably fine. Unlock the Mac's login keychain (or restart the Mac) and try again.") from None
         if kc.get(_kc.SERVICE, addr) != pw:
             raise ApiError("The Keychain did not keep the password. Nothing was saved.")
         with self._mail_lock:
@@ -1193,12 +1271,25 @@ class Api:
             self._engine = SyncEngine(self.store, self.mail, clock=self.clock)
         return self._engine
 
+    def _backfill(self):
+        """Who loads a month of history: the sync engine around the real mail client (tests may pass a mail that does it itself)."""
+        return self.mail if hasattr(self.mail, "backfill_page") else self._sync_engine()
+
+    def _hang_up(self):
+        """Close the Gmail connection after a run: Gmail drops idle ones, and the next run opens a new one."""
+        close = getattr(self.mail, "close", None)
+        if close:
+            close()
+
     @staticmethod
     def _sync_summary(r):
         cards = []
         for a in ((r.get("planned") or {}).get("links_add") or [])[:20]:
             cards.append({"title": str(a.get("context") or a.get("subject") or "")[:90], "host": str(a.get("host") or "")})
-        return {"status": str(r.get("status") or "error"), "message": str(r.get("message") or ""),
+        msg = str(r.get("message") or "")
+        if msg.startswith("AuthError"):
+            msg = "Gmail does not accept the saved app password. Open Shop settings, press New password and paste a new one."
+        return {"status": str(r.get("status") or "error"), "message": msg,
                 "counts": dict(r.get("counts") or {}), "cards": cards}
 
     def _start_sync(self, kind):
@@ -1217,6 +1308,7 @@ class Api:
             except Exception as e:  # noqa: BLE001  never show mail text from an exception
                 log.exception("tracker sync (%s) failed", kind)
                 res = {"status": "error", "message": f"The mail check failed ({type(e).__name__}). Nothing was changed.", "counts": {}, "cards": []}
+            self._hang_up()
             with self._sync_guard:
                 if kind == "preview" and res["status"] == "ok":
                     self._sync_token, self._sync_token_at = secrets.token_hex(8), self.clock()
@@ -1260,7 +1352,7 @@ class Api:
         win = {"from": state["job"]["from"], "to": state["job"]["to"]}
         out = {"from": win["from"], "to": win["to"], "promoThreads": 0, "newCards": 0, "alreadyOrdered": 0,
                "ordersToLog": 0, "ordersUpdates": 0, "capped": False}
-        got = self.mail.backfill_preview(win, cfg)
+        got = self._backfill().backfill_preview(win, cfg)
         if not isinstance(got, dict):
             raise ApiError("Email access gave an answer the tracker cannot read")
         for k in ("promoThreads", "newCards", "alreadyOrdered", "ordersToLog", "ordersUpdates"):
@@ -1298,7 +1390,7 @@ class Api:
             start = max(0, job["offset"] - BF_OVERLAP)
             extra = job["offset"] - start
             if job["phase"] in ("promos", "orders"):
-                got = self.mail.backfill_page(job["phase"], win, start, BF_PAGE + extra, extra, cfg)
+                got = self._backfill().backfill_page(job["phase"], win, start, BF_PAGE + extra, extra, cfg)
                 if not isinstance(got, dict) or not isinstance(got.get("threads"), int):
                     raise ApiError("Email access gave an answer the tracker cannot read")
                 n = max(0, got["threads"])

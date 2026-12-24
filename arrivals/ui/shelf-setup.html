@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en" data-section="shelving"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Set up your shelves · claudiOrg · soundClaudio</title>
+<title>Set up your shelves · soundClaudio</title>
 <link rel="stylesheet" href="/ui/sound.css">
 <style>
 body{margin:0;background:var(--paper);color:var(--ink)}
@@ -62,9 +62,10 @@ select{min-width:120px}
 .actions{display:flex;gap:10px;justify-content:space-between;flex-wrap:wrap;align-items:center;border-top:1px solid var(--rule);padding-top:16px}
 .actions .right{display:flex;gap:10px;align-items:center}
 .done-box{display:flex;gap:20px;align-items:center;flex-wrap:wrap}
-</style></head>
+</style><link rel="stylesheet" href="/ui/looks.css">
+</head>
 <body class="sc-base sc-scope">
-<script src="/ui/shell.js" data-current="shelving"></script>
+<script src="/ui/shell.js" data-current="shelves"></script>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
   <symbol id="crate" viewBox="0 0 56 40"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
     <circle cx="20" cy="11" r="8" opacity=".55"/><circle cx="36" cy="10" r="8" opacity=".55"/>
@@ -84,18 +85,18 @@ select{min-width:120px}
       <p><button class="btn" id="keep-owner" type="button">Keep my current shelves (owner layout)</button> <span id="owner-msg" role="status" aria-live="polite"></span></p>
       <p class="hint">Or set up a new layout below.</p>
     </div>
-    <h2 id="h1s" tabindex="-1">How many units do you have?</h2>
-    <p class="hint">A unit is a group of crates that sit together: a shelving cube, a wall rack, a cabinet. You can have 1 to 10.</p>
+    <h2 id="h1s" tabindex="-1">How many shelves do you have?</h2>
+    <p class="hint">A shelf is a group of crates that sit together: a shelving unit, a wall rack, a cabinet. You can have 1 to 10.</p>
     <div class="summary" id="sum1" role="alert"></div>
-    <div class="field"><label for="nunits">Number of units</label>
+    <div class="field"><label for="nunits">Number of shelves</label>
       <input type="number" id="nunits" min="1" max="10" step="1" inputmode="numeric" aria-describedby="err-units">
       <p class="err" id="err-units"></p></div>
   </section>
 
   <!-- 2 -->
   <section class="card panel" id="p2" data-step="2" aria-labelledby="h2s" hidden>
-    <h2 id="h2s" tabindex="-1">Shape each unit</h2>
-    <p class="hint">Give each unit a short name and say how many crates wide (columns) and high (rows) it is. The drawing shows the order in which records are filled in: crate 1 first.</p>
+    <h2 id="h2s" tabindex="-1">Shape each shelf</h2>
+    <p class="hint">Give each shelf a short name and say how many crates wide (columns) and high (rows) it is. The drawing shows the order in which records are filled in: crate 1 first.</p>
     <div class="summary" id="sum2" role="alert"></div>
     <div id="units" style="display:grid;gap:14px"></div>
   </section>
@@ -110,12 +111,12 @@ select{min-width:120px}
       <p class="err" id="err-capacity"></p></div>
     <p class="hint" id="capnote" aria-live="polite"></p>
     <div class="field" style="max-width:none">
-      <label style="display:flex;gap:8px;align-items:center;font-weight:600"><input type="checkbox" id="na-on" style="width:18px;height:18px;accent-color:var(--sec)"> Keep one crate for new arrivals</label>
+      <label style="display:flex;gap:8px;align-items:center;font-weight:600"><input type="checkbox" id="na-on" style="width:18px;height:18px;accent-color:var(--sec)"> Keep one crate for records to file</label>
       <p class="hint">The newest records you add wait there, unsorted, until you have time to file them. This crate is not used for the rest of your collection.</p>
     </div>
     <div class="row" id="na-fields" hidden>
       <div class="field"><label for="na-cube">Which crate?</label><select id="na-cube" aria-describedby="err-newCube"></select><p class="err" id="err-newCube"></p></div>
-      <div class="field"><label for="na-count">How many new records?</label><input type="number" id="na-count" min="0" max="120" step="1" inputmode="numeric" aria-describedby="err-newCount"><p class="err" id="err-newCount"></p></div>
+      <div class="field"><label for="na-count">How many records to file?</label><input type="number" id="na-count" min="0" max="120" step="1" inputmode="numeric" aria-describedby="err-newCount"><p class="err" id="err-newCount"></p></div>
     </div>
   </section>
 
@@ -146,7 +147,7 @@ select{min-width:120px}
 "use strict";
 const SS = window.ShelfSetup, $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-const STEPS = ["Units", "Shape", "Crates", "Preview"];
+const STEPS = ["Shelves", "Shape", "Crates", "Preview"];
 const App = { step: 1, st: { units: SS.resizeUnits([], 3), capacity: SS.DEFAULT_CAPACITY, newArrivals: { on: false, cube: "", count: SS.DEFAULT_NEW }, keep: {} },
   hadPlan: false, editing: false, saved: null, report: null, previewOk: false, busy: false, done: false };
 
@@ -181,11 +182,11 @@ function crateGrid(u) {
   const valid = Number.isInteger(u.cols) && Number.isInteger(u.rows) && u.cols >= 1 && u.cols <= 8 && u.rows >= 1 && u.rows <= 8;
   if (!valid) return '<p class="hint">Enter columns and rows from 1 to 8 to see the crates.</p>';
   const na = App.st.newArrivals.on ? App.st.newArrivals.cube : "";
-  return `<div class="grid" style="grid-template-columns:repeat(${u.cols},auto)" role="img" aria-label="Unit ${esc(u.name)}: ${u.cols} columns by ${u.rows} rows, ${cells.length} crates, numbered in the order they are filled">` +
+  return `<div class="grid" style="grid-template-columns:repeat(${u.cols},auto)" role="img" aria-label="Shelf ${esc(u.name)}: ${u.cols} columns by ${u.rows} rows, ${cells.length} crates, numbered in the order they are filled">` +
     cells.map((c) => `<div class="crate${c.code === na ? " na" : ""}"><svg aria-hidden="true" focusable="false"><use href="#crate"></use></svg><span class="n">${c.n}</span></div>`).join("") + "</div>";
 }
 function buildUnits() {
-  $("#units").innerHTML = App.st.units.map((u, i) => `<fieldset class="unit" data-i="${i}"><legend><span class="sc-sticker">Unit ${esc(u.name || i + 1)}</span></legend>
+  $("#units").innerHTML = App.st.units.map((u, i) => `<fieldset class="unit" data-i="${i}"><legend><span class="sc-sticker">Shelf ${esc(u.name || i + 1)}</span></legend>
     <div class="unit-body"><div class="unit-fields">
       <div class="row">
         <div class="field"><label for="unit-${i}-name">Name</label><input type="text" id="unit-${i}-name" maxlength="4" value="${esc(u.name)}" autocomplete="off" aria-describedby="err-unit-${i}-name"><p class="err" id="err-unit-${i}-name"></p></div>
@@ -202,7 +203,7 @@ $("#units").addEventListener("input", (e) => {
   const fs = e.target.closest("fieldset.unit"); if (!fs) return;
   const i = +fs.dataset.i, u = App.st.units[i], t = e.target;
   if (t.type === "radio") u.order = t.value;
-  else if (t.id.endsWith("-name")) { u.name = t.value.trim(); fs.querySelector(".sc-sticker").textContent = "Unit " + (u.name || i + 1); }
+  else if (t.id.endsWith("-name")) { u.name = t.value.trim(); fs.querySelector(".sc-sticker").textContent = "Shelf " + (u.name || i + 1); }
   else { const v = t.value.trim(); u[t.id.endsWith("-cols") ? "cols" : "rows"] = v === "" ? NaN : Number(v); }
   $("#grid-" + i).innerHTML = crateGrid(u);
   if (App.attempted) showErrors(SS.validate(App.st), 2);
@@ -219,7 +220,7 @@ function fillCubeSelect() {
 }
 function capNote() {
   const st = App.st, n = SS.totalCrates(st.units);
-  $("#capnote").textContent = "Your " + SS.plural(n, "crate") + " hold up to " + SS.shelfCapacity(st).toLocaleString() + " records" + (st.newArrivals.on ? ", not counting the new-arrivals crate." : ".");
+  $("#capnote").textContent = "Your " + SS.plural(n, "crate") + " hold up to " + SS.shelfCapacity(st).toLocaleString() + " records" + (st.newArrivals.on ? ", not counting the crate for records to file." : ".");
 }
 $("#capacity").addEventListener("input", (e) => { const v = e.target.value.trim(); App.st.capacity = v === "" ? NaN : Number(v); if (Number.isFinite(App.st.capacity)) capNote(); });
 $("#na-on").addEventListener("change", (e) => { App.st.newArrivals.on = e.target.checked; $("#na-fields").hidden = !e.target.checked; if (e.target.checked) fillCubeSelect(); capNote(); });
@@ -258,10 +259,10 @@ function drawPreview() {
   $("#notices").innerHTML = parts.join("");
   const byCode = {}; rep.cubes.forEach((c) => { byCode[c.code] = c; });
   const na = App.st.newArrivals.on ? App.st.newArrivals.cube : "";
-  $("#map").innerHTML = App.st.units.map((u) => `<div class="unit-map"><h3><span class="sc-sticker">Unit ${esc(u.name)}</span><span class="muted" style="font-weight:400">${u.cols} × ${u.rows}</span></h3>
+  $("#map").innerHTML = App.st.units.map((u) => `<div class="unit-map"><h3><span class="sc-sticker">Shelf ${esc(u.name)}</span><span class="muted" style="font-weight:400">${u.cols} × ${u.rows}</span></h3>
     <div class="cells" style="grid-template-columns:repeat(${u.cols},minmax(110px,1fr))">${SS.gridCells(u).map((g) => {
       const c = byCode[g.code] || { count: 0, sections: [] }, f = SS.fill(c.count, App.st.capacity), isNew = g.code === na;
-      const what = isNew ? "New arrivals" : c.sections.map((s) => s.name.replace(/ \d\/\d$/, "")).filter((x, i, a) => a.indexOf(x) === i).join(" · ");
+      const what = isNew ? "To file" : c.sections.map((s) => s.name.replace(/ \d\/\d$/, "")).filter((x, i, a) => a.indexOf(x) === i).join(" · ");
       const state = f.over ? " over" : f.empty ? " empty" : "";
       return `<div class="cell${state}${isNew ? " new" : ""}" role="group" aria-label="Crate ${g.code}: ${esc(what || "empty")}, ${c.count} records${f.over ? ", over capacity" : ""}"><span class="code">${g.code}</span><span class="what">${esc(what || "Empty")}</span><span class="cnt">${c.count} of ${App.st.capacity}${f.over ? " · too full" : ""}</span><span class="bar" aria-hidden="true"><b style="display:block;width:${f.pct}%"></b></span></div>`;
     }).join("")}</div></div>`).join("");
@@ -290,7 +291,7 @@ function show(step, focus) {
 async function next() {
   App.attempted = true;
   if (App.step === 1) {
-    if (App.nunitsBad) { showErrors([{ field: "units", message: "A shelf set-up has 1 to 10 units. Enter a whole number in that range." }], 1); return focusFirstInvalid(); }
+    if (App.nunitsBad) { showErrors([{ field: "units", message: "A shelf set-up has 1 to 10 shelves. Enter a whole number in that range." }], 1); return focusFirstInvalid(); }
     return show(2);
   }
   const errs = SS.validate(App.st);
@@ -316,7 +317,7 @@ document.addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.
 (async function init() {
   try { const r = await fetch("/shelves/layout"); if (r.ok) { App.saved = await r.json(); App.st = SS.fromLayout(App.saved); App.editing = true; } } catch (e) { /* defaults */ }
   try { const d = await (await fetch("/shelves/data")).json(); App.hadPlan = !d.needs_setup && !d.error; } catch (e) { /* unknown: treat as no plan */ }
-  if (App.editing) { document.title = "Edit your shelf layout · claudiOrg · soundClaudio"; document.querySelector("h1").textContent = "Edit your shelf layout"; $("#intro").textContent = "Your current layout is filled in. Change what you need; the preview shows how many records would move before anything is written."; }
+  if (App.editing) { document.title = "Edit your shelf layout · soundClaudio"; document.querySelector("h1").textContent = "Edit your shelf layout"; $("#intro").textContent = "Your current layout is filled in. Change what you need; the preview shows how many records would move before anything is written."; }
   $("#owner-offer").hidden = !SS.offerOwner(App.saved, App.hadPlan);
   show(1, false);
 })();

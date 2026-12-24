@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><title>Arrivals</title>
+<html lang="en"><head><meta charset="utf-8"><title>Deliveries · soundClaudio</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="stylesheet" href="/ui/sound.css">
 <style>
@@ -15,6 +15,8 @@ h1{font-size:26px;margin:0;font-weight:800;letter-spacing:-.01em}
 h2{font-size:15px;margin:28px 0 8px;font-weight:800}
 .views{display:flex;gap:4px;margin-left:8px;flex-wrap:wrap}
 .chip{flex:none;border:1px solid var(--line);background:transparent;color:var(--mute);border-radius:99px;padding:6px 12px;font:600 14px var(--cond);cursor:pointer;text-decoration:none}
+.views .ic{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;vertical-align:-3px;margin-right:6px}
+.chip[aria-current=page]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .grow{flex:1}
 .pos{color:var(--bad);font-weight:600}.neg{color:var(--ok);font-weight:600}.zero{color:var(--mute)}
@@ -52,11 +54,12 @@ pre{background:var(--stock);border:1px solid var(--line);border-radius:8px;color
   tbody td{border:0!important;border-radius:0!important}
   select{max-width:100%}
 }
-</style></head><body>
+</style><link rel="stylesheet" href="/ui/looks.css">
+</head><body>
 <script src="/ui/shell.js" data-css="nav" data-current="tracker"></script>
 
-<header class="pg"><div class="top"><h1>traClaudio</h1>
-  <div class="views"><a class="chip" href="/tracker" aria-pressed="false">📥 News</a><span class="chip" aria-pressed="true">📦 Arrivals</span><a class="chip" href="/ui/tracker/totals.html" aria-pressed="false">🧾 Weekly totals</a><a class="chip" href="/ui/tracker/settings.html" aria-pressed="false">⚙️ Settings</a></div>
+<header class="pg"><div class="top"><h1>Deliveries</h1>
+  <nav class="views" aria-label="Shops pages"><a class="chip" href="/tracker"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 13l2-8h12l2 8M4 13v6h16v-6M4 13h5l1 2h4l1-2h5"/></svg>New releases</a><a class="chip" href="/tracker#orders"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 4h2l2.4 11h10.2L20 8H6.2"/><circle cx="9" cy="19" r="1.2"/><circle cx="17" cy="19" r="1.2"/></svg>Orders</a><a class="chip" href="/ui/tracker/arrivals.html" aria-current="page"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8"/></svg>Deliveries</a><a class="chip" href="/ui/tracker/totals.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"/></svg>Shop bills</a><a class="chip" href="/ui/tracker/settings.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h10M18 7h2M4 17h2M10 17h10M14 5v4M6 15v4"/></svg>Shop settings</a></nav>
   <span class="grow"></span><a class="mini" href="#" onclick="reset();return false">start over from the tracker</a></div></header>
 <p class="hint">Tick what is in the box and pick the exact Discogs release (the right pressing), then add to Discogs.
 Already ticked = the ones marked arrived/paid in the tracker. Untick whatever is missing; tick an open order if it has arrived too.</p>
@@ -72,7 +75,7 @@ Already ticked = the ones marked arrived/paid in the tracker. Untick whatever is
 <div class="bar">
  <button onclick="save()">Save</button>
  <button class="main" onclick="addToDiscogs()">Add to Discogs</button>
- <button id="labelsBtn" onclick="makeLabels()" title="Make the 89 × 36 mm labels with the labClaudio app on this computer">Labels</button>
+ <button id="labelsBtn" onclick="makeLabels()" title="Make the 89 × 36 mm labels on the soundClaudio Print page of this computer">Print labels</button>
  <span id="labelsState" style="font-size:12px;color:var(--ink-2)"></span>
 </div>
 <pre id="log" style="display:none"></pre>
@@ -236,25 +239,25 @@ async function lookAll() { for (let i = 0; i < rows.length; i++) { try { await l
 <script>
 </script>
 <script>
-// the address is kept per computer (the Settings page stores it in this browser); the default is this app
+// the address is kept per computer (Shop settings stores it in this browser); the default is this app
 var LABELS = (function () { var o = localStorage.getItem("djadmin.labelsUrl"); return String(o === null ? ((window.DJADMIN && window.DJADMIN.LABELS_URL) || "") : o).replace(/\/+$/, ""); })();
-// Is the labels app running? A no-cors request cannot be read, but it fails when nothing listens, which is all we need.
+// Is the Print page (soundClaudio) running? A no-cors request cannot be read, but it fails when nothing listens, which is all we need.
 // Informational only: the button stays enabled (the check can fail wrongly on some browsers, e.g. mixed-content rules).
 async function labelsPing() {
   var el = document.getElementById("labelsState");
   if (!LABELS) { document.getElementById("labelsBtn").style.display = "none"; return; }
-  try { await fetch(LABELS + "/ping", { mode: "no-cors", cache: "no-store" }); el.textContent = "labels app: running"; }
-  catch (e) { el.textContent = "labels app: not reachable (is it running on this computer?)"; }
+  try { await fetch(LABELS + "/ping", { mode: "no-cors", cache: "no-store" }); el.textContent = "Print page: running"; }
+  catch (e) { el.textContent = "Print page: not reachable (is soundClaudio running on this computer?)"; }
 }
 labelsPing();
 function makeLabels() {
-  if (!LABELS) { say("The labels address is empty (set it on the Settings page)."); return; }
+  if (!LABELS) { say("The Print page address is empty (set it in Shop settings)."); return; }
   var todo = rows.filter(function (r) { return r.include && r.discogs_id; });
   if (!todo.length) { say("Tick at least one row with its release chosen (and add it to Discogs first)."); return; }
   var ids = todo.map(function (r) { return String(r.discogs_id).replace(/\D/g, ""); }).join(",");
   var url = LABELS + "/make?ids=" + ids;
   var w = window.open(url, "_blank");
-  say(w ? "The labels app tab has opened: press “Make labels”." : "Tab blocked: open " + url + " (is the labels app running on this computer? see its README: ./setup.sh --apply --service; address in Settings)");
+  say(w ? "The Print page has opened: follow the steps there." : "Tab blocked: open " + url + " (is soundClaudio running on this computer? see its README: ./setup.sh --apply --service; the address is in Shop settings)");
 }
 </script>
 <script>

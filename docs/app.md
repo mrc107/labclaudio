@@ -1,10 +1,10 @@
 # soundClaudio Mac app
 
-soundClaudio as a normal Mac app (it was called labClaudio up to version 0.2.0; labels, BPM and claudiOrg are its sections): one window, no Terminal, no Homebrew, no Docker. Needs macOS 12 or newer.
+soundClaudio as a normal Mac app (it was called labClaudio up to version 0.2.0; its tabs are Collection, Print, Shelves, Shops and Settings): one window, no Terminal, no Homebrew, no Docker. Needs macOS 12 or newer.
 
 ## 1. Download the right file
 
-Open the Releases page of labClaudio on GitHub (the page keeps its address `mrc107/labclaudio`). You will see two zip files:
+Open the Releases page of soundClaudio on GitHub (the page keeps its address `mrc107/labclaudio`). You will see two zip files:
 
 * `soundClaudio-app-<version>-arm64.zip` for Macs with an **Apple chip** (M1, M2, M3, M4 ...).
 * `soundClaudio-app-<version>-x86_64.zip` for Macs with an **Intel** chip.
@@ -43,9 +43,9 @@ switch it off and on again in the soundClaudio menu, then move the old `labClaud
 
 ## 4. The setup page
 
-On the first start the window shows **Welcome to labClaudio**. Two things:
+On the first start the window shows **Welcome to soundClaudio**. Two things:
 
-1. **Discogs token.** A token is a long password that lets labClaudio read your Discogs collection. On Discogs, open Settings > Developers and press "Generate new token". Copy it and paste it into the field. labClaudio checks it right away and shows your Discogs username. The token is saved in a file only you can read. It is never shown again.
+1. **Discogs token.** A token is a long password that lets soundClaudio read your Discogs collection. On Discogs, open Settings > Developers and press "Generate new token". Copy it and paste it into the field. soundClaudio checks it right away and shows your Discogs username. The token is saved in a file only you can read. It is never shown again.
 2. **Label size.** Choose **89 x 36 mm** (wide info label with a BPM scale, recommended) or **51 x 29 mm** (DYMO shelf label). You can change this later.
 
 Press save. The app opens the normal page. This setup page only comes back if the token or username is missing.
@@ -77,7 +77,7 @@ In the soundClaudio menu (top of the screen, next to the Apple menu) there is **
 * **Off:** soundClaudio runs only while the window is open. Close the app and it stops completely.
 * **On:** a small helper (a macOS "LaunchAgent") starts at login and keeps soundClaudio ready all the time.
 
-Why it matters: the **Etichette** button in the record tracker web page talks to the labels service on your Mac. If soundClaudio is not running, the button does nothing. So if you use that button, turn the switch on.
+Why it matters: the **Print labels** button (called *Etichette* in the old tracker sheet) talks to the labels service on your Mac. If soundClaudio is not running, the button does nothing. So if you use that button, turn the switch on.
 
 The app always asks before changing it. When you switch it off, the helper file is moved to an archive folder, not deleted. After changing it, quit and reopen the app.
 
@@ -106,8 +106,8 @@ Later, to come back, move the app back and open it.
 
 * "Can't be opened": see step 3.
 * Window says the port is in use by something else: another program uses port 8766. Quit it, or start the app with a different port (DEVELOPMENT.md).
-* The app logs are in `~/Library/Logs/soundClaudio/labClaudio`.
+* The app logs are in `~/Library/Logs/soundClaudio/`.
 
-## 10. claudiOrg (shelves)
+## 10. Shelves
 
-claudiOrg tells you which crate each record goes in. Open it from the **claudiOrg** tab. The first time, it asks you to set up your shelves. Full guide, with the BPM track filter, moving releases and undo: [docs/claudiorg.md](claudiorg.md).
+Shelves tells you which crate each record goes in. Open it from the **Shelves** tab. The first time, it asks you to set up your shelves. Full guide, with the BPM track filter, moving releases and undo: [docs/claudiorg.md](claudiorg.md).

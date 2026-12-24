@@ -113,7 +113,7 @@ dialog#bc[open]{display:flex;flex-direction:column}dialog#bc::backdrop{backgroun
       const {ready, missing} = classify(ids, lookups, title), app = inApp(window);
       const scope = sel.scope === "filtered" ? "the releases your filters show" : "the releases you selected";
       const how = app ? `<p>The app opens a <b>Bandcamp cart</b> window and goes through the albums one by one, pressing Bandcamp's own “Buy Digital Album” then “Add to cart”. If a name-your-price box asks for a price, the album's default (or minimum) price is entered. Log in to Bandcamp in that window first if you want the items in your own account.</p>`
-        : `<p>You are in a normal browser, so the album pages open in new tabs, ${BATCH_TABS} at a time. Press “Buy Digital Album” then “Add to cart” on each. (In the labClaudio app this is done for you.)</p>`;
+        : `<p>You are in a normal browser, so the album pages open in new tabs, ${BATCH_TABS} at a time. Press “Buy Digital Album” then “Add to cart” on each. (In the soundClaudio app this is done for you.)</p>`;
       const btn = !ready.length ? "" : app ? `<button class="btn primary" data-bcgo>Add ${plural(ready.length, "release")} to the cart</button>` : `<button class="btn primary" data-bctabs>Open the first ${Math.min(ready.length, BATCH_TABS)} pages</button>`;
       frame("Add to Bandcamp cart", `<p>${plural(ids.length, "release")} from ${scope}: <b>${ready.length}</b> found on Bandcamp${missing.length ? `, ${missing.length} not` : ""}.</p>${NOTE}${how}${list(readyRows(ready), "ok")}${missing.length ? `<p class="sub">Not added:</p>${list(missing, "muted")}` : ""}`,
         `<button class="btn" data-bcclose>Cancel</button>${btn}`);

@@ -116,15 +116,25 @@ def update_records(path, changes, today=None):
 
 
 def summary(rows):
-    """{discogs_id: {"n": tracks with a title, "have": tracks with a BPM, "worst": source of the least precise track}} from records rows."""
+    """{discogs_id: {"n": tracks with a title, "have": tracks with a BPM, "worst": source of the least precise track,
+    "lo"/"hi": lowest/highest track BPM (1 decimal, None without any), "rpm": the release's rpm text}} from records rows."""
     out = {}
     for r in rows:
         if not r.get("track"):
             continue
-        s = out.setdefault(r["discogs_id"], {"n": 0, "have": 0, "worst": None})
+        s = out.setdefault(r["discogs_id"], {"n": 0, "have": 0, "worst": None, "lo": None, "hi": None, "rpm": ""})
         s["n"] += 1
+        s["rpm"] = s["rpm"] or (r.get("rpm") or "")
+        try:
+            b = float(str(r.get("bpm") or "").replace(",", "."))
+        except ValueError:
+            b = 0
+        if b > 0:
+            s["lo"], s["hi"] = (b if s["lo"] is None else min(s["lo"], b)), (b if s["hi"] is None else max(s["hi"], b))
         src = r.get("bpm_source") if r.get("bpm") else "none"
         s["have"] += bool(r.get("bpm"))
         if s["worst"] is None or rank(src) < rank(s["worst"]):
             s["worst"] = src
+    for s in out.values():
+        s["lo"], s["hi"] = (None if s[k] is None else round(s[k], 1) for k in ("lo", "hi"))
     return out

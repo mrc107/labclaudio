@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><title>Settings</title>
+<html lang="en"><head><meta charset="utf-8"><title>Shop settings · soundClaudio</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="stylesheet" href="/ui/sound.css">
 <style>
@@ -14,6 +14,8 @@ h1{font-size:26px;margin:0;font-weight:800;letter-spacing:-.01em}
 h2{font-size:16px;margin:30px 0 4px;font-weight:800}
 .views{display:flex;gap:4px;margin-left:8px;flex-wrap:wrap}
 .chip{border:1px solid var(--line);background:transparent;color:var(--mute);border-radius:99px;padding:6px 12px;font:600 14px var(--cond);text-decoration:none}
+.views .ic{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;vertical-align:-3px;margin-right:6px}
+.chip[aria-current=page]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .hint{color:var(--mute);margin:0 0 12px;font-size:14px;max-width:70ch}
 .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;margin:0 0 8px;display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) minmax(0,1fr) auto;gap:8px;align-items:end}
@@ -28,17 +30,18 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .msg{font-size:14px;white-space:pre-line}.msg.bad{color:var(--bad)}.msg.good{color:var(--ok)}
 .welcome{border:1px solid var(--acc);border-radius:10px;padding:10px 14px;margin:8px 0 0;max-width:70ch}
 @media(max-width:720px){.card{grid-template-columns:1fr 1fr}}
-</style></head><body>
+</style><link rel="stylesheet" href="/ui/looks.css">
+</head><body>
 <script src="/ui/shell.js" data-css="nav" data-current="tracker"></script>
 
-<header class="pg"><div class="top"><h1>Settings</h1>
-  <div class="views"><a class="chip" href="/tracker" aria-pressed="false">📥 News</a><a class="chip" href="/ui/tracker/arrivals.html" aria-pressed="false">📦 Arrivals</a><a class="chip" href="/ui/tracker/totals.html" aria-pressed="false">🧾 Weekly totals</a><span class="chip" aria-pressed="true">⚙️ Settings</span></div></div></header>
+<header class="pg"><div class="top"><h1>Shop settings</h1>
+  <nav class="views" aria-label="Shops pages"><a class="chip" href="/tracker"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 13l2-8h12l2 8M4 13v6h16v-6M4 13h5l1 2h4l1-2h5"/></svg>New releases</a><a class="chip" href="/tracker#orders"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 4h2l2.4 11h10.2L20 8H6.2"/><circle cx="9" cy="19" r="1.2"/><circle cx="17" cy="19" r="1.2"/></svg>Orders</a><a class="chip" href="/ui/tracker/arrivals.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8"/></svg>Deliveries</a><a class="chip" href="/ui/tracker/totals.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"/></svg>Shop bills</a><a class="chip" href="/ui/tracker/settings.html" aria-current="page"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h10M18 7h2M4 17h2M10 17h10M14 5v4M6 15v4"/></svg>Shop settings</a></nav></div></header>
 
-<div id="welcome" class="welcome" hidden><b>Welcome.</b> Add the shops that email you new releases, check your Discogs user, then press Save. Until then the inbox stays empty.</div>
+<div id="welcome" class="welcome" hidden><b>Welcome.</b> Add the shops that email you new releases, check your Discogs user, then press Save. Until then New releases stays empty.</div>
 <div id="mailcard"></div>
 
 <h2>Gmail access</h2>
-<p class="hint">Your Gmail address and an <b>app password</b> (made at myaccount.google.com/apppasswords, 16 letters, needs 2-step verification). The password is kept in the macOS Keychain, never in a file, and this page never shows it again. The tracker only reads your mail until you turn writing on elsewhere.</p>
+<p class="hint">Your Gmail address and an <b>app password</b> (made at myaccount.google.com/apppasswords, 16 letters, needs 2-step verification). The password is kept in the macOS Keychain, never in a file, and this page never shows it again. soundClaudio only reads your mail until you turn writing on elsewhere.</p>
 <div class="card" id="gmailbox" style="grid-template-columns:1fr 1fr">
   <div class="wide" id="gdone" hidden><b id="gwho"></b> <button id="gnew" type="button">New password</button></div>
   <div id="gform" class="wide" style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
@@ -55,7 +58,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
     <li>In Gmail, open Settings &gt; See all settings &gt; Filters and Blocked Addresses &gt; Create a new filter.</li>
     <li>In the From field, put the shop's address. One filter per shop, or several addresses separated by OR.</li>
     <li>Press Create filter, tick "Apply the label", choose New label, and name it exactly <code>&lt;prefix&gt;z_general</code> using the prefix you type below (for example <code>shop/z_general</code>; the slash makes it a nested label).</li>
-    <li>Also tick "Skip the Inbox" only if you want to read shop mail inside traClaudio only.</li>
+    <li>Also tick "Skip the Inbox" only if you want to read shop mail inside soundClaudio only.</li>
     <li>Press Create filter.</li>
     <li>Type the same prefix in the box below and press Save prefix.</li>
   </ol>
@@ -74,16 +77,16 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 <input id="word" aria-label="Personal word" style="max-width:260px">
 
 <h2>Discogs</h2>
-<p class="hint">Your Discogs user name: "Add to Discogs" on the Arrivals page writes to this collection. The Discogs token is set on the soundClaudio setup page (the same one the labels use).</p>
+<p class="hint">Your Discogs user name: "Add to Discogs" on the Deliveries page writes to this collection. The Discogs token is set on the soundClaudio setup page (the same one the labels use).</p>
 <input id="duser" aria-label="Discogs user" style="max-width:260px">
 
 <h2>History</h2>
-<p class="hint" id="histInfo">News history loaded back to …</p>
-<p class="hint"><a href="/tracker">Load more history from the News page</a></p>
+<p class="hint" id="histInfo">New releases history loaded back to …</p>
+<p class="hint"><a href="/tracker">Load more history from the New releases page</a></p>
 
-<h2>Labels app <span class="hint">(this computer only)</span></h2>
-<p class="hint">Address of the labClaudio app on the computer where you open this site. It is remembered in this browser only. Empty = no Labels button.</p>
-<input id="lurl" aria-label="Labels app address" style="max-width:360px" placeholder="http://127.0.0.1:8766">
+<h2>Print page <span class="hint">(this computer only)</span></h2>
+<p class="hint">Address of the soundClaudio Print page on the computer where you open this site. It is remembered in this browser only. Empty = no Print labels button.</p>
+<input id="lurl" aria-label="Print page address" style="max-width:360px" placeholder="http://127.0.0.1:8766">
 
 <div class="row"><button class="main" id="save" type="button">Save</button><span class="msg" id="msg" role="status"></span></div>
 
@@ -123,34 +126,44 @@ function collect() {
 function fill(st) {
   $("shops").innerHTML = ""; st.shops.forEach(s => $("shops").appendChild(shopCard(s)));
   $("labels").value = (st.tasteLabels || []).join("\n"); $("word").value = st.personalWord || ""; $("duser").value = st.discogsUser || "";
-  $("welcome").hidden = st.saved;
-  if (!st.saved) TrackerSetup.show($("mailcard"));
   guide(st);
 }
 let mailActive = false, mailChecked = false;
 function guide(st) {
   if (!mailChecked) return;                                     // wait for the Gmail status, or a connected user flashes "Connect your Gmail"
   const g = document.querySelector(".first-run"); if (g) g.remove();
-  TrackerFirstRun.show($("mailcard"), { saved: !!st.saved, shops: (st.shops || []).length, discogsUser: st.discogsUser || "", mail: mailActive });
+  const state = { saved: !!st.saved, shops: (st.shops || []).length, discogsUser: st.discogsUser || "", mail: mailActive };
+  // While the guide is on screen the "Welcome" box and the "Email access is not set up yet" card would say the same thing: show neither.
+  const guided = TrackerFirstRun.shouldShow(state);
+  const old = $("mailcard").querySelector(".setup-card"); if (old) old.remove();
+  $("welcome").hidden = guided || st.saved;
+  if (guided) TrackerFirstRun.show($("mailcard"), state, true);
+  else if (!st.saved) TrackerSetup.show($("mailcard"));
 }
 function gsay(t, kind) { $("gmsg").textContent = t; $("gmsg").className = "msg" + (kind ? " " + kind : ""); }
 function gshow(active, address) {                       // connected: one line and "New password"; otherwise the form
   $("gdone").hidden = !active; $("gform").style.display = active ? "none" : "grid";
-  if (active) { $("gwho").textContent = "✓ Connected as " + address; gsay(""); }
+  if (active) { $("gwho").textContent = "Gmail: " + address; gsay(""); }
   $("gcancel").hidden = true;
+}
+let gseq = 0;
+async function gcheck(address) {                        // a saved address is not a connection: log in once and say what Gmail answers
+  const my = ++gseq; gsay("Checking the connection…");
+  try { await gs("api_testMail", address); if (my === gseq) { $("gwho").textContent = "✓ Connected as " + address; gsay(""); } }
+  catch (e) { if (my === gseq) gsay(/AUTHENTICATIONFAILED|refused the login/i.test(e.message) ? "Gmail does not accept the saved app password. Make a new one at myaccount.google.com/apppasswords, then press New password." : e.message, "bad"); }
 }
 async function gstatus() {
   try { const m = await gs("api_mailStatus"); mailActive = !!m.active; mailChecked = true; if (m.address && !$("gaddr").value) $("gaddr").value = m.address;
     gshow(mailActive, m.address); if (!mailActive) gsay("Not connected yet.");
-    guide(await gs("api_getSettings")); } catch (e) { gsay(e.message, "bad"); }
+    guide(await gs("api_getSettings")); if (mailActive) gcheck(m.address); } catch (e) { gsay(e.message, "bad"); }
 }
-$("gnew").onclick = () => { $("gdone").hidden = true; $("gform").style.display = "grid"; $("gcancel").hidden = false; gsay("Your current password stays until the new one works."); $("gpass").focus(); };
+$("gnew").onclick = () => { gseq++; $("gdone").hidden = true; $("gform").style.display = "grid"; $("gcancel").hidden = false; gsay("Your current password stays until the new one works."); $("gpass").focus(); };
 $("gcancel").onclick = () => { $("gpass").value = ""; gstatus(); };
 $("gsave").onclick = async () => {
   ["gsave", "gcancel", "gnew"].forEach(i => $(i).disabled = true);
   gsay("Saving to the Keychain and logging in to Gmail (macOS may ask you to allow it)…");
   const pw = $("gpass").value; $("gpass").value = "";            // cleared at once, success or not
-  try { await gs("api_connectMail", $("gaddr").value, pw); await gstatus(); gsay("Connected: Gmail accepted the password.", "good"); }
+  try { await gs("api_connectMail", $("gaddr").value, pw); await gstatus(); gseq++; $("gwho").textContent = "✓ Connected as " + $("gaddr").value.trim(); gsay("Connected: Gmail accepted the password.", "good"); }
   catch (e) { gsay(e.message, "bad"); }
   ["gsave", "gcancel", "gnew"].forEach(i => $(i).disabled = false);
 };
@@ -161,7 +174,7 @@ $("save").onclick = async () => {
   try {
     const st = await gs("api_saveSettings", collect());
     const url = $("lurl").value.trim();
-    if (/^https?:\/\/\S+$/i.test(url) || url === "") localStorage.setItem(LS, url.replace(/\/+$/, "")); else throw new Error("The labels app address must start with http:// or https:// (or be empty).");
+    if (/^https?:\/\/\S+$/i.test(url) || url === "") localStorage.setItem(LS, url.replace(/\/+$/, "")); else throw new Error("The Print page address must start with http:// or https:// (or be empty).");
     fill(st); say("Saved.", "good");
   } catch (e) { say(e.message, "bad"); }
   $("save").disabled = false;

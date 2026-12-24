@@ -12,7 +12,7 @@
       return { phase: "running", text: st.kind === "apply" ? "Adding the new cards…" : "Checking Gmail for new mail (read only)…", canApply: false, token: null, cards: [] };
     var r = st.result && typeof st.result === "object" ? st.result : {};
     var cards = Array.isArray(r.cards) ? r.cards.filter(function (c) { return c && typeof c.title === "string"; }) : [];
-    if (r.status === "not_configured") return { phase: "setup", text: String(r.message || "Add at least one shop in Settings first."), canApply: false, token: null, cards: [] };
+    if (r.status === "not_configured") return { phase: "setup", text: String(r.message || "Add at least one shop in Shop settings first."), canApply: false, token: null, cards: [] };
     if (r.status !== "ok") return { phase: "error", text: String(r.message || "The mail check did not work."), canApply: false, token: null, cards: [] };
     var c = r.counts && typeof r.counts === "object" ? r.counts : {};
     var cardsNew = n(c.new_cards), orders = n(c.orders_new) + n(c.orders_moved) + n(c.cards_ordered);

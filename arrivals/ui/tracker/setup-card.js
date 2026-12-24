@@ -3,8 +3,8 @@
 (function (root) {
   "use strict";
   var MESSAGE = "Email access is not set up yet";
-  var TEXT = "Add your Gmail app password in Settings, under \"Gmail access\" (it is kept in the macOS Keychain). Until then nothing is read from or sent to your mailbox: " +
-    "the tracker shows what is already in it, and anything that needs email says so instead of failing.";
+  var TEXT = "Add your Gmail app password in Shop settings, under \"Gmail access\" (it is kept in the macOS Keychain). Until then nothing is read from or sent to your mailbox: " +
+    "soundClaudio shows what is already in it, and anything that needs email says so instead of failing.";
 
   function isNoMail(text) { return String(text == null ? "" : text).toLowerCase().indexOf(MESSAGE.toLowerCase()) >= 0; }
   function shouldShow(listResult) { return !!(listResult && listResult.setup === true); }

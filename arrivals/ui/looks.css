@@ -1,0 +1,103 @@
+/* The looks people can choose (Settings and the start page; picker in shell.js, saved in this browser as "sc.look").
+   Standard is the app without any rule of this file: every rule here is about a chosen look, the picker or a font (a test enforces it).
+   A look changes colours, letters and shapes, never what a page holds or how it works. White label is always light, Booth always dark.
+   Fonts: SIL Open Font License, texts in /ui/fonts/. A browser only fetches the ones the chosen look uses. */
+@font-face{font-family:"Archivo";font-weight:400 800;font-stretch:62% 125%;font-display:swap;src:url(/ui/fonts/archivo.woff2) format("woff2");unicode-range:U+0-FF,U+131,U+152-153,U+2BB-2BC,U+2C6,U+2DA,U+2DC,U+304,U+308,U+329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Archivo";font-weight:400 800;font-stretch:62% 125%;font-display:swap;src:url(/ui/fonts/archivo-ext.woff2) format("woff2");unicode-range:U+100-2BA,U+2BD-2C5,U+2C7-2CC,U+2CE-2D7,U+2DD-2FF,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:"Saira";font-weight:400 700;font-stretch:75% 125%;font-display:swap;src:url(/ui/fonts/saira.woff2) format("woff2");unicode-range:U+0-FF,U+131,U+152-153,U+2BB-2BC,U+2C6,U+2DA,U+2DC,U+304,U+308,U+329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Saira";font-weight:400 700;font-stretch:75% 125%;font-display:swap;src:url(/ui/fonts/saira-ext.woff2) format("woff2");unicode-range:U+100-2BA,U+2BD-2C5,U+2C7-2CC,U+2CE-2D7,U+2DD-2FF,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:"Courier Prime";font-weight:400;font-display:swap;src:url(/ui/fonts/courier-prime.woff2) format("woff2")}
+@font-face{font-family:"Courier Prime";font-weight:700;font-display:swap;src:url(/ui/fonts/courier-prime-bold.woff2) format("woff2")}
+
+/* ---- White label: cool board, one stamp-pad blue for everything written, red only where a stamp would land ---- */
+html:root[data-look="white"]{
+  --paper:#E3E7ED; --stock:#F9FAFB; --ink:#1B2470; --ink-2:#525A90; --rule:#BCC4DA; --accent:#BA2315; --accent-ink:#FFFFFF; --accent-soft:#F7DDD9;
+  --ok:#1D6640; --ok-soft:#DDEFE4; --warn:#835200; --warn-soft:#F6E9CB; --bad:#A81D13; --bad-soft:#F7DDD9; --shadow:none;
+  --labels:#BA2315; --labels-ink:#FFFFFF; --labels-soft:#F7DDD9; --tracker:#BA2315; --tracker-ink:#FFFFFF; --tracker-soft:#F7DDD9; --shelving:#BA2315; --shelving-ink:#FFFFFF; --shelving-soft:#F7DDD9;
+  --font:"Archivo",system-ui,-apple-system,"Segoe UI",sans-serif; --cond:"Archivo",system-ui,-apple-system,"Segoe UI",sans-serif; --typed:"Courier Prime","Courier New",monospace;
+  --r-xs:0; --r-sm:2px; --r-md:2px; --r-lg:2px; --groove-a:#1B2470; --groove-b:#27317F; color-scheme:light}
+/* ---- Booth: a plum faceplate, warm white print, an orange lamp for whatever is on ---- */
+html:root[data-look="booth"]{
+  --paper:#1B1521; --stock:#271F2F; --ink:#F6EDE6; --ink-2:#B6A8BB; --rule:#443850; --accent:#FF7A5B; --accent-ink:#2A0D05; --accent-soft:#4B2832;
+  --ok:#86D6A8; --ok-soft:#20382C; --warn:#F0C06A; --warn-soft:#41331D; --bad:#FF9C93; --bad-soft:#47201F; --shadow:0 1px 2px rgba(0,0,0,.5),0 8px 20px rgba(0,0,0,.35);
+  --labels:#FF7A5B; --labels-ink:#2A0D05; --labels-soft:#4B2832; --tracker:#FF7A5B; --tracker-ink:#2A0D05; --tracker-soft:#4B2832; --shelving:#FF7A5B; --shelving-ink:#2A0D05; --shelving-soft:#4B2832;
+  --font:"Saira",system-ui,-apple-system,"Segoe UI",sans-serif; --cond:"Saira",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --r-xs:1px; --r-sm:2px; --r-md:4px; --r-lg:6px; --groove-a:#120D17; --groove-b:#1F1826; --key:linear-gradient(#3A2F45,#2C2336); --well:#120D17; color-scheme:dark}
+
+/* ---- shapes: square corners instead of round ones ---- */
+html[data-look="white"] :is(.card,.btn,.btn.big,.seg,.seg2,.segc,.fchip,.chip,.xchip,.pill,.bpmbox>summary,.bpmpop,.search,.note,.toast,.tile,.fig,.todolist a,.cube,.pop,.mini,.wn-chip,.wn-btn,.wn-styles,.wn-star,.cv-img,.sc-results,.sc-s-group,.sc-s-tag,.sc-p-s,.sc-p-src,.sc-p-vids button,.sc-p-cover,.sc-p-media,.sleeve,.file,.f,.size,.msg,.tag,.cover,.coverlink,dialog),
+html[data-look="white"] :is(input:not([type="radio"],[type="checkbox"],[type="range"]),select,textarea),html[data-look="white"] .sc-nav .sc-q{border-radius:2px}
+html[data-look="booth"] :is(.card,.bpmpop,.fig,.cube,.pop,.wn-styles,.sc-results,.sc-s-group,.file,.size,.toast,dialog){border-radius:6px}
+html[data-look="booth"] :is(.btn,.btn.big,.seg,.seg2,.segc,.fchip,.chip,.xchip,.pill,.bpmbox>summary,.search,.note,.todolist a,.mini,.wn-chip,.wn-btn,.wn-star,.cv-img,.sc-s-tag,.sc-p-s,.sc-p-b,.sc-p-src,.sc-p-vids button,.sc-p-cover,.sc-p-media,.sleeve,.round,.cover,.coverlink,.msg,.tag),
+html[data-look="booth"] :is(input:not([type="radio"],[type="checkbox"],[type="range"]),select,textarea),html[data-look="booth"] .sc-nav .sc-q{border-radius:4px}
+
+html[data-look="white"] :is(button,details,pre,.side,.notice,.unit,.cell,.welcome,.src):not(.round,.sc-p-b,.sc-p-play,.sc-btn-play,.tapbtn){border-radius:2px}
+html[data-look="booth"] :is(button,pre,.notice,.cell,.src):not(.tapbtn){border-radius:4px}
+html[data-look="booth"] :is(details,.side,.unit,.welcome){border-radius:6px}
+html[data-look="white"] tbody td:first-child{border-radius:2px 0 0 2px}html[data-look="white"] tbody td:last-child{border-radius:0 2px 2px 0}
+html[data-look="booth"] tbody td:first-child{border-radius:4px 0 0 4px}html[data-look="booth"] tbody td:last-child{border-radius:0 4px 4px 0}
+
+/* ---- letters ---- */
+html[data-look="white"] :is(h1,.sc-brand){font-weight:800;font-stretch:120%;letter-spacing:-.02em}
+html[data-look="white"] h2{font-weight:700;font-stretch:112%;letter-spacing:-.01em}
+html[data-look="white"] :is(.num,.sc-s-mine .sc-s-tag,.sc-count,.sc-p-tracks b,.sc-p-pos,.sc-p-pv,.sc-p-scrub,.wn-c-bpm,.wn-pos){font-family:var(--typed);font-weight:700;letter-spacing:-.01em}
+html[data-look="booth"] :is(h1,.sc-brand){font-weight:500;font-stretch:112%}
+html[data-look="booth"] h2{font-weight:500;font-stretch:108%}
+html[data-look="booth"] .num{font-weight:600}
+html[data-look="white"] .sc-ico{stroke-width:2.4;stroke-linecap:butt}
+html[data-look="booth"] .sc-ico{stroke-width:1.6;stroke-linecap:square;stroke-linejoin:miter}
+
+/* ---- the bar ---- */
+html[data-look="white"] .sc-nav{align-items:center;border-bottom:2px solid var(--ink)}
+html[data-look="white"] .sc-nav .sc-tabs{align-items:center}
+html[data-look="white"] .sc-nav .sc-tab{border:0;border-radius:0;background:none;font-weight:600;font-stretch:108%;letter-spacing:0}
+html[data-look="white"] .sc-nav .sc-tab::before{display:none}
+html[data-look="white"] .sc-nav .sc-tab[aria-current="page"]{color:var(--accent)}
+html[data-look="white"] .sc-nav .sc-tab[aria-current="page"]::after{content:"";position:absolute;inset:7px 2px;border:2px solid var(--accent);transform:rotate(-1.5deg);pointer-events:none}   /* the stamp */
+html[data-look="booth"] .sc-nav{align-items:center;border-bottom:0;padding-bottom:9px;padding-top:3px;
+  background:radial-gradient(circle,var(--ink-2) 1px,transparent 1.4px) 0 100%/7px 4px repeat-x,radial-gradient(circle,var(--ink-2) 1px,transparent 1.4px) 0 calc(100% - 4px)/7.5px 4px repeat-x,linear-gradient(#342A3E,#271F2F)}   /* strobe dots, as on the edge of a platter */
+html[data-look="booth"] .sc-nav .sc-tabs{align-items:center;gap:6px}
+html[data-look="booth"] .sc-nav .sc-tab{height:38px;box-sizing:border-box;padding-top:0;padding-bottom:0;border:1px solid var(--rule);border-radius:4px;background:var(--key);font-weight:500}
+html[data-look="booth"] .sc-nav .sc-tab::before{display:none}
+html[data-look="booth"] .sc-nav .sc-tab[aria-current="page"]{padding-top:0;border:1px solid var(--rule);background:var(--well);box-shadow:inset 0 -3px 0 var(--accent),0 6px 16px -8px var(--accent)}
+
+@media (max-width:640px){html[data-look="white"] .sc-nav .sc-tab{padding-left:7px;padding-right:7px;font-size:13px;font-stretch:88%;gap:5px}
+  html[data-look="booth"] .sc-nav .sc-tab{padding-left:7px;padding-right:7px;font-size:13px;font-stretch:85%;gap:5px}html[data-look="booth"] .sc-nav .sc-tabs{gap:3px}}
+
+/* ---- buttons, switches, chips ---- */
+html[data-look="white"] :is(.btn,.mini,.wn-btn,.sc-p-b,.sc-p-s):not(.primary,.o,.link,.sc-p-play){border-color:var(--ink)}
+html[data-look="white"] :is(.btn,.mini,.seg button,.seg2 button,.segc button){font-weight:600;font-stretch:104%}
+html[data-look="white"] :is(.seg,.seg2,.segc,.cube,.fig){border-color:var(--ink)}
+html[data-look="booth"] :is(.btn,.mini,.wn-btn,.sc-p-b,.sc-p-s):not(.primary,.o,.link,.sc-p-play,[aria-pressed="true"]){background:var(--key)}
+html[data-look="booth"] :is(.seg,.seg2,.segc) button[aria-pressed="true"]{background:var(--well);color:var(--ink);box-shadow:inset 0 -3px 0 var(--accent)}
+html[data-look="booth"] :is(.fchip,.chip,.xchip)[aria-pressed="true"]{background:var(--well);color:var(--ink);border-color:var(--accent);box-shadow:inset 0 2px 0 var(--accent)}
+html[data-look="booth"] .round{background:var(--accent);color:var(--accent-ink)}
+/* crates: the second unit is told apart by a tint of the page, not by the red or the orange, which mean "this one" */
+html[data-look="white"] .cube.u1{background:#D9DFEC}
+html[data-look="booth"] .cube.u1{background:#372C42}
+html[data-look="white"] .cube .code{font-family:var(--typed)}
+/* how full a crate is, as a level meter */
+html[data-look="white"] .cube .bar,html[data-look="white"] .cube .bar b{border-radius:0}
+html[data-look="booth"] .cube .bar{height:7px;border-radius:1px;-webkit-mask:repeating-linear-gradient(90deg,#000 0 6px,transparent 6px 8px);mask:repeating-linear-gradient(90deg,#000 0 6px,transparent 6px 8px)}
+/* pitch and position as a fader (Booth) or a line with a stamp on it (White label) */
+html[data-look="booth"] .sc-player input[type="range"]{-webkit-appearance:none;appearance:none;height:26px;background:linear-gradient(var(--well),var(--well)) center/100% 5px no-repeat}
+html[data-look="booth"] .sc-player input[type="range"]::-webkit-slider-thumb{-webkit-appearance:none;width:13px;height:24px;border-radius:2px;background:linear-gradient(90deg,#CFC6CE 45%,var(--accent) 45% 58%,#CFC6CE 58%)}
+html[data-look="booth"] .sc-player input[type="range"]::-moz-range-thumb{width:13px;height:24px;border:0;border-radius:2px;background:linear-gradient(90deg,#CFC6CE 45%,var(--accent) 45% 58%,#CFC6CE 58%)}
+html[data-look="white"] .sc-player input[type="range"]{-webkit-appearance:none;appearance:none;height:22px;background:linear-gradient(var(--ink),var(--ink)) center/100% 2px no-repeat}
+html[data-look="white"] .sc-player input[type="range"]::-webkit-slider-thumb{-webkit-appearance:none;width:15px;height:15px;border-radius:50%;background:var(--accent)}
+html[data-look="white"] .sc-player input[type="range"]::-moz-range-thumb{width:15px;height:15px;border:0;border-radius:50%;background:var(--accent)}
+
+/* ---- the picker ---- */
+.sc-looks{border:0;margin:0;padding:0;min-width:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}
+.sc-looks-legend{padding:0;margin:0 0 8px;font:600 18px/1.2 var(--cond)}
+.sc-look{position:relative;display:grid;grid-template-columns:auto 1fr;gap:2px 10px;align-content:start;padding:10px 12px;border:1px solid var(--rule);border-radius:var(--r-md,8px);background:var(--stock);color:var(--ink);cursor:pointer}
+.sc-look:hover{border-color:var(--ink-2)}
+.sc-look:has(input:checked){border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.sc-look:has(input:focus-visible){outline:2px solid var(--accent);outline-offset:2px}
+.sc-look input{margin:3px 0 0;accent-color:var(--accent)}
+.sc-look small{grid-column:2;color:var(--ink-2);font-size:12px}
+.sc-look-sw{grid-column:1/-1;display:flex;height:30px;margin-bottom:8px;border:1px solid var(--rule);overflow:hidden}
+.sc-look-sw i{flex:1}.sc-look-sw i:first-child{flex:3}.sc-look-sw i:nth-child(2){flex:2}
+.sc-look-sw i:nth-child(1){background:linear-gradient(90deg,#F2F1EC 50%,#141519 50%)}.sc-look-sw i:nth-child(2){background:linear-gradient(90deg,#17181B 50%,#ECEDEF 50%)}.sc-look-sw i:nth-child(3){background:linear-gradient(90deg,#0B6B6B 50%,#5CD0C8 50%)}
+.sc-look-white i:nth-child(1){background:#E3E7ED}.sc-look-white i:nth-child(2){background:#1B2470}.sc-look-white i:nth-child(3){background:#BA2315}
+.sc-look-booth i:nth-child(1){background:#1B1521}.sc-look-booth i:nth-child(2){background:#F6EDE6}.sc-look-booth i:nth-child(3){background:#FF7A5B}

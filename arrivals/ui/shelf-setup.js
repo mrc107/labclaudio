@@ -81,11 +81,11 @@
     var errs = [], seen = {}, unitsOk = true;
     function bad(field, message) { errs.push({ field: field, message: message }); }
     if (!isInt(st.capacity, LIMITS.capacity[0], LIMITS.capacity[1])) bad("capacity", "Records per crate must be a whole number from 20 to 120.");
-    if (!Array.isArray(st.units) || st.units.length < 1 || st.units.length > 10) { bad("units", "A shelf set-up has 1 to 10 units."); return errs; }
+    if (!Array.isArray(st.units) || st.units.length < 1 || st.units.length > 10) { bad("units", "A shelf set-up has 1 to 10 shelves."); return errs; }
     st.units.forEach(function (u, i) {
-      var label = "Unit " + (u.name || i + 1);
-      if (typeof u.name !== "string" || !NAME_OK.test(u.name)) { bad("unit-" + i + "-name", "Unit " + (i + 1) + ": the name must be 1 to 4 letters or digits, ending in a letter."); unitsOk = false; }
-      else if (seen[u.name]) { bad("unit-" + i + "-name", "The unit name " + u.name + " is used twice."); unitsOk = false; }
+      var label = "Shelf " + (u.name || i + 1);
+      if (typeof u.name !== "string" || !NAME_OK.test(u.name)) { bad("unit-" + i + "-name", "Shelf " + (i + 1) + ": the name must be 1 to 4 letters or digits, ending in a letter."); unitsOk = false; }
+      else if (seen[u.name]) { bad("unit-" + i + "-name", "The shelf name " + u.name + " is used twice."); unitsOk = false; }
       else seen[u.name] = 1;
       if (!isInt(u.cols, 1, 8)) { bad("unit-" + i + "-cols", label + ": columns must be a whole number from 1 to 8."); unitsOk = false; }
       if (!isInt(u.rows, 1, 8)) { bad("unit-" + i + "-rows", label + ": rows must be a whole number from 1 to 8."); unitsOk = false; }
@@ -95,10 +95,10 @@
     if (na && na.on) {
       if (unitsOk) {
         var codes = cubeCodes(st.units);
-        if (codes.length < 2) bad("newCube", "A new-arrivals crate needs at least two crates in total.");
-        else if (codes.indexOf(na.cube) < 0) bad("newCube", "The new-arrivals crate must be one of your crates, e.g. " + codes[0] + ".");
+        if (codes.length < 2) bad("newCube", "A crate for records to file needs at least two crates in total.");
+        else if (codes.indexOf(na.cube) < 0) bad("newCube", "The crate for records to file must be one of your crates, e.g. " + codes[0] + ".");
       }
-      if (!isInt(na.count, LIMITS.newCount[0], LIMITS.newCount[1])) bad("newCount", "The number of new arrivals must be a whole number from 0 to 120.");
+      if (!isInt(na.count, LIMITS.newCount[0], LIMITS.newCount[1])) bad("newCount", "The number of records to file must be a whole number from 0 to 120.");
     }
     return errs;
   }

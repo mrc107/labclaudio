@@ -1,6 +1,6 @@
-# Add to Bandcamp cart (claudiOrg)
+# Add to Bandcamp cart (Shelves)
 
-**What it does.** In claudiOrg, the toolbar button **Add to Bandcamp cart** takes the releases you selected (or, with nothing
+**What it does.** On the Shelves page, the toolbar button **Add to Bandcamp cart** takes the releases you selected (or, with nothing
 selected in Releases / Tracks, the releases your filters show), finds their album pages on Bandcamp, and puts them in your
 Bandcamp cart. **Nothing is ever bought.** The helper only presses *Buy Digital Album* (which just opens Bandcamp's own purchase
 dialog) and *Add to cart*. You open the cart on bandcamp.com and check out yourself.
@@ -34,11 +34,11 @@ dialog) and *Add to cart*. You open the cart on bandcamp.com and check out yours
 ## Login and human checks
 
 Log in to Bandcamp **in the Bandcamp cart window** (the first time the run pauses and says so, and shows the login page).
-Press **Continue** in the claudiOrg dialog afterwards. "Continue" without logging in adds to a guest cart; whether Bandcamp
+Press **Continue** in the Shelves dialog afterwards. "Continue" without logging in adds to a guest cart; whether Bandcamp
 merges a guest cart into your account on login is **not verified**. A "verify you are human" page pauses the run the same
 way. Our code never reads, stores or sends cookies or credentials; the web view talks to Bandcamp with its own session.
-The app runs its windows in pywebview's private mode, so the login lasts until you quit the app; closing only the Bandcamp
-cart window loses it as well.
+You stay logged in after closing the cart window or quitting the app, until you log out on Bandcamp or Bandcamp ends the login itself.
+The login is kept by the Mac's web view, for this app only. Other sites are forgotten each time the app starts (`macapp/webdata.py`).
 
 ## Safety rules built in
 

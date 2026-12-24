@@ -24,6 +24,7 @@ body{margin:0;background:var(--paper);color:var(--ink);font:14px/1.45 var(--font
 .rowsec{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
 @media (max-width:600px){.rowsec{grid-template-columns:1fr}}
 </style>
+<link rel="stylesheet" href="/ui/looks.css">
 </head>
 <body class="sc-scope sc-base">
 <div class="cols">
@@ -35,14 +36,14 @@ body{margin:0;background:var(--paper);color:var(--ink);font:14px/1.45 var(--font
   <header><h1>soundClaudio design preview</h1><p class="muted theme-name"></p></header>
 
   <div><h2>Navigation (shell.js)</h2>
-    <div class="frame"><header class="sc-nav nav-slot"></header><div style="padding:14px" class="muted">Page content. Crate-divider tabs, the current section highlighted, traClaudio disabled until it exists.</div></div>
+    <div class="frame"><header class="sc-nav nav-slot"></header><div style="padding:14px" class="muted">Page content. Five crate-divider tabs with a line icon beside each word, the current one highlighted.</div></div>
     <p class="muted" style="margin-top:6px">Try: Tab to focus a tab, then Left / Right / Home / End.</p></div>
 
   <div><h2>Section colours</h2>
     <div class="rowsec">
-      <div class="card" data-section="labels" style="padding:12px;display:grid;gap:10px"><span class="sc-sticker">Labels</span><button class="btn primary">Make labels</button><div class="sc-needle" style="--p:60" role="progressbar" aria-label="Labels progress" aria-valuenow="60" aria-valuemin="0" aria-valuemax="100"><i></i><b></b></div></div>
-      <div class="card" data-section="tracker" style="padding:12px;display:grid;gap:10px"><span class="sc-sticker">traClaudio</span><button class="btn primary">Log arrival</button><div class="sc-needle" style="--p:35" role="progressbar" aria-label="Tracker progress" aria-valuenow="35" aria-valuemin="0" aria-valuemax="100"><i></i><b></b></div></div>
-      <div class="card" data-section="shelving" style="padding:12px;display:grid;gap:10px"><span class="sc-sticker">claudiOrg</span><button class="btn primary">Plan shelves</button><div class="sc-needle" style="--p:80" role="progressbar" aria-label="Shelving progress" aria-valuenow="80" aria-valuemin="0" aria-valuemax="100"><i></i><b></b></div></div>
+      <div class="card" data-section="labels" style="padding:12px;display:grid;gap:10px"><span class="sc-sticker">Print</span><button class="btn primary">Make labels</button><div class="sc-needle" style="--p:60" role="progressbar" aria-label="Labels progress" aria-valuenow="60" aria-valuemin="0" aria-valuemax="100"><i></i><b></b></div></div>
+      <div class="card" data-section="tracker" style="padding:12px;display:grid;gap:10px"><span class="sc-sticker">Shops</span><button class="btn primary">Log arrival</button><div class="sc-needle" style="--p:35" role="progressbar" aria-label="Tracker progress" aria-valuenow="35" aria-valuemin="0" aria-valuemax="100"><i></i><b></b></div></div>
+      <div class="card" data-section="shelving" style="padding:12px;display:grid;gap:10px"><span class="sc-sticker">Shelves</span><button class="btn primary">Plan shelves</button><div class="sc-needle" style="--p:80" role="progressbar" aria-label="Shelving progress" aria-valuenow="80" aria-valuemin="0" aria-valuemax="100"><i></i><b></b></div></div>
     </div></div>
 
   <div><h2>Tokens</h2>
@@ -52,9 +53,9 @@ body{margin:0;background:var(--paper);color:var(--ink);font:14px/1.45 var(--font
     <div class="logos">
       <figure><svg width="128" height="128" aria-hidden="true"><use href="/ui/logo.svg#sc-mark"/></svg>soundClaudio 128</figure>
       <figure><svg width="16" height="16" aria-hidden="true"><use href="/ui/logo.svg#sc-mark"/></svg>16</figure>
-      <figure><svg width="64" height="64" aria-hidden="true"><use href="/ui/logo.svg#sc-labels"/></svg>Labels</figure>
-      <figure><svg width="64" height="64" aria-hidden="true"><use href="/ui/logo.svg#sc-tracker"/></svg>traClaudio</figure>
-      <figure><svg width="64" height="64" aria-hidden="true"><use href="/ui/logo.svg#sc-shelving"/></svg>claudiOrg</figure>
+      <figure><svg width="64" height="64" aria-hidden="true"><use href="/ui/logo.svg#sc-labels"/></svg>Print</figure>
+      <figure><svg width="64" height="64" aria-hidden="true"><use href="/ui/logo.svg#sc-tracker"/></svg>Shops</figure>
+      <figure><svg width="64" height="64" aria-hidden="true"><use href="/ui/logo.svg#sc-shelving"/></svg>Shelves</figure>
       <figure><svg width="16" height="16" aria-hidden="true"><use href="/ui/logo.svg#sc-labels"/></svg><svg width="16" height="16" aria-hidden="true"><use href="/ui/logo.svg#sc-tracker"/></svg><svg width="16" height="16" aria-hidden="true"><use href="/ui/logo.svg#sc-shelving"/></svg>16</figure>
     </div></div>
 
@@ -99,7 +100,7 @@ body{margin:0;background:var(--paper);color:var(--ink);font:14px/1.45 var(--font
     <div class="win" style="margin-top:12px"><div class="bar">Dialog</div><div class="body"><h2>Save these settings?</h2><p class="muted">Dialogs are stock cards with a quiet title bar.</p></div><div class="foot"><button class="btn">Cancel</button><button class="btn primary">Save</button></div></div></div>
 </template>
 
-<script src="/ui/shell.js" data-current="labels"></script>
+<script src="/ui/shell.js" data-current="collection"></script>
 <script>
 (function(){
   var toks=[["--paper","paper"],["--stock","stock"],["--ink","ink"],["--ink-2","ink-2"],["--rule","rule"],["--accent","accent"],["--ok","ok"],["--warn","warn"],["--bad","bad"],["--labels","labels"],["--tracker","tracker"],["--shelving","shelving"]];
@@ -107,7 +108,7 @@ body{margin:0;background:var(--paper);color:var(--ink);font:14px/1.45 var(--font
     var host=document.getElementById("p-"+t);
     host.appendChild(document.getElementById("tpl").content.cloneNode(true));
     host.querySelector(".theme-name").textContent=t+" theme";
-    host.querySelector(".nav-slot").innerHTML=SoundShell.html("shelving");
+    host.querySelector(".nav-slot").innerHTML=SoundShell.html("shelves");
     var cs=getComputedStyle(host), row=host.querySelector(".sw-row");
     toks.forEach(function(k){var v=cs.getPropertyValue(k[0]).trim();var d=document.createElement("div");d.className="sw";d.innerHTML='<i style="background:'+v+'"></i><b>'+k[1]+'</b><span class="muted num">'+v+'</span>';row.appendChild(d);});
     host.querySelectorAll(".sc-btn-play.pause").forEach(function(b){b.addEventListener("click",function(){var on=b.getAttribute("aria-pressed")==="true";b.setAttribute("aria-pressed",!on);b.classList.toggle("on",!on);});});

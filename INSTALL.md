@@ -1,7 +1,7 @@
-# Installing labClaudio the manual way (older Macs: macOS 10.13 – 14)
+# Installing soundClaudio the manual way (older Macs: macOS 10.13 – 14)
 
 **Most people do not need this guide.** The **Install labClaudio** app works on every Mac from macOS 10.13 on, with no Terminal:
-see the [README](README.md#install-the-main-way-about-5-minutes) or [INSTALL-APP.md](INSTALL-APP.md).
+see the [README](README.md#older-macs-before-macos-12) or [INSTALL-APP.md](INSTALL-APP.md).
 
 Use this manual package only if the app does not work on your Mac. It is made for **macOS 10.13 High Sierra up to macOS 14 Sonoma**
 (including **macOS 13 Ventura**), Intel or Apple Silicon. It needs Python 3.12 from python.org and a few Terminal steps, but no Homebrew and no Docker.
@@ -11,7 +11,7 @@ Use this manual package only if the app does not work on your Mac. It is made fo
 
 | Your Mac | File (from <https://github.com/mrc107/labclaudio/releases/latest>) |
 |---|---|
-| Any Mac with macOS 10.13 or later: **the normal way** | `Install-labClaudio-<version>.zip` (the app, [INSTALL-APP.md](INSTALL-APP.md)) |
+| Any Mac with macOS 10.13 or later: **the installer app** | `Install-labClaudio-<version>.zip` (the app, [INSTALL-APP.md](INSTALL-APP.md)) |
 | macOS 10.13 – 14 (High Sierra … Sonoma), Intel or Apple Silicon, **when the app does not work** | **`labClaudio-legacy-<version>.zip`** ← this guide |
 
 To check your macOS version: Apple menu > **About This Mac**.
@@ -60,7 +60,7 @@ A shorter version of these steps is in `legacy/INSTALL.txt` (inside the zip).
 
 ## 4. Running it again, updating, removing
 * **Run the installer again** at any time: finished steps are recognised and skipped; files it replaces are copied to `<name>.bak_<time>` first.
-* **Coming from djadmin-labels (the old name)?** The installer moves your settings and token to the new places (with dated backups), stops the old
+* **Coming from an older version?** The installer moves your settings and token to the new places (with dated backups), stops the old
   service `local.djadmin.labels` and archives its plist, then installs the new one. The old places are still read if something is left there.
 * **Update:** download the newer zip, unzip it next to the old folder, copy `labclaudio.toml`, your `records_v*.csv`, `rpm_sides.csv`, `shelf/shelf_plan.csv` and
   `arrivals/bpm_overrides.csv` from the old folder into the new one (same places), then run the new folder's installer (it re-points the service to the new folder).

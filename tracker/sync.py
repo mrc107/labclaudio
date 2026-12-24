@@ -358,7 +358,7 @@ class SyncEngine:
                 order_q = "in:sent (" + " OR ".join("to:" + s["email"] for s in mail_shops) + ")"
             if not promo_q and not order_q:
                 out["status"] = "not_configured"
-                out["message"] = "Nothing to sync: add at least one shop in Settings."
+                out["message"] = "Nothing to sync: add at least one shop in Shop settings."
                 return out
             new_state = json.loads(json.dumps({"promos": state.get("promos") or {}, "orders": state.get("orders") or {}}))
             fetched = {}

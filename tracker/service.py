@@ -4,11 +4,16 @@ The database lives in <Application Support>/soundClaudio/tracker/tracker.db (sto
 overrides it (tests). The store itself refuses iCloud / Documents / Desktop paths. Mail client: built from the saved address (Settings > Gmail access), else mail=None: calls that need
 Gmail answer "Email access is not set up yet". Standard library only.
 """
+import sys
 import threading
+from pathlib import Path
 
 from . import api as _api
 from . import keychain as _kc
 from . import store as _store
+
+sys.path.append(str(Path(__file__).resolve().parent.parent))
+import demo  # noqa: E402  the demo copy (LABCLAUDIO_DEMO=1)
 
 _LOCK = threading.Lock()
 _API = None
@@ -24,6 +29,9 @@ def get_api():
     if _API is None:
         with _LOCK:
             if _API is None:
+                if demo.ON:                                          # the demo copy has no mailbox and never opens the Keychain
+                    _API = _api.Api(_store.Store())
+                    return _API
                 made = _api.Api(_store.Store(), mail=None, keychain=_keychain())
                 made.restore_mail()
                 _API = made

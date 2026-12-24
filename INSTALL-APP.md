@@ -1,7 +1,7 @@
 # The installer app, screen by screen
 
-The steps to install labClaudio (download, unzip, open, press Install, paste your token) are in the
-**[README](README.md#install-the-main-way-about-5-minutes)**. This page only adds what the README does not say:
+The steps to install soundClaudio with this installer (download, unzip, open, press Install, paste your token) are in the
+**[README](README.md#older-macs-before-macos-12)**. This page only adds what the README does not say:
 what each installer screen shows, and what to do if a step fails.
 
 ## The screens
@@ -10,12 +10,12 @@ what each installer screen shows, and what to do if a step fails.
    Shows the **Install folder** (`~/labClaudio`; keep it) and an **Install** button. A progress bar runs through six steps (about a minute):
    program files, Python, settings, starter files, background service, check.
    * **If a step fails**, a **Try again** button appears. Press it; if it fails again, see the [troubleshooting table](README.md#troubleshooting).
-   * **If labClaudio is already installed in another folder**, the page asks **Keep the current install** (changes nothing) or
+   * **If soundClaudio is already installed in another folder**, the page asks **Keep the current install** (changes nothing) or
      **Switch to this folder** (the background service then uses the folder shown).
 2. **Your details.** **Open Discogs**, the box **Paste your token** (checked at once: *"Logged in as …"*), **Label size**, an optional
    *Also set up measuring BPMs with the microphone* tick box, **Finish and start**, and **Skip Discogs for now** (add the token later by
    opening the installer again).
-3. **All set.** *"labClaudio is running."* **Open labClaudio**, **Open my collection**, **Close installer**.
+3. **All set.** *"soundClaudio is running."* **Open soundClaudio**, **Open my collection**, **Close installer**.
 
 ## What it does on your Mac
 
@@ -34,4 +34,4 @@ The file `Install-labClaudio-<version>.zip.sha256` next to the zip holds its che
 (`shasum -a 256` computes the SHA-256 fingerprint of a file.)
 
 Update, repair and uninstall: see the [README](README.md#update-or-repair).
-Upgrading from the old name: [Coming from the old version](README.md#coming-from-the-old-version-djadmin-labels).
+Upgrading from an older version: [Coming from the old version](README.md#coming-from-the-old-version).

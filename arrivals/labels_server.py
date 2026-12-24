@@ -14,7 +14,7 @@ The Arrivi page (Apps Script, in your browser) POSTs the Discogs release IDs it 
     POST /bpm/analyze           body = WAV clip from the page -> {"bpm", "confidence", "alternatives"}  (~/coding/bpm-listen)
     POST /bpm/save {id,pos,bpm,source?} -> bpm_overrides.csv, the records file and the Discogs BPM field, source "tap", "mic", "manual" or "checked" (confirmed or corrected after a warning)
                                   (arrivals.py set-bpm: backups, atomic; a more precise BPM already on record is kept)
-    GET  /, /collection, /make  -> the app (ui/app.html, one page: New arrivals, Collection, Make labels); /make?ids=..&src=.. still works
+    GET  /, /collection, /print, /make  -> the app (ui/app.html, one page: Collection, Add records, Print, Make labels); /make?ids=..&src=.. still works
     GET  /classic, /classic/collection, /classic/make -> the previous plain pages (kept as a fallback)
     GET  /collection            -> (classic) standalone page: the whole collection, newest additions first, tick boxes -> /make
     GET  /bpm/tracks?ids=a,b    -> {"tracks": [...]}  BPM editor list (current BPM + source per track)
@@ -29,6 +29,7 @@ The Arrivi page (Apps Script, in your browser) POSTs the Discogs release IDs it 
     GET  /ui/sound.css, /ui/nav.css, /ui/shell.js, /ui/logo.svg, /design, /shelves/setup, /ui/shelf-setup.js -> shared look (DESIGN.md): tokens + motifs, nav bar, logo marks, preview page
     GET  /setup                 -> first-run page (ui/setup.html): Discogs token + label size
     GET  /setup/state           -> {"needs_setup", "has_token", "user", "data", "format"}  (never the token)
+    POST /setup/youtube {key} -> {"ok"}: checks a YouTube key and keeps it in the Keychain (search for records without a player)
     POST /setup/token {token, format?, check_only?} -> {"ok", "user"}: checks the token with Discogs; unless check_only, saves it
                                   (config dir discogs.yaml, mode 600) + [discogs] user / [labels] format, and reloads them here (no restart)
     GET  /shelves/data          -> the shelf map; {"cubes": [], "releases": {}, "needs_setup": true} when there is no plan yet
@@ -50,6 +51,7 @@ or script.google.com) are answered. `run` itself already backs up and writes ato
 """
 import csv
 import datetime as dt
+import html
 import json
 import os
 import re
@@ -59,6 +61,9 @@ import sys
 import tempfile
 import threading
 import time
+import unicodedata
+import urllib.error
+import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
@@ -74,10 +79,13 @@ import tempo_profile as TP                    # noqa: E402  learned tempo guide 
 import label_store as LS                      # noqa: E402  stored labels (labels_store/<format>/<id>.pdf)
 import rpm_sides as RS                        # noqa: E402  side speeds of "33/45" releases (wide89/release)
 import labclaudio_config as C                 # noqa: E402
+import demo                                   # noqa: E402  the demo copy (LABCLAUDIO_DEMO=1): what is switched off
 import venvs                                  # noqa: E402  Python environments outside the repo
+import youtube_find as YT                      # noqa: E402  YouTube search for records without a player
 import bandcamp_lookup as BL                  # noqa: E402  Bandcamp album URLs for the cart helper (cache + URL check)
 import layout as SL                           # noqa: E402  shelf/layout.py: shelf_layout.json (arrivals.py put shelf/ on sys.path)
 import planner as SP                          # noqa: E402  shelf/planner.py: plan any layout, pins, dry run / apply
+import pairings as PR                         # noqa: E402  good pairings for "What next?" (pairings.json)
 import digital as DG                          # noqa: E402  digital collection: Rekordbox files per release (read-only child process)
 PORT = int(os.environ.get("LABCLAUDIO_PORT") or C.get("service", "port"))   # the Mac app may pick the port
 BPM_LISTEN = C.path("paths", "bpm_listen")    # folder with bpm_listen.py and its own .venv: librosa stays out of this one
@@ -220,7 +228,7 @@ $("spdsave").onclick=async()=>{$("spdsave").disabled=true;
 </script>"""
 
 
-HOME_PAGE = r"""<!doctype html><meta charset=utf-8><title>labClaudio · soundClaudio</title>
+HOME_PAGE = r"""<!doctype html><meta charset=utf-8><title>soundClaudio</title>
 <style>body{font:15px -apple-system,system-ui,sans-serif;margin:32px;max-width:720px;color:#222}
 textarea{font:inherit;width:100%;height:90px;padding:8px}button{font:inherit;padding:8px 16px;cursor:pointer}</style>
 <style>.nav{margin:0 0 18px}.nav a{margin-right:6px}</style>
@@ -234,7 +242,7 @@ if(ids.length)location.href="/make?ids="+ids.join(",");};
 </script>"""
 
 
-COLLECTION_PAGE = r"""<!doctype html><meta charset=utf-8><title>Collection · labClaudio · soundClaudio</title>
+COLLECTION_PAGE = r"""<!doctype html><meta charset=utf-8><title>Collection · soundClaudio</title>
 <style>body{font:14px -apple-system,system-ui,sans-serif;margin:24px;max-width:1100px;color:#222}.nav a{margin-right:6px}
 table{border-collapse:collapse;width:100%}td,th{padding:5px 8px;border-bottom:1px solid #eee;text-align:left;vertical-align:top}th{font-size:12px;color:#555;position:sticky;top:0;background:#fff}
 button{font:inherit;padding:7px 14px;cursor:pointer;margin:2px 6px 2px 0}input[type=search]{font:inherit;padding:6px;width:260px}
@@ -280,11 +288,12 @@ load();
 
 
 def shelf_info():
-    """discogs_id -> (print_order, 'cube·pos') from shelf/shelf_plan.csv; empty when the plan is missing."""
+    """discogs_id -> (print_order, 'crate code·position') from shelf/shelf_plan.csv; empty when the plan is missing.
+    The crate code is the one the Shelves page shows (unit + column . row, e.g. C1.1); the print order is untouched."""
     import csv
     try:
         with open(A.SHELF_PLAN, newline="", encoding="utf-8") as fh:
-            return {r["discogs_id"]: (int(r["print_order"] or 10**9), f'{r["cube"]}{r["unit"]}·{r["pos_in_cube"]}') for r in csv.DictReader(fh)}
+            return {r["discogs_id"]: (int(r["print_order"] or 10**9), f'{r["unit"]}{r["col"]}.{r["row"]}·{r["pos_in_cube"]}') for r in csv.DictReader(fh)}
     except (OSError, KeyError, ValueError):
         return {}
 
@@ -295,7 +304,7 @@ def enrich(data):
     items = []
     for it in data.get("items", []):
         o, sp = shelf.get(it["id"], (10**9, ""))
-        items.append(dict(it, order=o, shelf=sp, store="stored" if store.pdf(it["id"]).exists() else "none"))
+        items.append(dict(it, order=o, shelf=sp, cube=sp.split("·")[0], store="stored" if store.pdf(it["id"]).exists() else "none"))   # cube: the crate code alone, "" when the shelves are not set up
     return dict(data, items=items)
 
 
@@ -314,7 +323,7 @@ def shelves_data():
     recs = {}
     rec = A.newest_records()
     for r in (csv.DictReader(open(rec, newline="", encoding="utf-8")) if rec else []):
-        d = recs.setdefault(r["discogs_id"], {"genres": r["genres"], "tracks": []})
+        d = recs.setdefault(r["discogs_id"], {"genres": r["genres"], "rpm": r.get("rpm") or "", "tracks": []})
         d["tracks"].append({"pos": r["pos"].strip(), "track": r["track"], "artist": r["track_artist"], "bpm": r["bpm"], "source": r["bpm_source"]})
     cubes, rels = {}, {}
     for x in plan:
@@ -325,7 +334,7 @@ def shelves_data():
         rels[x["discogs_id"]] = {"id": x["discogs_id"], "cube": k, "artist": x["artist"], "release": x["release"], "label": x["label"],
                                  "catno": x["catno"], "year": x["year"], "country": x["country"], "styles": x["styles"],
                                  "added": x["date_added"], "order": int(x["print_order"] or 0), "section": x["section"],
-                                 "genres": recs.get(x["discogs_id"], {}).get("genres", ""), "tracks": recs.get(x["discogs_id"], {}).get("tracks", [])}
+                                 "genres": recs.get(x["discogs_id"], {}).get("genres", ""), "rpm": recs.get(x["discogs_id"], {}).get("rpm", ""), "tracks": recs.get(x["discogs_id"], {}).get("tracks", [])}
     for c in cubes.values():
         c["sections"] = [{"name": n, "count": v} for n, v in c["sections"].items()]
     return {"cubes": list(cubes.values()), "releases": rels, "needs_setup": False}
@@ -411,7 +420,7 @@ def shelf_move(ids, cube, apply=False):
         if lay is None:
             raise LookupError("no shelf layout yet")
         if cube not in SL.codes(lay):
-            raise ValueError(f"unknown cube {cube!r}")
+            raise ValueError(f"unknown crate {cube!r}")
         recs = SP.load_records(data=A.DATA)
         known = {r["discogs_id"] for r in recs}
         ids = [i for i in ids if i in known]
@@ -475,12 +484,25 @@ def digital_refresh():
         DIGITAL_LOCK.release()
 
 
+def _stale(f, days=14):
+    return time.time() - f.stat().st_mtime > days * 86400
+
+
 def release_json(rid):
     """Discogs release, cached in art_cache/<id>.json (covers and clips both need it). Call with ART_LOCK held."""
     j = ART_DIR / f"{rid}.json"
     if j.exists():
-        return json.loads(j.read_text())
-    d = A.discogs(f"/releases/{rid}")
+        d = json.loads(j.read_text())
+        if d.get("videos") or not _stale(j):
+            return d
+        try:                                  # no videos when it was read: someone may have added them on Discogs since
+            d = A.discogs(f"/releases/{rid}")
+        except Exception as e:
+            print(f"release {rid} not read again: {e.__class__.__name__}", flush=True)
+            j.touch()                         # the old copy counts as read now: the next try is in two weeks, not on every call
+            return d
+    else:
+        d = A.discogs(f"/releases/{rid}")
     tmp = j.with_suffix(".tmp"); tmp.write_text(json.dumps(d)); tmp.replace(j)
     return d
 
@@ -491,6 +513,107 @@ def _norm(t):
 
 def _slug(t):
     return re.sub(r"[^a-z0-9]+", "-", _norm(t)).strip("-")
+
+
+def _no_zeros(slug):
+    """"mirror-01" and "mirror-1" are the same number: zeros in front are left out before comparing."""
+    return re.sub(r"(^|-)0+(?=[0-9])", r"\1", slug)
+
+
+def _slugs(t):
+    """The ways Bandcamp may write a title in an address, likeliest first: "Can't" is "cant" (older pages: "can-t"), "Antón" is "anton" or "ant-n"."""
+    t = str(t or "")
+    plain = "".join(c for c in unicodedata.normalize("NFKD", t) if not unicodedata.combining(c))
+    joined = lambda x: re.sub(r"['’‘`´]", "", x)
+    return list(dict.fromkeys(_no_zeros(x) for x in filter(None, (_slug(joined(plain)), _slug(joined(t)), _slug(plain), _slug(t)))))
+
+
+GUESS_SITES = 10                                   # Bandcamp addresses tried per record when Discogs links to none
+_NO_NAME = re.compile(r"^(various|unknown artist|no artist|not on label|none)\b", re.I)
+_NO_TITLE = re.compile(r"^((untitled|track|part|side|intro|outro|interlude)( ?[a-h]?\d+| [a-h]| [ivx]+)?|[a-h] ?\d?|\d+)$")
+
+
+def _plain(t):
+    """Accents left out: "Été" is "Ete"."""
+    return "".join(c for c in unicodedata.normalize("NFKD", str(t or "")) if not unicodedata.combining(c))
+
+
+def _words(t):
+    """A title or name as a set of words, with "&", "w/" and "and" left out: "Xyloflux w/ Perm" fits "HAL & Perm - Xyloflux"."""
+    t = _plain(t).lower().replace("w/", " ")
+    return set(re.findall(r"[^\W_]+", re.sub(r"['’‘`´]|\(\d+\)\s*$", "", t))) - {"and", "with"}
+
+
+def guessed_sites(d):
+    """Bandcamp addresses made from the artist and label names of a Discogs release, likeliest first."""
+    out = []
+    for kind, ents in (("artist", d.get("artists") or []), ("label", d.get("labels") or [])):
+        for e in ents[:3]:
+            name = _norm(_plain(e.get("name")))
+            if not name or _NO_NAME.match(name):
+                continue
+            out += [name.replace(" ", ""), name.replace(" ", "-")]
+            if kind == "label":
+                base = re.sub(r" (records|recordings|recs|music)$", "", name).replace(" ", "")
+                out += [base, base + "records", base + "recordings"]
+    return [h for h in dict.fromkeys(out) if re.fullmatch(r"[a-z0-9][a-z0-9-]{2,60}", h)][:GUESS_SITES]
+
+
+def same_record(d, page_html):
+    """Is this album page the release? A guessed address can belong to anyone with the same name, so the tracks decide."""
+    m = re.search(r'data-tralbum="([^"]+)"', page_html)
+    try:
+        a = json.loads(html.unescape(m.group(1))) if m else {}
+        theirs = [_words(t.get("title")) for t in a.get("trackinfo") or []]
+    except (ValueError, AttributeError):
+        return False
+    mine = [_words(t.get("title")) for t in d.get("tracklist") or []
+            if t.get("type_", "track") == "track" and not _NO_TITLE.match(_norm(t.get("title")))]
+    mine, hits = [w for w in mine if w], 0
+    for w in sorted(mine, key=len, reverse=True):  # each of their tracks answers for one of ours only: "Ghost" and "Ghost Notes" are not two hits on "Ghost Notes"
+        i = next((i for i, x in enumerate(theirs) if w <= x), None)
+        if i is not None:
+            theirs.pop(i)
+            hits += 1
+    if not hits or hits < 0.75 * len(mine):
+        return False
+    if hits >= 2:
+        return True
+    artist = _words(a.get("artist"))
+    return any(_words(x.get("name")) and not _NO_NAME.match(_norm(x.get("name"))) and _words(x.get("name")) <= artist for x in d.get("artists") or [])
+
+
+def bandcamp_guess(d, get, skip, failed):
+    """The player of this release on a guessed Bandcamp address, or "". Sites that did not answer are added to `failed`."""
+    wants, tracks = _slugs(d.get("title", "")), [_slug(t.get("title", "")) for t in d.get("tracklist") or []]
+    cats = [c.replace("-", "") for c in (_slug(x.get("catno", "")) for x in d.get("labels") or []) if len(c) >= 4 and re.search(r"\d", c)]
+
+    def rank(slug):
+        flat = slug.replace("-", "")
+        return (8 * (slug in wants) + 4 * any(len(w) > 3 and w in slug for w in wants) + 4 * any(c in flat for c in cats)
+                + 3 * any(len(t) > 5 and t in slug for t in tracks))
+    def player(page):
+        alb = re.search(r'EmbeddedPlayer/(?:v=2/)?album=(\d+)', page)
+        if alb and same_record(d, page):
+            return f"https://bandcamp.com/EmbeddedPlayer/album={alb.group(1)}/size=large/bgcol=ffffff/linkcol=d9482b/artwork=none/tracklist=true/transparent=true/"
+        return ""
+    for site in [s for s in guessed_sites(d) if s not in skip]:
+        try:
+            listing = get(f"https://{site}.bandcamp.com/music")
+            if re.search(r"<title>\s*Client Challenge", listing, re.I):
+                raise OSError("Bandcamp robot check")
+            if found := player(listing):          # a one-album site: /music is that album's page
+                return found
+            albums = dict.fromkeys((h or site, p) for h, p in re.findall(r'(?:https://([a-z0-9-]+)\.bandcamp\.com)?(/album/[a-z0-9-]+)', listing))
+            for host, path in sorted((x for x in albums if rank(x[1].split("/")[-1])), key=lambda x: -rank(x[1].split("/")[-1]))[:3]:
+                if found := player(get(f"https://{host}.bandcamp.com{path}")):
+                    return found
+        except Exception as e:
+            if _gone(e) or 300 <= (getattr(e, "code", None) or 0) < 400:
+                continue                          # no such site, or one urllib cannot follow (its own domain): the same answer every time
+            failed.append(site)                   # rate limit, robot check, timeout: stop asking, "not sure" is kept off the cache
+            break
+    return ""
 
 
 class LookupIncomplete(Exception):
@@ -516,65 +639,134 @@ def _bc_pace(gap=1.0):
         _BC_LAST[0] = time.time()
 
 
+def public_https(url):
+    """True when `url` is https and every address of its host is on the public internet (not this Mac, not the home network)."""
+    import ipaddress
+    import socket
+    u = urlparse(str(url or ""))
+    if u.scheme != "https" or not u.hostname or u.username or u.password:
+        return False
+    try:
+        found = {a[4][0].split("%")[0] for a in socket.getaddrinfo(u.hostname, u.port or 443, type=socket.SOCK_STREAM)}
+        return bool(found) and all(ipaddress.ip_address(a).is_global for a in found)
+    except (OSError, ValueError):
+        return False
+
+
+class _PublicRedirect(urllib.request.HTTPRedirectHandler):
+    """A label's Bandcamp page may send us to the label's own domain: fine. Never to plain http or to an address inside the home network."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        if not public_https(newurl):
+            raise urllib.error.HTTPError(newurl, code, "redirect refused", headers, fp)
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+def _bc_get(u, limit=3_000_000):
+    """One paced Bandcamp page (same pacing and generic User-Agent as bandcamp_album)."""
+    _bc_pace()
+    web = urllib.request.build_opener(_PublicRedirect, urllib.request.HTTPSHandler(context=A.CTX))
+    with web.open(urllib.request.Request(u, headers={"User-Agent": BC_UA}), timeout=20) as r:
+        return r.read(limit).decode("utf-8", "replace")
+
+
+def bandcamp_page_player(url, get=None):
+    """{"embed", "tracks"} for the Bandcamp album or track page `url`, None when the page has no player (or the host is not Bandcamp: not fetched).
+    Raises OSError when Bandcamp did not really answer (robot check page, timeout): that is not "no album", and nothing here tries to get around it."""
+    u = urlparse(str(url or ""))
+    host = (u.hostname or "").lower()
+    if u.scheme != "https" or u.username or u.password or not (host == "bandcamp.com" or host.endswith(".bandcamp.com")):
+        return None
+    html = (get or _bc_get)(url)
+    m = re.search(r'EmbeddedPlayer/(?:v=2/)?(album|track)=(\d+)', html)
+    if not m:
+        if re.search(r"<title>\s*Client Challenge", html, re.I):
+            raise OSError("Bandcamp robot check")
+        return None
+    n = len(set(re.findall(r'"track_num"\s*:\s*(\d+)', html))) or (1 if m.group(1) == "track" else 0)
+    return {"embed": f"https://bandcamp.com/EmbeddedPlayer/{m.group(1)}={m.group(2)}/size=large/bgcol=ffffff/linkcol=d9482b/artwork=none/tracklist=true/transparent=true/", "tracks": n}
+
+
 def bandcamp_album(d, page=False):
     """Bandcamp embed URL for this Discogs release, or "" (page=True: the album page URL instead, for the cart helper; that path is strict: exact slug, else one single
     "title-..." candidate, else raises BL.Ambiguous when several fit; the preview path keeps the loose match). Looks only at the Bandcamp sites listed on the release's artist and
-    label pages on Discogs (bandcamp.com search sits behind a bot check, so it is not used) and matches the album by title.
+    label pages on Discogs, then those of the artist's members and aliases (bandcamp.com search sits behind a bot check, so it is not used) and matches the album by title.
     Raises LookupIncomplete when nothing was found but a Discogs or Bandcamp page failed (timeout, rate limit)."""
     failed = []
     import urllib.request
     def get(u):
         _bc_pace()                            # polite: at most one Bandcamp request a second
         return urllib.request.urlopen(urllib.request.Request(u, headers={"User-Agent": BC_UA}), timeout=20, context=A.CTX).read().decode("utf-8", "replace")
-    sites = []
-    for ent in d.get("artists", []) + d.get("labels", []):
-        if not ent.get("resource_url") or ent.get("name", "").lower().startswith(("various", "not on label")):
-            continue
-        try:
-            with ART_LOCK:
-                prof = A.discogs(ent["resource_url"].replace(A.API, ""))
-        except Exception as e:
-            print(f"bandcamp lookup: {ent.get('resource_url')}: {e}", flush=True)
-            if not _gone(e):
-                failed.append(ent.get("resource_url"))
-            continue
-        for u in prof.get("urls", []):
-            m = re.match(r"https?://([a-z0-9-]+)\.bandcamp\.com", u.strip(), re.I)
-            if m and m.group(1).lower() not in sites:
-                sites.append(m.group(1).lower())
-    want = _slug(d.get("title", ""))
-    if not want:
+    sites, related = [], []
+    def add_sites(ents, into):
+        for ent in ents:
+            if not ent.get("resource_url") or ent.get("name", "").lower().startswith(("various", "not on label")):
+                continue
+            try:
+                with ART_LOCK:
+                    prof = A.discogs(ent["resource_url"].replace(A.API, ""))
+            except Exception as e:
+                print(f"bandcamp lookup: {ent.get('resource_url')}: {e}", flush=True)
+                if not _gone(e):
+                    failed.append(ent.get("resource_url"))
+                continue
+            related.extend(prof.get("members", []) + prof.get("aliases", []))
+            for u in prof.get("urls", []):
+                m = re.match(r"https?://([a-z0-9-]+)\.bandcamp\.com", u.strip(), re.I)
+                if m and m.group(1).lower() not in into:
+                    into.append(m.group(1).lower())
+    add_sites(d.get("artists", []) + d.get("labels", []), sites)
+    wants = _slugs(d.get("title", ""))
+    if not wants:
         return ""
     exact, prefixed = None, []
-    for site in sites[:4]:
-        try:
-            page_html = get(f"https://{site}.bandcamp.com/music")
-        except Exception as e:
-            if not _gone(e):                  # a site that no longer exists is a real "no", not a failure
-                failed.append(site)
-            continue
-        # a label's /music page lists albums that live on the artists' own subdomains as absolute links: keep that host
-        for host, path in dict.fromkeys(re.findall(r'(?:https://([a-z0-9-]+)\.bandcamp\.com)?(/album/[a-z0-9-]+)', page_html)):
-            host = host or site
-            slug = path.split("/")[-1]
-            if page:                          # the cart path: exact slug now, prefix matches only as a last resort (below)
-                if slug == want:
-                    exact = (host, path)
-                    break
-                if slug.startswith(want + "-") and (host, path) not in prefixed:
-                    prefixed.append((host, path))
+    def look(sites, strict=False, names=()):
+        """The player of the first album that fits on these sites, or "" (strict: only the exact title)."""
+        nonlocal exact
+        for site in sites[:4]:
+            try:
+                page_html = get(f"https://{site}.bandcamp.com/music")
+            except Exception as e:
+                if not _gone(e):                  # a site that no longer exists is a real "no", not a failure
+                    failed.append(site)
                 continue
-            if slug == want or slug.startswith(want + "-") or (len(want) > 5 and want in slug):
-                try:
-                    alb = re.search(r'EmbeddedPlayer/(?:v=2/)?album=(\d+)', get(f"https://{host}.bandcamp.com{path}"))
-                except Exception as e:
-                    alb = None
-                    if not _gone(e):
-                        failed.append(host + path)
-                if alb:
-                    return f"https://bandcamp.com/EmbeddedPlayer/album={alb.group(1)}/size=large/bgcol=ffffff/linkcol=d9482b/artwork=none/tracklist=true/transparent=true/"
-        if exact:
-            break
+            # a label's /music page lists albums that live on the artists' own subdomains as absolute links: keep that host
+            for host, path in dict.fromkeys(re.findall(r'(?:https://([a-z0-9-]+)\.bandcamp\.com)?(/album/[a-z0-9-]+)', page_html)):
+                host = host or site
+                slug = _no_zeros(path.split("/")[-1])
+                if page:                          # the cart path: exact slug now, prefix matches only as a last resort (below)
+                    if slug in wants:
+                        exact = (host, path)
+                        break
+                    if slug.startswith(tuple(w + "-" for w in wants)) and (host, path) not in prefixed:
+                        prefixed.append((host, path))
+                    continue
+                if any(slug == w or not strict and (slug.startswith(w + "-") or (len(w) > 5 and w in slug)) for w in wants):
+                    try:
+                        album_html = get(f"https://{host}.bandcamp.com{path}")
+                        alb = re.search(r'EmbeddedPlayer/(?:v=2/)?album=(\d+)', album_html)
+                        if alb and strict and not any(n in _norm(album_html) for n in names):
+                            alb = None            # a member's page: the album must also name one of them, not just share the title
+                    except Exception as e:
+                        alb = None
+                        if not _gone(e):
+                            failed.append(host + path)
+                    if alb:
+                        return f"https://bandcamp.com/EmbeddedPlayer/album={alb.group(1)}/size=large/bgcol=ffffff/linkcol=d9482b/artwork=none/tracklist=true/transparent=true/"
+            if exact:
+                break
+        return ""
+    found = look(sites)
+    if not found and not page:                # a duo or an alias often has no links of its own: its members' pages, exact title only
+        more = []
+        add_sites(list({x.get("resource_url"): x for x in related}.values())[:4], more)
+        names = [n for n in (_norm(x.get("name") or "") for x in related if isinstance(x, dict)) if len(n) >= 3]
+        found = look([x for x in more if x not in sites], strict=True, names=names)
+        sites += more
+    if not found and not page:                # Discogs links to no site that has it: try addresses made from the names, tracks must match
+        found = bandcamp_guess(d, get, set(sites), failed)
+    if found:
+        return found
     if page and not exact and len(prefixed) > 1:
         raise BL.Ambiguous(", ".join(h + p for h, p in prefixed[:3]))
     if page and (exact or prefixed):
@@ -608,11 +800,15 @@ def bandcamp_urls(ids):
 
 
 def clips_for(rid):
-    """{"bandcamp": embed url or "", "videos": [{id, title, duration}]} - Bandcamp first, Discogs YouTube videos as the fallback."""
+    """{"bandcamp": embed url or "", "videos": [{id, title, duration}]} - Bandcamp first, Discogs YouTube videos as the fallback,
+    then a YouTube search (only with a key). A saved answer is kept; "bc_done" says Bandcamp was asked and answered, so a later
+    YouTube search does not ask Bandcamp again."""
     ART_DIR.mkdir(parents=True, exist_ok=True)
     f = ART_DIR / f"{rid}.clips.json"
-    if f.exists():
-        return json.loads(f.read_text())
+    old = json.loads(f.read_text()) if f.exists() else None
+    # "nothing found" is asked again after two weeks, or when a YouTube key was added since
+    if old and (old.get("bandcamp") or old.get("videos") or not (_stale(f) or (YT.key() and not old.get("searched")))):
+        return old
     with ART_LOCK:
         d = release_json(rid)
     vids = []
@@ -620,17 +816,33 @@ def clips_for(rid):
         m = re.search(r"(?:v=|youtu\.be/)([\w-]{11})", v.get("uri", ""))
         if m:
             vids.append({"id": m.group(1), "title": v.get("title", ""), "duration": v.get("duration", 0)})
+    bc_known = bool(old and old.get("bc_done") and not _stale(f))
     try:
-        bc, sure = bandcamp_album(d), True
+        bc, sure = (old.get("bandcamp", "") if bc_known else bandcamp_album(d)), True
     except Exception as e:                    # incomplete lookup or a bug: show the videos now, ask Bandcamp again next time
         print(f"bandcamp {rid}: {e.__class__.__name__}: {e}", flush=True)
         bc, sure = "", False
     out = {"bandcamp": bc, "videos": vids}
-    if sure:
+    if n_tracks := sum(1 for t in d.get("tracklist") or [] if t.get("type_", "track") == "track"):
+        out["tracks"] = n_tracks               # how tall the Bandcamp player must be to show them all
+    answered = True
+    if sure and not bc and not vids and YT.key():
+        try:
+            out["videos"], out["searched"] = YT.find(d, YT.key()), True
+            if out["videos"]:
+                out["found"] = "youtube"      # not from Discogs: the page says so
+        except YT.YouTubeError as e:          # limit reached or no answer: the search is asked again next time
+            print(f"youtube {rid}: {e}", flush=True)
+            answered = False
+    if sure:                                  # Bandcamp answered: keep that even when the search did not finish
+        out["bc_done"] = True
         tmp = f.with_name(f"{f.name}.{threading.get_ident()}.tmp")   # one temp file per thread: two requests never share it
         tmp.write_text(json.dumps(out))
         tmp.replace(f)                        # atomic: a reader sees the old file or the whole new one
-    return out
+    result = dict(out)
+    if not sure or not answered:
+        result["sure"] = False                # whoever keeps this answer should ask again later
+    return result
 
 
 def cover_for(rid):
@@ -738,6 +950,8 @@ def build_collection_cache():
 
 def start_collection_build(force=False):
     """One background build at a time; progress in COLL_BUILD. After a failure, wait COLL_RETRY_AFTER unless forced."""
+    if demo.ON:                                    # the collection that came with the copy is all there is
+        return
     with COLL_BUILD_LOCK:
         if COLL_BUILD["running"]:
             return
@@ -781,7 +995,8 @@ def collection_all(refresh=False):
         seen.add(it["id"])
         st = info.get(str(it["id"]))
         items.append(dict(it, recorded=st is not None, tracks=st["n"] if st else 0, with_bpm=st["have"] if st else 0,
-                          worst=st["worst"] if st else None, best=bool(st) and A.BS.rank(st["worst"]) >= A.BS.BEST))
+                          worst=st["worst"] if st else None, lo=st.get("lo") if st else None, hi=st.get("hi") if st else None,
+                          rpm=st.get("rpm", "") if st else "", best=bool(st) and A.BS.rank(st["worst"]) >= A.BS.BEST))
     return dict(enrich({"items": items}), state="ready", total=len(items), fetched_at=d.get("fetched_at", 0),
                 refreshing=COLL_BUILD["running"], error=COLL_BUILD["error"])
 
@@ -807,6 +1022,9 @@ _JOB_N = [0]
 
 
 def push_discogs_bg(job, did, pos):
+    if demo.ON:
+        JOBS[job] = {"state": "local", "msg": "kept on this Mac: writing to Discogs is off in this demo copy"}
+        return
     with DLOCK:
         try:
             p = subprocess.run([sys.executable, str(HERE / "arrivals.py"), "push-bpm", "--id", did, "--pos", pos],
@@ -913,10 +1131,20 @@ DESIGN_FILES = {                                    # url path -> (file in ui/, 
     "/ui/sound.css": ("sound.css", "text/css; charset=utf-8"),
     "/ui/shell.js": ("shell.js", "text/javascript; charset=utf-8"),
     "/ui/logo.svg": ("logo.svg", "image/svg+xml"),
+    "/ui/covers.js": ("covers.js", "text/javascript; charset=utf-8"),     # cover wall + flick view (Collection now, Shelves later)
+    "/ui/covers.css": ("covers.css", "text/css; charset=utf-8"),
+    "/ui/records.js": ("records.js", "text/javascript; charset=utf-8"),     # BPM as a range, ready-made BPM filters, what the pitch fader reaches (pure, node-tested)
+    "/ui/player.js": ("player.js", "text/javascript; charset=utf-8"),
+    "/ui/search.js": ("search.js", "text/javascript; charset=utf-8"),
     "/ui/shelf-filter.js": ("shelf-filter.js", "text/javascript; charset=utf-8"),     # filters, BPM parsing, selection, move preview (pure, node-tested)
     "/ui/shelf-digital.js": ("shelf-digital.js", "text/javascript; charset=utf-8"),     # Digital column logic + Bandcamp helpers (pure, node-tested)
     "/ui/shelf-digital-ui.js": ("shelf-digital-ui.js", "text/javascript; charset=utf-8"),     # its page glue
+    "/ui/what-next.js": ("what-next.js", "text/javascript; charset=utf-8"),     # "What next?": tracks that can follow one track (pure part node-tested)
+    "/ui/what-next.css": ("what-next.css", "text/css; charset=utf-8"),
     "/ui/nav.css": ("nav.css", "text/css; charset=utf-8"),     # section colours + nav bar only (app.html, setup.html keep their own look)
+    "/ui/looks.css": ("looks.css", "text/css; charset=utf-8"),     # the looks people can choose; the picker is in shell.js
+    "/ui/demo.js": ("demo.js", "text/javascript; charset=utf-8"),          # the demo copy only (demo.py)
+    **{f"/ui/fonts/{n}.woff2": (f"fonts/{n}.woff2", "font/woff2") for n in ("archivo", "archivo-ext", "saira", "saira-ext", "courier-prime", "courier-prime-bold")},
     "/design": ("design-preview.html", "text/html; charset=utf-8"),
     "/shelves/setup": ("shelf-setup.html", "text/html; charset=utf-8"),     # the shelving setup wizard
     "/ui/shelf-setup.js": ("shelf-setup.js", "text/javascript; charset=utf-8"),
@@ -949,7 +1177,21 @@ def tracker_api():
     if root not in sys.path:
         sys.path.append(root)
     from tracker import service
-    return service.get_api()
+    api = service.get_api()
+    if api.discogs is None:                             # previews for shops without clips: Discogs videos and Bandcamp, with this app's token and pacing
+        api.discogs, api.clips = tracker_discogs, clips_for
+        api.bandcamp_player = bandcamp_page_player
+        if demo.ON:
+            try:
+                api.found = json.loads((Path(A.DATA) / "news_sources.json").read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                pass
+    return api
+
+
+def tracker_discogs(path, params=None):
+    with ART_LOCK:                                      # one Discogs call at a time, paced
+        return A.discogs(path, params=params)
 
 
 def plain_error(e):
@@ -957,6 +1199,8 @@ def plain_error(e):
     the answer's "detail" field, never as the main message."""
     import socket
     import urllib.error
+    if isinstance(e, demo.Off):
+        return str(e), 403, False
     if isinstance(e, SystemExit):
         raw = str(e.code) if e.code not in (None, 0) else "the request was stopped"
         if raw.startswith(("No Discogs token", "No Discogs username")):
@@ -973,7 +1217,7 @@ def plain_error(e):
         if e.code >= 500:
             return f"Discogs is having trouble right now (error {e.code}). Try again in a few minutes.", 502, False
     if isinstance(e, (urllib.error.URLError, socket.timeout, TimeoutError, ConnectionError)):
-        return "labClaudio could not reach Discogs. Check the internet connection and try again.", 503, False
+        return "soundClaudio could not reach Discogs. Check the internet connection and try again.", 503, False
     return f"{e.__class__.__name__}: {e}", 500, False
 
 
@@ -1006,6 +1250,8 @@ class H(BaseHTTPRequestHandler):
 
     def send(self, body, ctype="application/json", code=200):
         data = body if isinstance(body, bytes) else json.dumps(body, ensure_ascii=False).encode()
+        if ctype.startswith("text/html"):
+            data = demo.page(data)
         self.send_response(code)
         self.send_header("Content-Type", ctype)
         self.send_header("Content-Length", str(len(data)))
@@ -1064,7 +1310,7 @@ class H(BaseHTTPRequestHandler):
         path = urlparse(self.path).path
         if path == "/ping":
             return self.send({"ok": True, "app": venvs.APP, "aliases": venvs.APP_ALIASES, "features": venvs.FEATURES + ["tracker"], "version": VERSION, "api": API_VERSION,
-                              "capabilities": CAPABILITIES, "generator": GENERATOR})
+                              "capabilities": CAPABILITIES, "generator": GENERATOR, **({"demo": True} if demo.ON else {})})
         if path == "/missing":
             return self.missing()
         if path == "/bpm/tracks":              # BPM editor: every track of ?ids= with the BPM the label would print
@@ -1116,6 +1362,11 @@ class H(BaseHTTPRequestHandler):
                 return self.send({"error": f"{e.__class__.__name__}: {e}"}, code=500)
         if path == "/shelves/digital":
             return self.send(DG.view(A.DATA))
+        if path == "/pairings":                # tracks marked as a good pairing (What next?)
+            try:
+                return self.send({"pairs": PR.load(A.DATA)})
+            except ValueError as e:
+                return self.send({"error": str(e)}, code=409)
         if path == "/shelves/layout":
             try:
                 lay = SL.load(A.DATA)
@@ -1148,7 +1399,7 @@ class H(BaseHTTPRequestHandler):
         if path in DESIGN_FILES:                 # shared look: tokens + motifs, nav bar, logo marks, preview page (fixed allow-list, no user path)
             name, ctype = DESIGN_FILES[path]
             return self.send((HERE / "ui" / name).read_bytes(), ctype)
-        if path in ("/", "/index.html", "/collection", "/make") and (HERE / "ui" / "app.html").exists():
+        if path in ("/", "/index.html", "/collection", "/print", "/make") and (HERE / "ui" / "app.html").exists():
             return self.send(ui_page(), "text/html; charset=utf-8")
         if path in ("/", "/index.html", "/classic"):
             return self.send(HOME_PAGE.replace('href="/"', 'href="/classic"').replace('href="/collection"', 'href="/classic/collection"').replace('"/make?ids="', '"/classic/make?ids="').encode(), "text/html; charset=utf-8")
@@ -1299,6 +1550,26 @@ class H(BaseHTTPRequestHandler):
         print(f"setup: Discogs user {user} and label size {fmt} saved in {target}", flush=True)
         return self.send({"ok": True, "user": user, "saved": True, "format": fmt})
 
+    def setup_youtube(self):
+        """{key}: check it with YouTube, then keep it in the macOS Keychain. The key is never echoed back, logged or put in an error message."""
+        n = self.body_length()
+        if n is None:
+            return
+        try:
+            k = str(json.loads(self.rfile.read(n))["key"]).strip() if 0 < n <= MAX_SETUP_BODY else ""
+        except Exception:
+            k = ""
+        if not YT.KEY_OK.fullmatch(k):
+            return self.send({"ok": False, "error": "That does not look like a YouTube key. It is about 39 letters and digits."}, code=400)
+        try:
+            YT.check(k)
+            YT.save_key(k)
+        except YT.YouTubeError as e:
+            return self.send({"ok": False, "error": str(e)}, code=400)
+        except Exception as e:
+            return self.send({"ok": False, "error": f"The key could not be saved ({e.__class__.__name__})."}, code=500)
+        return self.send({"ok": True})
+
     def shelf_post(self, path):
         """Shelf layout / plan / move / undo. Only the pages this server serves itself (strict origin, then this host and port):
         they change the user's plan, so no Apps Script page or hub site may call them."""
@@ -1333,6 +1604,26 @@ class H(BaseHTTPRequestHandler):
             return self.send({"error": str(e)}, code=409)
         except ValueError as e:                     # a bad layout, cube or id list: say why
             return self.send({"error": str(e)}, code=400)
+
+    def pairings_post(self):
+        """Mark / unmark a good pairing {a, b, on}. Same guard as shelf_post: only this server's own pages."""
+        if not (self.origin_ok(strict=True) and SELF_ORIGIN.match(self.headers.get("Origin", ""))):
+            return self.send({"error": "origin not allowed"}, code=403)
+        n = self.body_length()
+        if n is None:
+            return
+        if n > MAX_SHELF_BODY:
+            return self.send({"error": "request too large"}, code=413)
+        try:
+            body = json.loads(self.rfile.read(n) or b"{}")
+            if not isinstance(body, dict) or not isinstance(body.get("on"), bool):
+                raise ValueError
+        except ValueError:
+            return self.send({"error": "bad request body"}, code=400)
+        try:
+            return self.send({"pairs": PR.mark(A.DATA, body.get("a"), body.get("b"), body["on"])})
+        except ValueError as e:
+            return self.send({"error": str(e)}, code=409 if "pairings.json" in str(e) else 400)
 
     def digital_post(self, path):
         """Refresh the digital index / exclude releases from it. Same rule as shelf_post: only this server's own pages."""
@@ -1372,6 +1663,8 @@ class H(BaseHTTPRequestHandler):
                 raise ValueError
         except ValueError:                                  # includes bad UTF-8 and bad JSON
             return self.send({"error": "bad request body"}, code=400)
+        if demo.tracker_off(body):
+            return self.send({"ok": False, "error": demo.NOTE})
         if body.get("fn") in MAIL_SECRET_FNS and not is_local_client(self.client_address):
             return self.send({"error": "this call is only accepted from this Mac"}, code=403)     # the Gmail password: loopback only
         try:
@@ -1383,20 +1676,24 @@ class H(BaseHTTPRequestHandler):
 
     def _post(self):
         path = urlparse(self.path).path
+        if demo.post_off(path):
+            return self.send({"ok": False, "error": demo.NOTE}, code=403)
         if path == "/tracker/api":
             return self.tracker_post()
         if path in DIGITAL_POSTS:
             return self.digital_post(path)
         if path in ("/shelves/layout", "/shelves/plan", "/shelves/move", "/shelves/undo"):
             return self.shelf_post(path)
-        if path not in ("/labels", "/bpm/analyze", "/bpm/save", "/rpm/save", "/collection/add", "/setup/token"):
+        if path == "/pairings":
+            return self.pairings_post()
+        if path not in ("/labels", "/bpm/analyze", "/bpm/save", "/rpm/save", "/collection/add", "/setup/token", "/setup/youtube"):
             return self.send({"error": "not found"}, code=404)
-        if not self.origin_ok(strict=(path in ("/collection/add", "/setup/token"))):
+        if not self.origin_ok(strict=(path in ("/collection/add", "/setup/token", "/setup/youtube"))):
             return self.send({"error": "origin not allowed"}, code=403)
-        if path == "/setup/token":
+        if path in ("/setup/token", "/setup/youtube"):
             if not SELF_ORIGIN.match(self.headers.get("Origin", "")):      # only the setup page served by this server
                 return self.send({"error": "origin not allowed"}, code=403)
-            return self.setup_token()
+            return self.setup_token() if path == "/setup/token" else self.setup_youtube()
         if path == "/bpm/analyze":
             return self.bpm_analyze()
         if path == "/bpm/save":
@@ -1505,10 +1802,13 @@ def reload_settings(path):
 
 
 def setup_state():
+    if demo.ON:
+        return {"needs_setup": False, "has_token": False, "user": "", "data": str(C.DATA), "format": str(C.CFG["labels"].get("format", "")),
+                "has_youtube": False, "demo": True}
     W, F = _setup_mods()
     cfg = C.CFG
     return {"needs_setup": F.needs_setup(data=C.DATA, cfg=cfg), "has_token": F.has_token(cfg), "user": F.discogs_user(cfg),
-            "data": str(C.DATA), "format": str(cfg["labels"].get("format", ""))}
+            "data": str(C.DATA), "format": str(cfg["labels"].get("format", "")), "has_youtube": bool(YT.key())}
 
 
 def save_setup(token, user, fmt, home=None):

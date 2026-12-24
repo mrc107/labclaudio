@@ -16,10 +16,12 @@ so it is a separate flag and waits for you to type the version.
 """
 import argparse
 import hashlib
+import json
 import re
 import shutil
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -54,15 +56,86 @@ def build_steps(root=ROOT, py=None):
 
 
 def publish_commands(v, public, repo, dist):
-    """-> [argv] shown before anything is run. '<public commit>' is filled in after the push."""
-    assets = [str(Path(dist) / n) for n in asset_names(v)] + [str(Path(dist) / (n + ".sha256")) for n in asset_names(v)]
+    """-> [argv] shown before anything is run. The release itself comes after the push: see publish_release()."""
     return [
         ["python3", str(ROOT / "installer" / "export_public.py"), "--dest", str(public)],
         ["git", "-C", str(public), "add", "-A"],
         ["git", "-C", str(public), "commit", "-m", f"labClaudio v{v}"],                  # skipped when there is nothing new (a re-run)
         ["git", "-C", str(public), "push", "origin", "HEAD"],
-        ["gh", "release", "create", f"v{v}", "-R", repo, "--target", "<public commit>", "--title", f"labClaudio v{v}", "--generate-notes", *assets],
     ]
+
+
+def all_files(v):
+    return [f for n in asset_names(v) for f in (n, n + ".sha256")]
+
+
+WHICH_FILE = """## Which file do I need?
+
+| Your Mac | Download |
+|---|---|
+| **Apple chip** (M1 or newer), macOS 12 or later | **`soundClaudio-app-{v}-arm64.zip`** |
+| **Intel**, macOS 12 or later | `soundClaudio-app-{v}-x86_64.zip` |
+| Older than macOS 12 | `Install-labClaudio-{v}.zip` |
+
+Not sure? Apple menu > About This Mac shows your chip and macOS version. You can ignore the other files.
+The first time you open it, macOS asks you to confirm: [how to open it](https://github.com/{repo}/blob/main/docs/app.md#3-open-it-the-first-time).
+Updating? Replace the old app. Your records, BPMs and settings stay.
+
+## What is new
+
+"""
+
+
+def release_notes(v, repo, root=ROOT):
+    """The text of the release page. installer/whats-new.md must start with "# <version>", so old news is never published again."""
+    f = Path(root) / "installer" / "whats-new.md"
+    head, _, news = (f.read_text(encoding="utf-8") if f.exists() else "").partition("\n")
+    if head.strip() != f"# {v}" or not news.strip():
+        raise SystemExit(f"Write what is new for users in installer/whats-new.md (first line: # {v}), then run again.")
+    return WHICH_FILE.format(v=v, repo=repo) + news.strip() + "\n"
+
+
+def find_release(v, repo, run=subprocess.run):
+    """The release (or hidden draft) of version v as GitHub sees it, or None. Stops when GitHub does not answer: never guess."""
+    r = run(["gh", "api", f"repos/{repo}/releases?per_page=30"], capture_output=True, text=True)
+    if r.returncode != 0:
+        raise SystemExit("GitHub did not answer. Nothing was changed; run --publish again.")
+    return next((x for x in json.loads(r.stdout) if x["tag_name"] == f"v{v}"), None)
+
+
+def missing_files(v, dist, release):
+    """Files that are not on GitHub with exactly the same content."""
+    there = {a["name"]: a.get("digest") for a in release["assets"] if a.get("state") == "uploaded"}
+    digest = lambda n: "sha256:" + hashlib.sha256((Path(dist) / n).read_bytes()).hexdigest()
+    return [n for n in all_files(v) if there.get(n) != digest(n)]
+
+
+def publish_release(v, repo, sha, dist, notes, run=subprocess.run, sleep=time.sleep, tries=6):
+    """Hidden draft -> upload one file at a time, with retries -> compare every file -> only then public. A dropped connection
+    leaves a hidden draft; the next --publish finds it and uploads only what is missing."""
+    rel = find_release(v, repo, run)
+    if rel and not rel["draft"]:
+        raise SystemExit(f"Release v{v} is already public.")
+    if not rel:
+        run(["gh", "release", "create", f"v{v}", "-R", repo, "--draft", "--target", sha, "--title", f"soundClaudio {v}", "--notes", notes])
+        rel = find_release(v, repo, run)
+        if not rel:
+            raise SystemExit("The draft was not made. Nothing is public; run --publish again.")
+    tag = rel["html_url"].rsplit("/", 1)[-1]              # a draft is addressed by its "untagged-..." name
+    for n in missing_files(v, dist, rel):
+        for t in range(1, tries + 1):
+            print(f"uploading {n} (try {t} of {tries})", flush=True)
+            if run(["gh", "release", "upload", tag, str(Path(dist) / n), "-R", repo, "--clobber"]).returncode == 0:
+                break
+            sleep(20)
+        else:
+            raise SystemExit(f"{n} could not be uploaded. The release is still a hidden draft; run --publish again, it carries on from here.")
+    left = missing_files(v, dist, find_release(v, repo, run) or {"assets": []})
+    if left:
+        raise SystemExit("Not public: these files on GitHub differ from yours: " + ", ".join(left))
+    if run(["gh", "release", "edit", tag, "-R", repo, "--draft=false", "--tag", f"v{v}", "--target", sha, "--title", f"soundClaudio {v}",
+            "--notes", notes, "--latest"]).returncode != 0:
+        raise SystemExit("Every file is there, but the release is still hidden. Run --publish again.")
 
 
 def write_sha(path):
@@ -149,10 +222,6 @@ def preflight_public(public, repo, run=subprocess.run, which=shutil.which):
     return out
 
 
-def release_exists(v, repo, run=subprocess.run):
-    return run(["gh", "release", "view", f"v{v}", "-R", repo], capture_output=True, text=True).returncode == 0
-
-
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--build", action="store_true", help=f"build every zip and checksum into {default_out()}")
@@ -177,6 +246,7 @@ def main(argv=None):
     print("\n== publish steps (they leave this Mac: only with --publish, after you type the version)")
     for cmd in publish_commands(v, a.public, a.repo, dist):
         print("  " + " ".join(cmd[:8]) + (" ..." if len(cmd) > 8 else ""))
+    print(f"  hidden draft of v{v} on {a.repo}: upload {len(all_files(v))} files one by one, compare them, then make it public")
     if not (a.build or a.publish):
         print("\nNothing was built or published. Add --build, then --publish.")
         return 0
@@ -209,7 +279,9 @@ def main(argv=None):
             print(f"  {'ok ' if ok else 'FIX'} {text}")
         if not all(ok for ok, _ in pc):
             sys.exit("Fix the lines marked FIX, then run again. Nothing was published.")
-        if release_exists(v, a.repo):
+        notes = release_notes(v, a.repo)
+        rel = find_release(v, a.repo)
+        if rel and not rel["draft"]:
             sys.exit(f"Release v{v} already exists on {a.repo}. Bump VERSION, or delete that release by hand first.")
         print("\nAssets that will be uploaded:")
         for n in asset_names(v):
@@ -217,21 +289,17 @@ def main(argv=None):
             print(f"  {n}  {st.st_size / 1e6:.0f} MB  built {dt.datetime.fromtimestamp(st.st_mtime):%Y-%m-%d %H:%M}")
         if input(f"\nThis pushes the public repo and creates release v{v} on GitHub. Type {v} to go on: ").strip() != v:
             sys.exit("Not confirmed. Nothing was published.")
-        sha = None
         for cmd in publish_commands(v, a.public, a.repo, dist):
             if cmd[:4] == ["git", "-C", a.public, "commit"] and not subprocess.run(
                     ["git", "-C", a.public, "status", "--porcelain"], capture_output=True, text=True).stdout.strip():
                 print("(nothing new to commit in the public repo: carrying on with the push and the release)")
                 continue
-            if "<public commit>" in cmd and not sha:
-                sys.exit("The public repo was not pushed, so there is no commit to release. Nothing more was done.")
-            cmd = [sha if c == "<public commit>" else c for c in cmd]
             print("+ " + " ".join(cmd[:8]))
             if subprocess.run(cmd, cwd=ROOT).returncode != 0:
                 sys.exit(f"stopped at: {' '.join(cmd[:4])}")
-            if cmd[:4] == ["git", "-C", a.public, "push"]:
-                sha = subprocess.run(["git", "-C", a.public, "rev-parse", "HEAD"], capture_output=True, text=True, check=True).stdout.strip()
-                print(f"  pushed {sha[:10]}. If the next step fails, run this script with --publish again: it carries on from here.")
+        sha = head_commit(a.public)
+        print(f"  pushed {sha[:10]}. If the next step fails, run this script with --publish again: it carries on from here.")
+        publish_release(v, a.repo, sha, dist, notes)
         print(f"\nRelease v{v} is published: https://github.com/{a.repo}/releases/tag/v{v}")
     return 0
 

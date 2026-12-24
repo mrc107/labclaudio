@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><title>Weekly totals</title>
+<html lang="en"><head><meta charset="utf-8"><title>Shop bills · soundClaudio</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="stylesheet" href="/ui/sound.css">
 <style>
@@ -15,6 +15,8 @@ h1{font-size:26px;margin:0;font-weight:800;letter-spacing:-.01em}
 h2{font-size:15px;margin:28px 0 8px;font-weight:800}
 .views{display:flex;gap:4px;margin-left:8px;flex-wrap:wrap}
 .chip{flex:none;border:1px solid var(--line);background:transparent;color:var(--mute);border-radius:99px;padding:6px 12px;font:600 14px var(--cond);cursor:pointer;text-decoration:none}
+.views .ic{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;vertical-align:-3px;margin-right:6px}
+.chip[aria-current=page]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .grow{flex:1}
 .mini{border:1px solid var(--line);background:transparent;color:var(--mute);border-radius:6px;padding:4px 8px;font:600 12px var(--cond);cursor:pointer;text-decoration:none}
@@ -75,13 +77,14 @@ details .inner{padding:0 12px 10px}
   #review caption,#review td select{display:block;width:100%;box-sizing:border-box}
   #review td{display:block}
 }
-</style></head><body>
+</style><link rel="stylesheet" href="/ui/looks.css">
+</head><body>
 <script src="/ui/shell.js" data-css="nav" data-current="tracker"></script>
 
-<header class="pg"><div class="top"><h1>traClaudio</h1>
-  <div class="views"><a class="chip" href="/tracker" aria-pressed="false">📥 News</a><a class="chip" href="/ui/tracker/arrivals.html" aria-pressed="false">📦 Arrivals</a><span class="chip" aria-pressed="true">🧾 Weekly totals</span><a class="chip" href="/ui/tracker/settings.html" aria-pressed="false">⚙️ Settings</a></div></div></header>
-<p class="hint">What Claudio's weekly "nuovo totale" charged for each record, against the store price. <span class="pos">+ red</span> = you paid more than expected, <span class="neg">− green</span> = you paid less. Prices in other currencies are converted roughly (marked ~). A line is compared only when it is matched to a record that has a store price.</p>
-<details id="paste" open><summary><b>Paste the weekly totale</b><span class="sub">the shop's "nuovo totale" mail</span></summary><div class="inner">
+<header class="pg"><div class="top"><h1>Shop bills</h1>
+  <nav class="views" aria-label="Shops pages"><a class="chip" href="/tracker"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 13l2-8h12l2 8M4 13v6h16v-6M4 13h5l1 2h4l1-2h5"/></svg>New releases</a><a class="chip" href="/tracker#orders"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 4h2l2.4 11h10.2L20 8H6.2"/><circle cx="9" cy="19" r="1.2"/><circle cx="17" cy="19" r="1.2"/></svg>Orders</a><a class="chip" href="/ui/tracker/arrivals.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8"/></svg>Deliveries</a><a class="chip" href="/ui/tracker/totals.html" aria-current="page"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"/></svg>Shop bills</a><a class="chip" href="/ui/tracker/settings.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h10M18 7h2M4 17h2M10 17h10M14 5v4M6 15v4"/></svg>Shop settings</a></nav></div></header>
+<p class="hint">Some shops mail a weekly bill (an Italian shop calls it "nuovo totale"). This page compares what each record was charged with its store price. <span class="pos">+ red</span> = you paid more than expected, <span class="neg">− green</span> = you paid less. Prices in other currencies are converted roughly (marked ~). A line is compared only when it is matched to a record that has a store price.</p>
+<details id="paste" open><summary><b>Paste a shop bill</b><span class="sub">the text of the shop's weekly bill mail</span></summary><div class="inner">
   <p class="hint">Paste the mail text. Nothing is saved until you press Confirm: first you see what would change, and a backup is made before anything is written.</p>
   <label for="mail" class="sub">Mail text</label>
   <textarea id="mail" rows="8" spellcheck="false" autocomplete="off"></textarea>
@@ -131,7 +134,7 @@ function draw(d) {
       <div class="inner"><table><thead><tr><th>Line item</th><th class="num">Paid</th><th class="num">Expected</th><th class="num">Difference</th></tr></thead><tbody>
       ${w.items.map(x => `<tr><td>${x.release ? `<b>${esc(x.release)}</b> <span class="sub">${esc(x.as_written)}</span>` : `${esc(x.as_written)} <span class="flag">not matched</span>`}</td>
         <td class="num">${eur(x.paid)}</td><td class="num">${x.expected == null ? '<span class="sub">–</span>' : (x.approx ? "~" : "") + eur(x.expected)}</td><td class="num">${diffHtml(x.diff, x.approx)}</td></tr>`).join("")}
-      </tbody></table></div></details>`).join("") || '<p class="hint">No totals yet.</p>';
+      </tbody></table></div></details>`).join("") || '<p class="hint">No shop bills yet.</p>';
 }
 </script>
 <script>
@@ -146,7 +149,7 @@ async function readPrices() {
 }
 </script>
 <script>
-// ---- paste the weekly totale: check (writes nothing) -> review -> confirm (dry run) -> "Yes, write it"
+// ---- paste a shop bill: check (writes nothing) -> review -> confirm (dry run) -> "Yes, write it"
 let TV = null;                                   // {text, preview, rows}
 const money = TotaleView.money;
 function numsHtml(n, plan) {
@@ -174,7 +177,7 @@ function rowHtml(r, m, n) {
 function drawReview() {
   const t = TV, p = t.preview, plan = p.plan;
   const notes = (p.notes || []).map(x => `<li>${esc(x)}</li>`).join("");
-  const rec = p.already_recorded ? `<p class="blocked" role="alert">This totale was recorded before. Nothing can be written again.</p>` : "";
+  const rec = p.already_recorded ? `<p class="blocked" role="alert">This bill was recorded before. Nothing can be written again.</p>` : "";
   $("#review").innerHTML = `<h3 id="rvh" tabindex="-1">Review: ${p.items.length} line${p.items.length === 1 ? "" : "s"}</h3>${rec}
     ${numsHtml(p.numbers, plan)}${notes ? `<ul class="notes">${notes}</ul>` : ""}
     <table><caption>Tick the lines to record as arrived. Prices are read from the mail and cannot be edited here.</caption>

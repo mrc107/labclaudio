@@ -3,7 +3,7 @@
 (function (root) {
   "use strict";
   function buttonLabel(st) { return st && st.job ? "Continue loading " + st.job.from + " \u2013 " + st.job.to : "Load one more month"; }
-  function infoLine(st) { return "News history loaded back to " + ((st && st.loadedBack) || "(not started)"); }
+  function infoLine(st) { return "New releases history loaded back to " + ((st && st.loadedBack) || "(not started)"); }
   function previewText(p) {
     return "Next month: " + p.from + " \u2013 " + p.to + ": about " + p.newCards + " new cards (" + p.alreadyOrdered + " already ordered), " +
       p.ordersToLog + " orders to log, " + p.ordersUpdates + " order rows updated" + (p.capped ? " (at least, first pages only)" : "");

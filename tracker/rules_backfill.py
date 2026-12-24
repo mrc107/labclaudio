@@ -189,7 +189,7 @@ def promoQuery(shops=UNDEF, win=UNDEF, sender_only=False):
     if not js_truthy(shops) or not len(shops):
         return ""
     if not zg_label() and not sender_only:      # without the staging label the Apps Script rules never searched: that would read the whole mailbox
-        raise ValueError("The Gmail label prefix is not set up yet (Settings).")
+        raise ValueError("The Gmail label prefix is not set up yet (Shop settings).")
     label = (" label:" + zg_label().replace("/", "-")) if zg_label() else ""
     return (_from_any(shops, "from") + label + " -subject:totale after:"
             + gmailDate(win.get("from", UNDEF)) + " before:" + gmailDate(win.get("to", UNDEF)))

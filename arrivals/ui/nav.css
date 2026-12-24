@@ -24,9 +24,9 @@
 
 /* the current section colour: set data-section on <html> or any container; default Labels.
    --sec is resolved where it is declared, so put data-section on the same element as data-theme, or inside it (never an ancestor of a data-theme island). */
-:root,[data-theme],[data-section="labels"]{--sec:var(--labels);--sec-ink:var(--labels-ink);--sec-soft:var(--labels-soft)}
-[data-section="tracker"]{--sec:var(--tracker);--sec-ink:var(--tracker-ink);--sec-soft:var(--tracker-soft)}
-[data-section="shelving"]{--sec:var(--shelving);--sec-ink:var(--shelving-ink);--sec-soft:var(--shelving-soft)}
+:root,[data-theme],[data-section="labels"],[data-section="collection"],[data-section="print"],[data-section="settings"]{--sec:var(--labels);--sec-ink:var(--labels-ink);--sec-soft:var(--labels-soft)}
+[data-section="tracker"],[data-section="shops"]{--sec:var(--tracker);--sec-ink:var(--tracker-ink);--sec-soft:var(--tracker-soft)}
+[data-section="shelving"],[data-section="shelves"]{--sec:var(--shelving);--sec-ink:var(--shelving-ink);--sec-soft:var(--shelving-soft)}
 
 /* 3e. crate dividers: section tabs. <nav class="sc-tabs"><a class="sc-tab" aria-current="page" data-section="shelving">..</a></nav> */
 .sc-tabs{display:flex;gap:2px;align-items:flex-end;border-bottom:1px solid var(--rule);padding:0 4px}
@@ -36,9 +36,8 @@
 .sc-tab:hover{color:var(--ink)}
 .sc-tab[aria-current="page"]{background:var(--stock);color:var(--ink);top:0;padding-top:10px}
 .sc-tab[aria-current="page"]::before{opacity:1}
-.sc-tab[aria-disabled="true"]{cursor:not-allowed;background:var(--paper);color:var(--ink-2)}
-.sc-tab[aria-disabled="true"]::before{opacity:.25}
-.sc-tab small{font:500 11px var(--font);letter-spacing:.02em;border:1px dashed var(--ink-2);border-radius:4px;padding:0 5px}
+.sc-tab .sc-ico{flex:none;display:block}
+.sc-tab small.sc-count{font:600 11px var(--font);letter-spacing:0;background:var(--sec);color:var(--sec-ink);border-radius:9px;padding:0 6px;min-width:18px;text-align:center;line-height:18px}
 
 /* 3g. top navigation bar (injected by shell.js) */
 .sc-nav{display:flex;align-items:flex-end;gap:20px;padding:0 20px;min-height:54px;background:var(--stock);border-bottom:1px solid var(--rule);font:14px/1.45 var(--font);color:var(--ink)}
@@ -51,4 +50,68 @@
 .sc-brand{align-self:center;display:flex;align-items:center;gap:9px;font:600 18px var(--cond);letter-spacing:.01em;color:var(--ink);text-decoration:none}
 .sc-brand svg{display:block;width:28px;height:28px}
 .sc-mark{width:1em;height:1em;display:inline-block;vertical-align:-.15em;color:var(--sec);--sc-gap:var(--stock)}
+@media (max-width:640px){.sc-nav{padding:0 12px;gap:8px}.sc-brand span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.sc-nav .sc-tab{padding-left:10px;padding-right:10px}}   /* phone: the mark alone, more room for the tabs */
 .sc-nav{flex:none}   /* app.html and shelves.html are flex columns: the bar keeps its height */
+
+/* 3i. the search box in the bar (search.js): two answers that cannot be mistaken for each other */
+.sc-search{position:relative;align-self:center;flex:0 1 330px;min-width:180px}
+.sc-search>.sc-ico{position:absolute;left:11px;top:50%;margin-top:-9px;color:var(--ink-2);pointer-events:none}
+.sc-nav .sc-q{box-sizing:border-box;width:100%;height:38px;padding:0 10px 0 36px;border:1px solid var(--rule);border-radius:99px;background:var(--paper);color:var(--ink);font:400 14px var(--font)}
+.sc-nav .sc-q::placeholder{color:var(--ink-2);opacity:1}
+.sc-nav .sc-q:focus{outline:2px solid var(--sec);outline-offset:1px}
+.sc-results{position:absolute;right:0;top:46px;z-index:80;box-sizing:border-box;width:min(560px,calc(100vw - 24px));max-height:min(74vh,720px);overflow:auto;background:var(--stock);color:var(--ink);border:1px solid var(--rule);border-radius:12px;box-shadow:0 18px 44px rgba(0,0,0,.28);padding:6px}
+.sc-results p{margin:6px 10px 10px;color:var(--ink-2)}
+.sc-s-group{padding:6px;border-radius:9px;margin:0}.sc-s-n{margin-top:6px;border:1px dashed var(--rule)}
+.sc-s-group h2{margin:2px 6px 6px;font:600 13px var(--cond);letter-spacing:.02em;color:var(--sec)}.sc-s-n h2{color:var(--ink-2)}.sc-s-group h2 span{font-weight:400;color:var(--ink-2);margin-left:4px}
+.sc-s-group ul{list-style:none;margin:0;padding:0}.sc-s-row{display:flex;align-items:center;gap:8px;border-radius:8px}.sc-s-row:hover{background:var(--sec-soft)}
+.sc-s-go{flex:1;min-width:0;display:flex;align-items:center;gap:10px;min-height:48px;padding:4px 6px;border:0;border-radius:8px;background:none;color:inherit;font:400 14px/1.3 var(--font);text-align:left;text-decoration:none;cursor:pointer}
+.sc-s-go:focus-visible,.sc-s-more:focus-visible,.sc-s-tag:focus-visible{outline:2px solid var(--sec);outline-offset:-2px}
+.sc-s-go img,.sc-s-go i{flex:none;width:40px;height:40px;object-fit:cover;background:var(--rule);border-radius:5px}.sc-s-mine .sc-s-go img,.sc-s-mine .sc-s-go i{border-radius:50%}
+.sc-s-go span{min-width:0;overflow:hidden;text-overflow:ellipsis}.sc-s-go small{display:block;font-size:12px;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sc-s-tag{flex:none;margin-right:6px;padding:4px 9px;border-radius:6px;font:600 12px var(--font);text-decoration:none}.sc-s-mine a.sc-s-tag{background:var(--sec);color:var(--sec-ink)}.sc-s-row em.sc-s-tag{color:var(--ink-2);border:1px solid var(--rule)}
+.sc-s-more{display:inline-block;padding:8px 6px;color:var(--sec);font-size:13px}
+@media (max-width:900px){.sc-search{position:static;flex:0 0 40px;min-width:40px}.sc-search>.sc-ico{position:relative;left:11px;top:0;margin:0 -29px 0 0;display:inline-block;vertical-align:middle;z-index:1}
+  .sc-nav{position:relative}.sc-nav .sc-q{width:40px;padding:0 0 0 38px;vertical-align:middle;cursor:pointer}.sc-nav .sc-q::placeholder{color:transparent}
+  .sc-search:focus-within .sc-q{position:absolute;left:8px;right:8px;top:7px;width:calc(100% - 16px);height:40px;font-size:16px;z-index:2;cursor:text}.sc-search:focus-within .sc-q::placeholder{color:var(--ink-2)}
+  .sc-results{left:8px;right:8px;top:54px;width:auto}}
+
+/* 3h. the player (player.js): one bar at the bottom of every page; pages opened while it plays lie in .sc-frame between the two bars */
+.sc-playing body{box-sizing:border-box;padding-bottom:var(--sc-player-h,0px)!important}
+.sc-framed body{display:flex!important;flex-direction:column;height:100vh!important;height:100dvh!important;margin:0!important;padding-left:0!important;padding-right:0!important;overflow:hidden!important}
+.sc-framed body>:not(.sc-nav):not(.sc-frame):not(.sc-player){display:none!important}
+.sc-frame{flex:1;min-height:0;width:100%;border:0;background:var(--paper)}
+.sc-player{position:fixed;left:0;right:0;bottom:0;z-index:60;display:flex;gap:16px;align-items:flex-start;box-sizing:border-box;padding:10px 16px max(10px,env(safe-area-inset-bottom));background:var(--stock);color:var(--ink);border-top:1px solid var(--rule);box-shadow:0 -6px 20px rgba(0,0,0,.08);font:400 13px/1.4 var(--font)}
+.sc-player button{font:inherit;color:inherit;cursor:pointer}
+.sc-player :focus-visible{outline:2px solid var(--sec);outline-offset:2px}
+.sc-p-cover{flex:none;width:64px;height:64px;object-fit:cover;border-radius:6px;background:var(--paper)}
+.sc-p-who{flex:0 0 190px;min-width:0;display:grid;gap:1px}
+.sc-p-who b,.sc-p-who span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sc-p-who b{font-size:14px}.sc-p-who small{font-size:12px;color:var(--ink-2)}.sc-p-who a{color:var(--sec)}
+.sc-p-src{font-style:normal;border:1px solid var(--rule);border-radius:99px;padding:0 7px}
+.sc-p-media{flex:1 1 380px;min-width:0;max-width:620px;overflow:hidden;border-radius:8px}
+.sc-p-media iframe{display:block;width:100%;border:0}
+.sc-p-bandcamp{max-height:min(var(--sc-p-tall,256px),50vh);overflow:auto}.sc-p-bandcamp iframe{height:var(--sc-p-tall,256px)}
+.sc-p-youtube{flex:0 0 356px}.sc-p-youtube iframe{height:200px}.sc-p-soundcloud iframe{height:166px}
+.sc-p-none{flex:1;margin:10px 0;color:var(--ink-2)}
+.sc-p-vids{flex:1 1 180px;min-width:0;max-height:200px;overflow:auto;display:grid;gap:4px;align-content:start}
+.sc-p-vids button{text-align:left;border:1px solid var(--rule);border-radius:8px;background:none;padding:5px 9px;font-size:12px}.sc-p-vids [aria-pressed="true"]{border-color:var(--sec);color:var(--sec)}
+.sc-p-tracks{flex:1 1 220px;min-width:0;max-height:200px;overflow:auto;margin:0;padding:0;list-style:none;font-size:12.5px}
+.sc-p-tracks li{display:flex;gap:8px;padding:3px 0;border-bottom:1px solid var(--rule)}.sc-p-next{flex:none;color:var(--accent);font-size:12px;white-space:nowrap}.sc-p-pos{flex:0 0 26px;color:var(--ink-2)}.sc-p-t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sc-p-tracks b{font-variant-numeric:tabular-nums}
+.sc-p-off{opacity:.35}
+.sc-p-end{flex:none;margin-left:auto;display:flex;gap:6px}
+.sc-p-b{display:grid;place-items:center;width:36px;height:36px;padding:0;border:1px solid var(--rule);border-radius:99px;background:none}.sc-p-b:hover{border-color:var(--ink-2)}
+.sc-p-play{width:44px;height:44px;border:0;background:var(--sec);color:var(--sec-ink)!important}
+.sc-p-deck{flex:1 1 320px;min-width:0;display:flex;gap:14px;align-items:center}.sc-p-keys{display:flex;gap:6px;align-items:center}
+.sc-p-line{flex:1;min-width:0}.sc-p-now{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sc-p-scrub{display:flex;gap:8px;align-items:center;font-variant-numeric:tabular-nums;font-size:12px;color:var(--ink-2)}
+.sc-player input[type="range"]{accent-color:var(--sec);min-width:0;padding:0;border:0;background:none}.sc-p-seek{flex:1}
+.sc-p-pitch{flex:none;display:flex;gap:8px;align-items:center;align-self:center;font-size:12px}.sc-p-pitch label{display:flex;gap:8px;align-items:center}.sc-p-pv{width:48px;font-weight:600;font-variant-numeric:tabular-nums}
+.sc-p-s{border:1px solid var(--rule);border-radius:8px;background:none;padding:4px 9px}.sc-p-s[aria-pressed="true"]{border-color:var(--sec);color:var(--sec)}
+.sc-player:not([data-kind="bandcamp"]) .sc-p-size{display:none}
+.sc-p-small .sc-p-bandcamp{max-height:124px;overflow:hidden}.sc-p-small[data-kind="bandcamp"] .sc-p-tracks{max-height:124px}
+@media (max-width:760px){
+  .sc-player{flex-wrap:wrap;gap:8px 12px;padding:8px 12px max(8px,env(safe-area-inset-bottom));max-height:52vh;overflow:auto}
+  .sc-p-cover{width:44px;height:44px}.sc-p-who{flex:1 1 0}.sc-p-who small:first-of-type:not(:last-of-type){display:none}
+  .sc-p-end{order:1}.sc-p-b{width:44px;height:44px}.sc-p-media,.sc-p-youtube{order:2;flex:1 1 100%;max-width:none}.sc-p-vids{order:3;flex:1 1 100%;max-height:110px}.sc-p-vids button{min-height:44px}
+  .sc-p-tracks,.sc-p-none{order:4;flex:1 1 100%}.sc-p-deck{order:2;flex:1 1 100%}.sc-p-pitch{order:3;flex:1 1 100%;flex-wrap:wrap}.sc-p-pitch label{flex:1}.sc-p-fader{flex:1}.sc-p-s{min-height:36px}
+  .sc-p-small .sc-p-tracks,.sc-p-small .sc-p-vids{display:none}.sc-player[data-kind="youtube"] .sc-p-size{display:inline-grid}
+}
+@media print{.sc-player{display:none}}

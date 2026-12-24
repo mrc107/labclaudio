@@ -38,6 +38,7 @@ import bpm_store as BS                               # noqa: E402  BPM source ra
 import merge as MG                                   # noqa: E402  norm/toks/rb_lookup/fold/rpm_of/album_match
 import tempo_profile as TP                          # noqa: E402  learned tempo guide per style
 import labclaudio_config as C                        # noqa: E402  per-person / per-machine settings (labclaudio.toml)
+import demo  # noqa: E402  the demo copy: Discogs is answered from the files that came with it
 
 USER = os.environ.get("DISCOGS_USER") or C.get("discogs", "user")
 UA = C.get("discogs", "user_agent")
@@ -126,7 +127,9 @@ _last = [0.0]
 
 
 def discogs(path, method="GET", params=None, body=None):
-    """One Discogs API call, paced to stay under 60 requests/minute."""
+    """One Discogs API call, paced to stay under 60 requests/minute. The demo copy is answered from its own files instead."""
+    if demo.ON:
+        return demo.discogs(path, method, DATA)
     wait = 1.1 - (time.time() - _last[0])
     if wait > 0:
         time.sleep(wait)
@@ -175,7 +178,8 @@ def collection_page(page=1, per_page=100):
                       "title": bi.get("title", ""), "label": clean_name(lab.get("name")), "catno": lab.get("catno", ""),
                       "year": bi.get("year") or "", "recorded": st is not None,
                       "tracks": st["n"] if st else 0, "with_bpm": st["have"] if st else 0,
-                      "worst": st["worst"] if st else None, "best": bool(st) and BS.rank(st["worst"]) >= BS.BEST})
+                      "worst": st["worst"] if st else None,
+                      "lo": st["lo"] if st else None, "hi": st["hi"] if st else None, "rpm": st["rpm"] if st else "", "best": bool(st) and BS.rank(st["worst"]) >= BS.BEST})
     pg = d.get("pagination", {})
     return {"items": items, "page": pg.get("page", page), "pages": pg.get("pages", 1), "total": pg.get("items", len(items))}
 

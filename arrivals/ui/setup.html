@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Set up · labClaudio</title>
+<title>Welcome · soundClaudio</title>
 <style>
 /* Same palette and type as ui/app.html (label-stock cards on paper grey, one ultramarine accent), system fonts only:
    the first run may happen offline. */
@@ -35,13 +35,15 @@ input[type=password]{width:100%;padding:8px 10px;border:1px solid var(--rule);bo
 .msg.bad{background:var(--bad-soft);color:var(--bad)}
 label.size{display:flex;gap:10px;align-items:flex-start;padding:8px 0;cursor:pointer}
 a{color:var(--accent)}
+ul.more{list-style:none;margin:0;padding:0;display:grid;gap:8px}
 </style>
+<link rel="stylesheet" href="/ui/looks.css">
 </head>
 <body>
-<script src="/ui/shell.js" data-css="nav" data-current="labels"></script>
+<script src="/ui/shell.js" data-css="nav" data-current="settings"></script>
 <main>
-  <h1>Welcome to labClaudio</h1>
-  <p class="muted">Two things before you start: your Discogs login and the label size you print.</p>
+  <h1 id="title">Welcome to soundClaudio</h1>
+  <p class="muted" id="intro">Two things before you start: your Discogs login and the label size you print.</p>
 
   <section class="card">
     <h2>1. Discogs token</h2>
@@ -63,6 +65,26 @@ a{color:var(--accent)}
   <div class="row"><button class="btn primary" id="save" disabled>Save</button></div>
   <div id="done" class="msg" hidden role="status"></div>
   <p class="muted" id="data"></p>
+
+  <section class="card" data-sc-looks></section>
+
+  <section class="card" aria-labelledby="yt-h">
+    <h2 id="yt-h">YouTube search (optional)</h2>
+    <p class="muted">Finds videos for records that have none on Discogs and no Bandcamp album. It needs your own free key: on
+      <a href="https://console.cloud.google.com/apis/library/youtube.googleapis.com" target="_blank" rel="noopener">Google Cloud</a> enable
+      <b>YouTube Data API v3</b>, then Credentials &rsaquo; Create credentials &rsaquo; <b>API key</b>. It is kept in this Mac's Keychain.</p>
+    <input type="password" id="ytkey" autocomplete="off" spellcheck="false" placeholder="Paste your YouTube key" aria-label="YouTube key">
+    <div class="row"><button class="btn" id="ytsave">Check and save</button></div>
+    <div id="ytmsg" class="msg" hidden role="status"></div>
+  </section>
+
+  <section class="card" aria-labelledby="more-h">
+    <h2 id="more-h">More settings</h2>
+    <ul class="more">
+      <li><a href="/shelves/setup">Shelf layout</a> <span class="muted">how many shelves and crates you have</span></li>
+      <li><a href="/ui/tracker/settings.html">Shop mail and shops</a> <span class="muted">the mailbox and the shops you buy from</span></li>
+    </ul>
+  </section>
 </main>
 <script>
 const $ = id => document.getElementById(id);
@@ -94,16 +116,29 @@ $("save").onclick = async () => {
       $("token").value = ""; checkedToken = "";
       $("done").hidden = false; $("done").className = "msg ok"; $("done").textContent = "";
       $("done").append("Saved: logged in as " + j.user + ", labels " + j.format + " mm. ");
-      const a = document.createElement("a"); a.href = "/"; a.textContent = "Open labClaudio"; $("done").append(a);
+      const a = document.createElement("a"); a.href = "/collection"; a.textContent = "Open your collection"; $("done").append(a);
       return;
     }
     show($("done"), j.error || "Not saved", false);
   } catch (e) { show($("done"), "The service did not answer: " + e.message, false); }
   $("save").disabled = false;
 };
+$("ytsave").onclick = async () => {
+  const key = $("ytkey").value.trim();
+  if (!key) { show($("ytmsg"), "Paste the key first.", false); return; }
+  $("ytsave").disabled = true;
+  try {
+    const r = await fetch("/setup/youtube", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({key})}), j = await r.json();
+    if (j.ok) $("ytkey").value = "";
+    show($("ytmsg"), j.ok ? "Saved. Click a record without a player and it is searched." : j.error || "Not saved", !!j.ok);
+  } catch (e) { show($("ytmsg"), "The service did not answer: " + e.message, false); }
+  $("ytsave").disabled = false;
+};
 fetch("/setup/state").then(r => r.json()).then(s => {
   if (s.format) { const r = document.querySelector(`input[name=fmt][value="${s.format}"]`); if (r) r.checked = true; }
+  if (s.has_token) { $("title").textContent = "Settings"; document.title = "Settings · soundClaudio"; $("intro").textContent = "Your Discogs login and the label size you print."; }
   if (s.user && s.has_token) show($("who"), "Already logged in as " + s.user + ". Paste a new token only to change it.", true);
+  if (s.has_youtube) show($("ytmsg"), "A key is saved. Paste a new one only to change it.", true);
   if (s.data) $("data").textContent = "Your data folder: " + s.data;
 }).catch(() => {});
 </script>

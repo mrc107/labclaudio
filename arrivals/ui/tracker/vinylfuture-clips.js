@@ -11,7 +11,7 @@
     if (u.protocol !== "https:") return null;
     if (u.hostname !== "www.vinylfuture.com" && u.hostname !== "vinylfuture.com") return null;
     if (u.username || u.password || (u.port && u.port !== "443")) return null;
-    var m = /^\/[^/]*__(\d{5,9})\/?$/.exec(u.pathname);
+    var m = /^\/[^/]*__(\d{5,9})(?:\/lang_[a-z]{2})?\/?$/.exec(u.pathname);
     return m ? { id: m[1] } : null;
   }
 

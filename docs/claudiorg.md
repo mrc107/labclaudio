@@ -1,8 +1,8 @@
-# claudiOrg: your shelves
+# Shelves: your shelves
 
-claudiOrg is the part of soundClaudio that tells you where each record lives. You tell it how your crates (the boxes or slots that hold records) are arranged. It works out which release goes in which crate, and it prints the order.
+Shelves is the part of soundClaudio that tells you where each record lives. You tell it how your crates (the boxes or slots that hold records) are arranged. It works out which release goes in which crate, and it prints the order.
 
-claudiOrg has three tabs:
+The Shelves tab has three views:
 
 * **Crates**: a map of every crate, with how full each one is.
 * **Releases**: a table of the releases in one crate.
@@ -12,23 +12,23 @@ Nothing is written to your shelf plan until you press a button that says so.
 
 ## Words used on this page
 
-* **Unit**: a group of crates that stand together, such as a cube shelf, a wall rack or a cabinet.
-* **Crate**: one box or slot. Each crate has a code like `B2.3`. The letter is the unit, `2` is the column, `3` is the row.
+* **Shelf**: a group of crates that stand together, such as a cube shelf, a wall rack or a cabinet.
+* **Crate**: one box or slot. Each crate has a code like `B2.3`. The letter is the shelf, `2` is the column, `3` is the row.
 * **Records per crate** (capacity): how many releases fit in one crate. You choose a number from 20 to 120.
 * **Shelf plan**: the list that says which release goes in which crate, in print order.
 
 ## Setting up your shelves
 
-Open **claudiOrg** in the app, then press **Set up your shelves**. The wizard has these steps:
+Open **Shelves** in the app, then press **Set up your shelves**. The wizard has these steps:
 
-1. **Number of units.** Type 1 to 10.
-2. **Shape each unit.** For each unit, type a name, the number of **columns** (across, 1 to 8) and **rows** (high, 1 to 8). A unit with 5 columns and 2 rows has 10 crates. The grid on screen shows you the crate codes as you type.
+1. **Number of shelves.** Type 1 to 10.
+2. **Shape each shelf.** For each shelf, type a name, the number of **columns** (across, 1 to 8) and **rows** (high, 1 to 8). A shelf with 5 columns and 2 rows has 10 crates. The grid on screen shows you the crate codes as you type.
 3. **Reading order.** Choose **By columns** (down the first column, then the next one to the right) or **By rows** (along the top row, then the next row down). This decides which crate comes first when the records are sorted.
 4. **How full is a crate?** Set records per crate.
-5. **New arrivals (optional).** Keep one crate for new records. The newest records wait there, unsorted, until you have time to file them. Choose which crate, and how many new records it holds.
+5. **To file (optional).** Keep one crate for records you have not filed yet. The newest records wait there, unsorted, until you have time to file them. Choose which crate, and how many records it holds.
 6. **Preview.** See where your records would go. Then press **Next** and **Finish** to create the plan.
 
-Good to know: a crate shows how full it is. "too full" means it holds more than the records per crate you set. Go back a step and change the number, or add a unit.
+Good to know: a crate shows how full it is. "too full" means it holds more than the records per crate you set. Go back a step and change the number, or add a shelf.
 
 ## Reading the preview
 
@@ -81,7 +81,7 @@ Your data folder is `~/labClaudio` by default. The shelf files are in its `shelf
 
 | File | What it is |
 |---|---|
-| `shelf/shelf_layout.json` | The shape of your shelves (units, columns, rows, capacity, new arrivals). |
+| `shelf/shelf_layout.json` | The shape of your shelves (shelves, columns, rows, capacity, to file). |
 | `shelf/pins.json` | The releases you moved by hand. Every re-plan keeps them. |
 | `shelf/shelf_plan.csv` | The shelf plan itself: crate, section and print order for each release. |
 | `shelf/shelf_undo.json` | What the last move changed, so Undo can put it back. |

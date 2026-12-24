@@ -40,6 +40,23 @@ BACKOFF_S = (2.0, 5.0, 15.0)
 CHUNK = 100  # uids per FETCH command
 
 # Used only when the server's LIST does not tell us the special-use folder (Gmail localises these names).
+def _uidvalidity_of(imap):
+    """The UIDVALIDITY that SELECT reported, or None. Some servers send it as a code of an untagged OK line ("* OK [UIDVALIDITY 9]")
+    instead of its own line, and imaplib keeps those under "OK": look there too."""
+    _, data = imap.response("UIDVALIDITY")
+    uv = None
+    for d in data or []:
+        if d:
+            uv = int(d)
+    if uv is None:
+        for lines in (getattr(imap, "untagged_responses", None) or {}).values():
+            for line in lines or []:
+                m = re.search(rb"UIDVALIDITY (\d+)", line if isinstance(line, bytes) else str(line).encode())
+                if m:
+                    uv = int(m.group(1))
+    return uv
+
+
 FALLBACK_FOLDERS = {"\\All": "[Gmail]/All Mail", "\\Drafts": "[Gmail]/Drafts", "\\Sent": "[Gmail]/Sent Mail"}
 HEADER_FIELDS = "FROM TO CC REPLY-TO SUBJECT DATE MESSAGE-ID IN-REPLY-TO REFERENCES"
 META_ATTRS = "UID FLAGS INTERNALDATE X-GM-LABELS X-GM-THRID X-GM-MSGID"
@@ -432,6 +449,7 @@ class MailClient:
     READ_NAMES = {"login", "logout", "noop", "list", "capability", "fetch", "search"}
     WRITE_NAMES = {"store", "append"}  # the only writes any method here performs
     UID_READ, UID_WRITE = {"FETCH", "SEARCH"}, {"STORE"}
+    RETRY = {"UID SEARCH", "UID FETCH", "EXAMINE", "LIST"}  # reads only: asking twice changes nothing in Gmail
     _UNSAFE_FETCH = re.compile(r"\b(?:BODY|BINARY)\[|\bRFC822(?:\.TEXT)?(?![\w.])", re.I)
 
     def __init__(self, host=DEFAULT_HOST, port=DEFAULT_PORT, user=None, password_getter=None, ssl_factory=None,
@@ -537,20 +555,29 @@ class MailClient:
     def _cmd(self, name, *args, **kw):
         """The ONLY place that talks to the server. Checks the command, sends it, handles THROTTLED / ALERT."""
         verb = self._check_allowed(name, args, kw)
-        if self._imap is None:
-            raise MailError("Not connected.")
+        if self._imap is None:                    # first use, or closed after the last run: connect() logs in, then we go on
+            self.connect()
         fn = getattr(self._imap, name)
         log.debug("imap %s", verb)  # verb only: arguments can hold the password or mail details
-        attempt = 0
+        attempt, again = 0, verb in self.RETRY
         while True:
             text = None
             try:
                 typ, data = fn(*args, **kw)
-            except imaplib.IMAP4.error as e:
-                typ, data, text = "NO", None, self._clean(str(e))
             except (OSError, imaplib.IMAP4.abort) as e:
+                sel = self._sel
+                self.close()                      # a dead connection is not kept: the next call opens a new one
+                if again and not isinstance(e, TimeoutError):   # Gmail drops idle connections: log in again and ask once more
+                    again = False
+                    log.info("imap %s: connection lost, trying once more", verb)
+                    self.connect()
+                    if not verb.startswith("UID") or (sel and self._select(sel[0], writable=not sel[1]) == sel[2]):   # same folder, same numbering
+                        fn = getattr(self._imap, name)
+                        continue
                 raise MailError(f"Connection problem during {verb} ({type(e).__name__}: {self._clean(str(e))}). "
                                 f"Timeout is {self.timeout} s.") from None
+            except imaplib.IMAP4.error as e:
+                typ, data, text = "NO", None, self._clean(str(e))
             else:
                 if typ != "OK":
                     text = self._clean(" ".join(d.decode("utf-8", "replace") if isinstance(d, bytes) else str(d)
@@ -603,11 +630,7 @@ class MailClient:
         if self._sel and self._sel[0] == name and (not writable or not self._sel[1]):
             return self._sel[2]
         self._cmd("select", _q(name), readonly=not writable)
-        uv = None
-        _, data = self._imap.response("UIDVALIDITY")
-        for d in data or []:
-            if d:
-                uv = int(d)
+        uv = _uidvalidity_of(self._imap)
         if uv is None:
             raise MailError(f"The server did not report UIDVALIDITY for '{name}'.")
         self._sel = (name, not writable, uv)

@@ -1,14 +1,16 @@
-# labClaudio
+# soundClaudio
 
-**labClaudio prints labels for your vinyl records, with the BPM of every track, straight from your Discogs collection.**
-It is part of **soundClaudio**, a small family of tools for record collectors and DJs. labClaudio runs on your own Mac:
+*soundClaudio was called labClaudio before (up to version 0.2.0).*
+
+**soundClaudio prints labels for your vinyl records, with the BPM of every track, straight from your Discogs collection.**
+soundClaudio is a small family of tools for record collectors and DJs. It runs on your own Mac:
 you use it in your web browser, and your records, BPMs and settings are stored on your computer.
 To do its work it contacts Discogs, and for BPMs, previews, fonts and update checks also MusicBrainz, AcousticBrainz, Bandcamp,
 YouTube, SoundCloud, Google Fonts and GitHub. If you connect your shop mail, it also reads your Gmail and the shops' preview pages.
 
 What it can do:
 
-* make a label for each record you pick: artist, title, label, year, a QR code to the Discogs page and a BPM scale;
+* make a label for each record you pick: artist, title, record label, year, a QR code to the Discogs page and a BPM scale;
 * fill in missing BPMs: tap along to the record, measure it with the microphone, type it, or read it from Rekordbox;
 * write the BPMs back into your Discogs collection (a field called **BPM**);
 * print the labels in shelf order (it opens a PDF in Preview, the Mac's PDF viewer).
@@ -17,9 +19,9 @@ More about the features: [docs/user-guide.md](docs/user-guide.md).
 
 ---
 
-## Mac app (no Terminal)
+## Mac app (the main way, no Terminal)
 
-There is also a normal Mac app: download the zip for your chip, unzip, confirm it once the first time (macOS asks, [how](docs/app.md#3-open-it-the-first-time)), and a setup page asks for your Discogs token and label size. See [docs/app.md](docs/app.md).
+Download the soundClaudio zip for your chip, unzip it, and confirm it once the first time (macOS asks, [how](docs/app.md#3-open-it-the-first-time)). A setup page then asks for your Discogs token and label size. The Mac app needs **macOS 12 or newer**. See [docs/app.md](docs/app.md).
 
 ---
 
@@ -31,7 +33,7 @@ There is also a normal Mac app: download the zip for your chip, unzip, confirm i
 | **Free disk space** | About 1 GB. |
 | **Internet** | For the download and to talk to Discogs. |
 | **A Discogs account** | Free, at <https://www.discogs.com>. Your records should be in your Discogs **Collection**. |
-| **A Discogs personal access token** | A long password-like code that lets labClaudio read your collection. The installer shows you how to get it (see [step 5](#5-paste-your-discogs-token)). |
+| **A Discogs personal access token** | A long password-like code that lets soundClaudio read your collection. The installer shows you how to get it (see [step 5](#5-paste-your-discogs-token)). |
 | **A "BPM" field in your Discogs collection** | Where the BPMs are stored. On discogs.com: **Collection** > **Customize** (or *Settings*) > **Add Field**, name it `BPM`, type *text*. The installer tells you if it is missing. |
 | **A printer** | Any printer that takes label sheets or rolls: **89 × 36 mm** (recommended) or **51 × 29 mm** (DYMO-type shelf labels). |
 | Optional | Rekordbox (its BPM analysis is used when found), a microphone (to measure BPMs by ear). |
@@ -40,7 +42,9 @@ You do **not** need the Terminal, Homebrew, Docker or Python for the main instal
 
 ---
 
-## Install (the main way, about 5 minutes)
+## Older Macs (before macOS 12)
+
+If your Mac is older than macOS 12, or the Mac app does not work on your Mac, use the **installer** below. It is about 5 minutes, and it needs no Terminal.
 
 > **Do not use the green "Code" button on this page.** It downloads the source code, not the installer.
 > Use the **Releases** link in step 1.
@@ -48,7 +52,7 @@ You do **not** need the Terminal, Homebrew, Docker or Python for the main instal
 ### 1. Download
 
 Go to **<https://github.com/mrc107/labclaudio/releases/latest>** (no GitHub account needed).
-Under **Assets**, click **`Install-labClaudio-<version>.zip`** (for example `Install-labClaudio-0.3.1.zip`).
+Under **Assets**, click **`Install-labClaudio-<version>.zip`** (for example `Install-labClaudio-0.4.0.zip`).
 It goes to your **Downloads** folder.
 
 The Releases page lists other files too. You only need that one:
@@ -57,7 +61,7 @@ The Releases page lists other files too. You only need that one:
 |---|---|---|
 | `Install-labClaudio-<version>.zip` | The installer app | **Yes: this one** |
 | `Install-labClaudio-<version>.zip.sha256` | A checksum to verify the download | No (optional, for the careful) |
-| `labClaudio-legacy-<version>.zip` (+ `.sha256`) | The manual package for older Macs, only if the app does not work | Only if [the app fails](#older-macs-and-the-manual-way) |
+| `labClaudio-legacy-<version>.zip` (+ `.sha256`) | The manual package for older Macs, only if the app does not work | Only if [the app fails](#the-manual-package-for-older-macs) |
 | `labClaudio-<version>.zip` (+ `.sha256`) | The developer package (needs Homebrew and Docker) | No |
 | *Source code (zip / tar.gz)* | Added by GitHub automatically | No |
 
@@ -89,7 +93,7 @@ Your web browser opens a page titled **Install labClaudio**. It explains what wi
 Press **Install**. A progress bar runs through six steps (about a minute): program files, Python, settings, starter files,
 background service, check.
 
-(Had an older version installed? See [Coming from the old version](#coming-from-the-old-version-djadmin-labels).)
+(Had an older version installed? See [Coming from the old version](#coming-from-the-old-version).)
 
 ### 5. Paste your Discogs token
 
@@ -107,20 +111,20 @@ The token stays on your Mac, in a file only you can read.
 
 ### 6. Done
 
-The last page says **All set**. Press **Open labClaudio** to start, or **Open my collection** to see your Discogs collection.
-labClaudio now starts by itself every time you log in. You can close the installer (**Close installer**).
+The last page says **All set**. Press **Open soundClaudio** to start, or **Open my collection** to see your Discogs collection.
+soundClaudio now starts by itself every time you log in. You can close the installer (**Close installer**).
 
 ---
 
 ## First use: your first label
 
-1. Open your browser at **<http://127.0.0.1:8766/>** (bookmark it). This address means "this Mac"; nobody else can reach it.
-2. Paste one or more Discogs release links (like `https://www.discogs.com/release/1234567-Artist-Title`) or just their numbers, and press the button to make labels.
+1. Open your browser at **<http://127.0.0.1:8766/>** (bookmark it). This address means "this Mac"; nobody else can reach it. It opens the **Collection** tab.
+2. Press **Add records**, then paste one or more Discogs release links (like `https://www.discogs.com/release/1234567-Artist-Title`) or just their numbers, and press the button to make labels.
    Or open **<http://127.0.0.1:8766/collection>**: your whole collection, newest additions first. Tick some records and press **Make labels**.
 3. If tracks have no BPM yet, the page asks for them: **tap** along to the record (space bar or the Tap button), **measure** with the microphone, or **type** the number. You can also print anyway.
 4. The labels open as a PDF in **Preview**. Print with **Scale 100 %** (or *Actual size*), no "fit to page", on paper of the label size you chose.
 
-The full tour (BPM editor, adding records to Discogs, the tempo guide, the shelf plan): [docs/user-guide.md](docs/user-guide.md).
+The full tour (the five tabs, BPM editor, adding records to Discogs, the tempo guide, the shelf plan): [docs/user-guide.md](docs/user-guide.md).
 
 ---
 
@@ -131,7 +135,7 @@ The full tour (BPM editor, adding records to Discogs, the tempo guide, the shelf
 
 It replaces the program files (a `.bak_<date-time>` copy of each changed file is kept) and never touches your records, shelf plan or settings.
 
-If the installer asks **Keep the current install** or **Switch to this folder**: labClaudio is already running from another folder.
+If the installer asks **Keep the current install** or **Switch to this folder**: soundClaudio is already running from another folder.
 *Keep the current install* changes nothing; *Switch to this folder* makes the background service use the folder shown on the page.
 
 ---
@@ -142,7 +146,7 @@ If the installer asks **Keep the current install** or **Switch to this folder**:
 |---|---|---|
 | The program, your records file, shelf plan and settings (`labclaudio.toml`) | `~/labClaudio` | your home folder > **labClaudio** |
 | Your Discogs token (`discogs.yaml`) | `~/.config/soundClaudio/labClaudio/` | hidden folder: Finder > **Go** > **Go to Folder…**, paste the path |
-| The Python that runs labClaudio | `~/Library/Application Support/soundClaudio/labClaudio/` (`venvs` inside). *Manual install for older Macs: `arrivals/.venv` inside the install folder.* | hidden: **Go to Folder…** |
+| The Python that runs soundClaudio | `~/Library/Application Support/soundClaudio/labClaudio/` (`venvs` inside). *Manual install for older Macs: `arrivals/.venv` inside the install folder.* | hidden: **Go to Folder…** |
 | The background service | `~/Library/LaunchAgents/local.soundclaudio.labclaudio.plist` | hidden: **Go to Folder…** |
 | The log (what the service did, errors) | `~/Library/Logs/soundClaudio/labclaudio.log` | opens in Console when double-clicked |
 | The address in your browser | <http://127.0.0.1:8766/> | |
@@ -176,11 +180,11 @@ You can also delete the token on Discogs: Settings > Developers > *Revoke*.
 
 ---
 
-## Older Macs and the manual way
+## The manual package for older Macs
 
 The **Install labClaudio** app works on every Mac from macOS 10.13 on. Use the manual package only if the app does not work on your Mac:
 it needs Python 3.12 from python.org and a few Terminal commands, and is designed for **macOS 10.13 to 14**.
-Step by step: **[INSTALL.md](INSTALL.md)**. A screen-by-screen guide to the app itself: [INSTALL-APP.md](INSTALL-APP.md).
+Step by step: **[INSTALL.md](INSTALL.md)**. A screen-by-screen guide to the installer app: [INSTALL-APP.md](INSTALL-APP.md).
 
 ---
 
@@ -199,13 +203,13 @@ Step by step: **[INSTALL.md](INSTALL.md)**. A screen-by-screen guide to the app 
 | The labels print too small, too big or shifted | Print at **100 %** (Actual size), no fit-to-page, with the paper size of your labels. Check the label size you picked in [step 5](#5-paste-your-discogs-token) (open the installer again to change it). |
 | A label shows no BPM scale | The tracks have no BPM yet: add them on the page (tap, microphone or type). |
 | The microphone gives a wrong BPM | Microphone measuring is experimental (it can be off by 5–16 %). Prefer tapping, or use **½** / **×2** in the BPM editor. |
-| I used an older version | See [Coming from the old version](#coming-from-the-old-version-djadmin-labels). |
+| I used an older version | See [Coming from the old version](#coming-from-the-old-version). |
 
 ---
 
-## Coming from the old version (djadmin-labels)
+## Coming from the old version
 
-labClaudio used to be called *djadmin-labels*. If you installed it under that name:
+If you installed an older version:
 
 * **Nothing to do.** Run the new installer: it moves your settings, token and records over automatically, makes a dated backup of each changed file,
   and replaces the old background service with the new one. Old file locations are still read as a fallback.
@@ -227,14 +231,14 @@ labClaudio used to be called *djadmin-labels*. If you installed it under that na
 | **Terminal** | The Mac's text command window (Applications > Utilities > Terminal). Not needed for the main install. |
 | **Discogs** | The online record database and marketplace where you keep your collection. |
 | **Release** | One specific edition of a record on Discogs; its number is in the link (`/release/1234567`). |
-| **Personal access token** | A secret code from Discogs that lets labClaudio use your account. Treat it like a password. |
-| **Custom field (BPM)** | An extra column you add to your Discogs collection; labClaudio keeps the BPMs there. |
+| **Personal access token** | A secret code from Discogs that lets soundClaudio use your account. Treat it like a password. |
+| **Custom field (BPM)** | An extra column you add to your Discogs collection; soundClaudio keeps the BPMs there. |
 | **BPM** | Beats per minute: the tempo of a track. |
-| **Background service** (LaunchAgent) | A small program macOS starts at login; here it serves the labClaudio pages. |
-| **127.0.0.1:8766** | The address of labClaudio in your browser: `127.0.0.1` is "this Mac", `8766` the door it listens on. |
+| **Background service** (LaunchAgent) | A small program macOS starts at login; here it serves the soundClaudio pages. |
+| **127.0.0.1:8766** | The address of soundClaudio in your browser: `127.0.0.1` is "this Mac", `8766` the door it listens on. |
 | **`~`** | Short for your home folder. |
-| **soundClaudio** | The family of tools labClaudio belongs to. |
+| **soundClaudio** | The name of this app and of the family of tools it belongs to. |
 
-## claudiOrg (shelves)
+## Shelves
 
-claudiOrg works out which crate each record goes in. Set your units, crates and records per crate once, preview the plan, then move releases by search, filters or BPM. Nothing is written until you confirm. Guide: [docs/claudiorg.md](docs/claudiorg.md).
+Shelves works out which crate each record goes in. Set your shelves, crates and records per crate once, preview the plan, then move releases by search, filters or BPM. Nothing is written until you confirm. Guide: [docs/claudiorg.md](docs/claudiorg.md).

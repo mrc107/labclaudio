@@ -378,6 +378,9 @@ def shelf_layout_save(body):
     nothing is written (the wizard's preview); anything else saves it."""
     save = True
     if body.get("owner") is True:              # "Keep my current shelves": the built-in owner layout (preset owner)
+        cur = SL.load(A.DATA)
+        if not ((cur and cur.get("preset") == "owner") or SP.read_plan(A.SHELF_PLAN)):
+            raise ValueError("There is no existing shelf plan to keep. Set up your shelves with the wizard instead.")
         body = SL.owner_layout()
     elif isinstance(body.get("layout"), dict):
         save, body = body.get("save") is not False, body["layout"]
@@ -713,7 +716,7 @@ def render_bpm_labels():
 COLL_CACHE = A.DATA / "arrivals" / "collection_cache.json"   # the whole collection (all pages), for search; git-ignored, rebuilt from Discogs
 COLL_MAX_AGE = 6 * 3600                       # older than this: still served, refreshed in the background
 COLL_RETRY_AFTER = 300                        # after a failed build, no automatic retry for 5 minutes (?refresh=1 retries now)
-COLL_BUILD = {"running": False, "done": 0, "pages": 0, "error": "", "failed_at": 0}
+COLL_BUILD = {"running": False, "done": 0, "pages": 0, "error": "", "setup": False, "failed_at": 0}
 COLL_BUILD_LOCK = threading.Lock()
 
 
@@ -740,13 +743,14 @@ def start_collection_build(force=False):
             return
         if not force and COLL_BUILD["error"] and dt.datetime.now().timestamp() - COLL_BUILD["failed_at"] < COLL_RETRY_AFTER:
             return
-        COLL_BUILD.update(running=True, done=0, pages=0, error="")
+        COLL_BUILD.update(running=True, done=0, pages=0, error="", setup=False)
 
     def run():
         try:
             build_collection_cache()
-        except Exception as e:
-            COLL_BUILD.update(error=f"{e.__class__.__name__}: {e}", failed_at=dt.datetime.now().timestamp())
+        except (Exception, SystemExit) as e:       # SystemExit: arrivals.py stops that way when there is no Discogs login
+            msg, _, setup = plain_error(e)
+            COLL_BUILD.update(error=msg, setup=setup, failed_at=dt.datetime.now().timestamp())
         finally:
             COLL_BUILD["running"] = False
     threading.Thread(target=run, daemon=True).start()
@@ -767,7 +771,8 @@ def collection_all(refresh=False):
     if d is None or refresh or dt.datetime.now().timestamp() - d.get("fetched_at", 0) > COLL_MAX_AGE:
         start_collection_build(force=refresh)
     if d is None:
-        return {"state": "building", "done": COLL_BUILD["done"], "pages": COLL_BUILD["pages"], "error": COLL_BUILD["error"]}
+        return {"state": "building", "done": COLL_BUILD["done"], "pages": COLL_BUILD["pages"], "error": COLL_BUILD["error"],
+                "setup": bool(COLL_BUILD.get("setup"))}
     info = bpm_summary()
     items, seen = [], set()
     for it in d.get("items", []):
@@ -1183,8 +1188,12 @@ class H(BaseHTTPRequestHandler):
             cmd.append("--no-mb")
         try:
             p = subprocess.run(cmd, capture_output=True, text=True, cwd=HERE, timeout=max(900, 20 * len(ids)))   # about 15 s a release in the worst case
-            return self.send(json.loads(p.stdout.strip().splitlines()[-1]) if p.returncode == 0 else
-                             {"error": (p.stderr.strip().splitlines() or ["error"])[-1]}, code=200)
+            if p.returncode == 0:
+                return self.send(json.loads(p.stdout.strip().splitlines()[-1]))
+            last = (p.stderr.strip().splitlines() or ["error"])[-1]
+            if last.startswith(("No Discogs token", "No Discogs username")):     # no login yet: plain words + setup:true, raw text in "detail"
+                return self.fail(SystemExit(last), code=503)
+            return self.send({"error": last}, code=200)
         except Exception as e:
             return self.send({"error": f"{e.__class__.__name__}: {e}"})
 
@@ -1492,6 +1501,7 @@ def reload_settings(path):
     FORMAT = C.label_format()
     GENERATOR = FORMAT["generator"]
     A.PDF_NAME = f"labels_{FORMAT['name']}.pdf"
+    COLL_BUILD.update(error="", setup=False, failed_at=0)   # a new login: load the collection again at once
 
 
 def setup_state():

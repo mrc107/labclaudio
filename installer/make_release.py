@@ -2,7 +2,7 @@
 """One command for a release, in three safe levels. Standard library only.
 
     python3 installer/make_release.py              check, then print the plan (builds and publishes NOTHING)
-    python3 installer/make_release.py --build      build every zip + .sha256 into dist/ and check them
+    python3 installer/make_release.py --build      build every zip + .sha256 into the build folder and check them
     python3 installer/make_release.py --publish    export the public repo, push it, create the GitHub release (asks you to type the version)
 
 The assets of version X (all from the VERSION file):
@@ -23,6 +23,8 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from build_dir import default_out  # noqa: E402  the one shared build folder (~/Library/Caches/soundClaudio-build/dist)
 PUBLIC_DEFAULT = Path.home() / "Documents" / "GitHub" / "labclaudio-public"
 BREW_PY = "/opt/homebrew/bin/python3"                   # has pip; the service venv has none (build_app.py / build_mac_app.py need it)
 
@@ -98,6 +100,21 @@ def check_dist(v, dist):
     return problems
 
 
+def head_commit(root=ROOT, run=subprocess.run):
+    return run(["git", "-C", str(root), "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
+
+
+def stamp_file(v, dist):
+    return Path(dist) / f"built-from-{v}.txt"
+
+
+def stamp_problems(v, dist, head):
+    """The build folder is shared by every checkout: only publish files built from exactly this commit."""
+    f = stamp_file(v, dist)
+    built = f.read_text().strip() if f.exists() else ""
+    return [] if head and built == head else [f"built from {built[:9] or 'an unknown commit'}, but this is {head[:9] or '?'}: run --build again"]
+
+
 def preflight(root=ROOT, run=subprocess.run, which=shutil.which):
     """-> [(ok, text)]. Reads only."""
     root, out = Path(root), []
@@ -138,13 +155,13 @@ def release_exists(v, repo, run=subprocess.run):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    ap.add_argument("--build", action="store_true", help="build every zip and checksum into dist/")
+    ap.add_argument("--build", action="store_true", help=f"build every zip and checksum into {default_out()}")
     ap.add_argument("--publish", action="store_true", help="export the public repo, push it and create the GitHub release (asks first)")
     ap.add_argument("--public", default=str(PUBLIC_DEFAULT), help="clone of the public repo")
     ap.add_argument("--repo", default="mrc107/labclaudio", help="GitHub repo that gets the release")
     a = ap.parse_args(argv)
     a.public = str(Path(a.public).expanduser().resolve())
-    v, dist = read_version(), ROOT / "dist"
+    v, dist = read_version(), default_out()
 
     print(f"== checks for v{v}")
     checks = preflight()
@@ -165,9 +182,10 @@ def main(argv=None):
         return 0
 
     if a.build:
-        for n in asset_names(v):                       # this version's old zips go first: whatever is in dist/ afterwards is fresh
+        for n in asset_names(v):                       # this version's old zips go first: whatever is in the build folder afterwards is fresh
             for old in (dist / n, dist / (n + ".sha256")):
                 old.unlink(missing_ok=True)
+        stamp_file(v, dist).unlink(missing_ok=True)
         for title, cmd in steps:
             print(f"\n== {title}")
             if subprocess.run(cmd, cwd=ROOT).returncode != 0:
@@ -175,8 +193,9 @@ def main(argv=None):
         for n in asset_names(v):
             if (dist / n).exists():
                 write_sha(dist / n)
-    problems = check_dist(v, dist)
-    print("\n== assets in dist/")
+        stamp_file(v, dist).write_text(head_commit() + "\n")
+    problems = check_dist(v, dist) + stamp_problems(v, dist, head_commit())
+    print(f"\n== assets in {dist}")
     for n in asset_names(v):
         z = dist / n
         print(f"  {'ok ' if z.exists() else 'FIX'} {n}" + (f"  {z.stat().st_size / 1e6:.0f} MB" if z.exists() else ""))

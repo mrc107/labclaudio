@@ -50,16 +50,16 @@ Safe test setup: use a spare Mac user (System Settings > Users & Groups), or in 
 
 Use a spare Mac user or a temp home, never your own data. Tick each line.
 
-24. [ ] First start: the tracker opens on **Settings** (once), with the "Get started" steps. It goes to the News page on the next visit.
-25. [ ] Add a shop (any address) and your Discogs user. Both are saved and shown again after a reload.
-26. [ ] Gmail access: type your Gmail address and a Google **app password** (not your normal password) and press **Save and test**. Expected: one message, "connected". With a wrong password: a clear message and nothing changed.
-27. [ ] **New password** replaces the saved one (the old one is kept if the new one fails). The password is never shown on any page.
-28. [ ] News page: **Check for new mail** shows what it found and adds nothing until you press **Add them**. **Not now** adds nothing.
-29. [ ] **Load one more month** (bottom of News) asks first, then loads, and the cards appear.
-30. [ ] Optional Gmail filter guide (Settings > Gmail access): the steps are readable, and saving a prefix such as `shop/` sticks after a reload. Clearing it also sticks.
-31. [ ] Play a clip on a card with preview files. Autoplay next is on: when the last track ends, the next release starts. Pause during the wait: nothing starts by itself.
-32. [ ] A release with several YouTube links shows one tab per link.
-33. [ ] A shop whose clips do not load shows **Listen on <shop>**, not an error.
-34. [ ] Light and dark theme, and a phone-width window: every button is at least 44 px and the icons are readable.
-35. [ ] Orders page: a draft order never sends anything. Nothing in the app writes to your mailbox.
-36. [ ] No file of the tester's holds anything of yours: the build prints no leak warning (see 22) and the data folder starts empty.
+36. [ ] First start: the tracker opens on **Settings** (once), with the "Get started" steps. It goes to the News page on the next visit.
+37. [ ] Add a shop (any address) and your Discogs user. Both are saved and shown again after a reload.
+38. [ ] Gmail access: type your Gmail address and a Google **app password** (not your normal password) and press **Save and test**. Expected: one message, "connected". With a wrong password: a clear message and nothing changed.
+39. [ ] **New password** replaces the saved one (the old one is kept if the new one fails). The password is never shown on any page.
+40. [ ] News page: **Check for new mail** shows what it found and adds nothing until you press **Add them**. **Not now** adds nothing.
+41. [ ] **Load one more month** (bottom of News) asks first, then loads, and the cards appear.
+42. [ ] Optional Gmail filter guide (Settings > Gmail access): the steps are readable, and saving a prefix such as `shop/` sticks after a reload. Clearing it also sticks.
+43. [ ] Play a clip on a card with preview files. Autoplay next is on: when the last track ends, the next release starts. Pause during the wait: nothing starts by itself.
+44. [ ] A release with several YouTube links shows one tab per link.
+45. [ ] A shop whose clips do not load shows **Listen on <shop>**, not an error.
+46. [ ] Light and dark theme, and a phone-width window: every button is at least 44 px and the icons are readable.
+47. [ ] Orders page: a draft order never sends anything. Nothing in the app writes to your mailbox.
+48. [ ] No file of the tester's holds anything of yours: the build prints no leak warning (see 22) and the data folder starts empty.

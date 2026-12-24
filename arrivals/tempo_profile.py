@@ -31,6 +31,8 @@ MERGE = 0.08              # tops closer than 8 % are one group
 NEAR = 0.10                # within 10 % of a guide: fine
 OCTAVE = 0.08              # within 8 % of half / double a guide: "you tapped half / double"
 LO, HI = 40.0, 300.0
+HALF_TIME = {"drum n bass", "jungle", "dubstep"}   # counted at full or half speed (174 or 87): both are right
+HALF_LO, HALF_HI = 60.0, 200.0                     # ... within this range: a Dubstep 280 or a Drum n Bass 43 is still a mistake
 
 
 def _styles(r):
@@ -148,9 +150,20 @@ def any_guides(p, styles):
     return [g for s in _learned(p, styles) for g in p[s]["guides"]]
 
 
+def plausible(p, styles):
+    """Tempos that need no question: the learned guides, their half and double for HALF_TIME styles, and the built-in tempo of
+    each style (a learned guide can be off: Hip Hop learned 122.6). For questions only; fold() keeps to any_guides()."""
+    out = any_guides(p, styles)
+    for s in styles:                                 # also with nothing learned yet: a new user has only the built-in tempo
+        if s.lower() in HALF_TIME:
+            c = MG.centre_for([s, "Electronic"])
+            out += [g * f for g in [*(p.get(s) or {}).get("guides", []), *([float(c)] if c else [])] for f in (0.5, 1, 2) if HALF_LO <= g * f <= HALF_HI]
+    return out + [float(c) for c in (MG.centre_for([s]) for s in styles) if c]
+
+
 def check(bpm, styles, p):
     """Before saving a tapped / typed BPM. -> {"ok": True} or {"ok": False, "kind", "guides", "style", "suggestion"?}.
-    A value passes when it is near a guide of ANY learned style of the track; a warning names the style whose guide is nearest."""
+    A value passes when it is near a plausible() tempo of ANY learned style of the track; a warning names the style whose guide is nearest."""
     have = _learned(p, styles)
     if have:
         dist = lambda g: abs(math.log(bpm / g))
@@ -161,7 +174,7 @@ def check(bpm, styles, p):
         c = MG.centre_for(styles)
         gs = every = [float(c)] if c else []
         style = next((s for s in styles if s.lower() != "electronic"), styles[0] if styles else "")
-    if not every or any(abs(bpm / g - 1) <= NEAR for g in every):
+    if not every or any(abs(bpm / g - 1) <= NEAR for g in every + plausible(p, styles)):
         return {"ok": True, "guides": gs, "style": style}
     near = lambda f: next((g for g in every if abs(bpm / (g * f) - 1) <= OCTAVE), None)
     if near(2):

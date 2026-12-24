@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build a one-file fix for a tester: dist/labClaudio-fix-<label>.command
+"""Build a one-file fix for a tester: <build folder>/labClaudio-fix-<label>.command (build folder: ~/Library/Caches/soundClaudio-build/dist, or $SOUNDCLAUDIO_BUILD_DIR, or --out DIR)
 
     python3 installer/make_hotfix.py --label 0.1.10-pre arrivals/arrivals.py arrivals/labels_server.py
 
@@ -25,6 +25,8 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from build_dir import default_out  # noqa: E402  the one shared build folder
 ALLOWED_PREFIXES = ("arrivals/", "installer/", "legacy/", "wide89/release/", "shelf/")
 FORBIDDEN = (".csv", ".toml", ".yaml", ".json", ".db", ".pdf", ".xlsx")
 
@@ -133,7 +135,7 @@ def build(files, label, out_dir=None, root=ROOT):
                       .replace("__B64__", b64).replace("__EOF_MARK__", "LABCLAUDIO_EOF_" + hashlib.sha256(rel.encode()).hexdigest()[:8]))
     files_word = " ".join(rels)
     text = (HEADER + "".join(blocks) + FOOTER).replace("__LABEL__", label).replace("__FILES__", files_word)
-    out = Path(out_dir or root / "dist") / f"labClaudio-fix-{label}.command"
+    out = Path(out_dir or default_out()) / f"labClaudio-fix-{label}.command"
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(text)
     out.chmod(0o755)
@@ -143,7 +145,7 @@ def build(files, label, out_dir=None, root=ROOT):
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--label", required=True)
-    ap.add_argument("--out")
+    ap.add_argument("--out", help=f"output folder (default {default_out()})")
     ap.add_argument("files", nargs="+")
     a = ap.parse_args()
     print(build(a.files, a.label, a.out))

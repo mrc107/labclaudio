@@ -893,12 +893,13 @@ def suspects_for_rows(rows, overrides, prof=None):
         styles = styles_of(got[0][1])
         usual = MG.centre_for(styles)
         learned = TP.any_guides(prof, styles)           # near a guide of any of its styles passes
+        fine = TP.plausible(prof, styles)
         if not (learned or usual) or len(got) < 2:
             continue
         for i, (key, r, bpm, src) in enumerate(got):
             others = statistics.median(b for j, (_, _, b, _) in enumerate(got) if j != i)
             if src in USER_SET or abs(bpm / others - 1) <= ODD or (
-                    any(abs(bpm / g - 1) <= TP.NEAR for g in learned) if learned else abs(bpm / usual - 1) <= ODD):   # you entered it: not asked again
+                    any(abs(bpm / g - 1) <= TP.NEAR for g in fine) or (not learned and abs(bpm / usual - 1) <= ODD)):   # you entered it: not asked again
                 continue
             tries = [(bpm * R33, "played at 45 instead of 33"), (bpm / R33, "played at 33 instead of 45"),
                      (bpm / 2, "counted double"), (bpm * 2, "counted half")]

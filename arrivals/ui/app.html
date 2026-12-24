@@ -51,8 +51,6 @@ h2{font:600 18px/1.2 var(--cond);text-wrap:balance}
 .seg2 button[aria-pressed="true"]{background:var(--ink);color:var(--stock)}
 .pbar .grow{flex:1}
 .pbar .note-btn{background:none;border:1px solid color-mix(in srgb,var(--paper) 35%,transparent);color:inherit;border-radius:7px;padding:4px 10px}
-.notes{position:fixed;right:16px;top:44px;z-index:30;width:min(380px,calc(100vw - 32px));background:var(--stock);color:var(--ink);border:1px solid var(--rule);border-radius:12px;box-shadow:var(--shadow);padding:16px 18px}
-.notes h2{margin-bottom:8px}.notes ol{margin:0;padding-left:18px;display:grid;gap:8px}.notes[hidden]{display:none}
 
 /* app header */
 .top{display:flex;align-items:center;gap:20px;padding:0 20px;height:54px;background:var(--stock);border-bottom:1px solid var(--rule);flex:none}
@@ -91,7 +89,7 @@ tbody tr.on td{background:var(--accent-soft)}
 .cb{width:18px;height:18px;accent-color:var(--accent)}
 .meter{display:inline-flex;gap:2px;vertical-align:middle;margin-right:7px}
 .meter i{width:7px;height:7px;border-radius:50%;border:1.3px solid var(--ink);display:block}
-.meter i.f{background:var(--ink)}
+.meter i.on{background:var(--ink)}
 .pill{display:inline-flex;align-items:center;gap:5px;padding:2px 9px 2px 7px;border-radius:999px;font-size:12.5px;font-weight:500;white-space:nowrap}
 .pill svg{flex:none}
 .pill.ok{background:var(--ok-soft);color:var(--ok)}.pill.warn{background:var(--warn-soft);color:var(--warn)}.pill.none{background:var(--paper);color:var(--ink-2);border:1px solid var(--rule)}
@@ -159,7 +157,7 @@ tbody tr.on td{background:var(--accent-soft)}
 .bigbpm{font:700 56px/1 var(--cond);letter-spacing:-.01em}
 .tapbtn{width:100%;min-height:120px;font:700 28px var(--cond);border-radius:16px;touch-action:manipulation;user-select:none}
 .tapbtn.hit{filter:brightness(1.18)}
-.tapzone{position:relative}.tapfocus{position:absolute;inset:0;z-index:2;display:block;width:100%;border:0;background:var(--accent);color:#fff;font:700 22px var(--cond);text-align:center;padding:0 18px;border-radius:12px;cursor:pointer}.tapfocus[hidden]{display:none}
+.tapzone{position:relative}.tapfocus{position:absolute;inset:0;z-index:2;display:block;width:100%;border:0;background:var(--accent);color:var(--accent-ink);font:700 22px var(--cond);text-align:center;padding:0 18px;border-radius:12px;cursor:pointer}.tapfocus[hidden]{display:none}
 #listen{margin:12px 0}#listen .lrow{display:flex;gap:12px;flex-wrap:wrap}#listen iframe{border:0;border-radius:8px;flex:1;min-width:260px;height:200px;background:var(--bg)}
 #listen .vids{display:flex;flex-direction:column;gap:4px;max-height:200px;overflow:auto}#listen .vids button{text-align:left;border:1px solid var(--rule);background:var(--card);border-radius:8px;padding:5px 8px;cursor:pointer;font-size:12px}#listen .vids button[aria-pressed=true]{border-color:var(--accent);color:var(--accent)}
 #listen .tl{min-width:200px;font-size:13px}#listen .tl .now{font-weight:700;color:var(--accent)}
@@ -212,15 +210,16 @@ select{max-width:100%}
 .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:10px 16px;border-radius:10px;box-shadow:var(--shadow);z-index:40;max-width:calc(100vw - 32px)}
 .toast[hidden]{display:none}
 .notes{position:fixed;right:18px;bottom:18px;display:flex;flex-direction:column;gap:8px;z-index:41;max-width:min(380px,calc(100vw - 36px))}
-.note{background:var(--paper);color:var(--ink);border:1px solid var(--rule);border-left:4px solid var(--ink-2);border-radius:10px;padding:9px 34px 9px 12px;box-shadow:var(--shadow);font-size:13.5px;position:relative}
-.note.ok{border-left-color:#2f8f4e}.note.err{border-left-color:#c0392b}.note button{position:absolute;top:5px;right:6px;border:0;background:none;cursor:pointer;font-size:15px;color:inherit}
+.notes .note{background:var(--paper);color:var(--ink);border:1px solid var(--rule);border-left:4px solid var(--ink-2);border-radius:10px;padding:9px 34px 9px 12px;box-shadow:var(--shadow);font-size:13.5px;position:relative}
+.notes .note.ok{border-left-color:#2f8f4e}.notes .note.err{border-left-color:#c0392b}.notes .note button{position:absolute;top:5px;right:6px;border:0;background:none;cursor:pointer;font-size:15px;color:inherit}
 
 @media (max-width:1040px){.wrap{grid-template-columns:minmax(0,1fr)}.tray{position:static;max-height:none}.hide-md{display:none}}
 @media (max-width:640px){.top{padding:0 12px;gap:10px}.svc{display:none}.wrap{padding:12px}.panel{padding:16px}.steps li span.t{display:none}.sizes{grid-template-columns:1fr}.hide-sm{display:none}.win .body{padding:20px}.win .foot{padding:12px 20px}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 
 .hint-err{color:var(--bad);font-weight:500}
-.pbar,.notes{display:none}
+.pbar{display:none}
+[hidden]{display:none!important}
 </style>
 </head>
 <body>
@@ -234,7 +233,7 @@ select{max-width:100%}
 /* ---------- state ---------- */
 const S = {
   view: "collection", q: "", mode: "all", sort: "added",
-  items: [], byId: {}, page: 0, pages: 1, total: 0, loading: false, loadErr: "", all: "", allMsg: "",
+  items: [], byId: {}, page: 0, pages: 1, total: 0, loading: false, loadErr: "", loadSetup: false, all: "", allMsg: "",
   sel: new Set(), arr: "", make: null, info: {}
 };
 let timers = [];
@@ -266,6 +265,9 @@ function watchPush(job, what) {
 const relName = t => [t.artist, t.release].filter(Boolean).join(" – ") + (t.pos ? " " + t.pos : "");
 let toastT; const toast = m => { const t = $("#toast"); t.textContent = m; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => t.hidden = true, 3200); };
 const jget = async u => (await fetch(u)).json();
+/* an answer with setup:true means "no working Discogs login yet": say that and link to /setup, never show the raw address */
+const setupBox = () => `<h2>Connect Discogs first</h2><p class="muted">soundClaudio needs your Discogs login for this. It takes a minute.</p><div class="actions"><a class="btn primary big" href="/setup" style="text-decoration:none">Connect Discogs</a></div>`;
+const setupInline = `<span class="hint-err">Connect Discogs first</span> <a class="btn" href="/setup" style="text-decoration:none;color:var(--ink)">Connect Discogs</a>`;
 const jpost = async (u, b) => (await fetch(u, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(b)})).json();
 
 /* ---------- data helpers ---------- */
@@ -285,7 +287,7 @@ const meter = r => {
   if (!r.recorded) return `<span class="muted" title="not in the records file yet">–</span>`;
   if (!r.tracks) return `<span class="muted">0</span>`;
   const n = Math.min(r.tracks, 10), full = Math.round(r.with_bpm / r.tracks * n); let h = "";
-  for (let i = 0; i < n; i++) h += `<i class="${i < full ? "f" : ""}"></i>`;
+  for (let i = 0; i < n; i++) h += `<i class="${i < full ? "on" : ""}"></i>`;
   const why = r.best ? "all from Rekordbox" : r.with_bpm < r.tracks ? "BPM missing on some tracks" : "all set; least precise method: " + (r.worst || "?");
   return `<span class="meter" title="${esc(why)}">${h}</span><span class="num">${r.with_bpm}/${r.tracks}</span>`;
 };
@@ -345,9 +347,9 @@ function collection() {
     <td><div class="who">${esc(r.artist)}</div><div class="what">${esc(r.title)}</div></td>
     <td class="hide-md"><div>${esc(r.label)}</div><div class="what num">${esc(r.catno)} ${r.year ? "· " + esc(r.year) : ""}</div></td>
     <td style="white-space:nowrap">${meter(r)} <button class="btn link" data-editbpm="${esc(r.id)}" aria-label="Edit the BPMs of ${esc(r.artist)}, ${esc(r.title)}">Edit</button></td><td>${statusPill(r)}</td><td class="hide-sm">${r.shelf ? `<span class="shelf">${esc(r.shelf)}</span>` : `<span class="muted">–</span>`}</td></tr>`).join("");
-  const chip = (m, t) => `<button class="fchip" data-mode="${m}" aria-pressed="${S.mode === m}">${t}<span class="c num">${cnt[m]()}</span></button>`;
+  const chip = (m, t) => `<button class="fchip" data-mode="${m}" aria-pressed="${S.mode === m}">${t}<span class="c num">${m === "all" ? (S.all === "ready" ? S.items.length : S.total || S.items.length) : S.all === "ready" ? cnt[m]() : "…"}</span></button>`;
   const more = hits.length > SHOW_MAX ? ` · showing the first ${SHOW_MAX} of ${hits.length} matches: search to narrow it` : "";
-  const info = S.loadErr ? `<span class="hint-err">${esc(S.loadErr)}</span>` : S.allMsg ? esc(S.allMsg) : S.loading ? "loading from Discogs…"
+  const info = S.loadSetup ? (S.items.length ? setupInline : "") : S.loadErr ? `<span class="hint-err">${esc(S.loadErr)}</span>` : S.allMsg ? esc(S.allMsg) : S.loading ? "loading from Discogs…"
     : S.all === "ready" ? `Whole collection: ${S.items.length} releases${S.allAt ? `, as of ${new Date(S.allAt * 1000).toLocaleString([], {dateStyle: "short", timeStyle: "short"})}` : ""}${S.q.trim() ? ` · ${hits.length} match` : ""}${more}` : `${S.items.length} of ${S.total} loaded · searching loads the whole collection${more}`;
   return `<div class="wrap"><section aria-labelledby="h-coll"><div class="head"><div><h1 id="h-coll">Collection</h1>
     <p class="muted">Your Discogs collection, newest additions first. Tick releases to print their labels.</p></div>
@@ -355,9 +357,9 @@ function collection() {
     <div class="card"><div class="tools"><label class="search">${I.search}<span class="sr">Search the whole collection</span><input id="q" type="search" placeholder="Search the whole collection: artist, title, label or cat#" value="${esc(S.q)}"></label>
       <div class="chips">${chip("all", "All")}${chip("nolabel", "No label yet")}${chip("bpm", "BPM missing")}${chip("stored", "Label on file")}</div></div>
     <div class="tablewrap"><table><thead><tr><th style="width:34px"><span class="sr">Select</span></th><th class="hide-sm">Added</th><th>Release</th><th class="hide-md">Label</th><th>BPM</th><th>Label status</th><th class="hide-sm">Shelf</th></tr></thead>
-    <tbody id="rows">${rows || `<tr><td colspan="7" class="empty">${S.loading ? "Loading…" : "Nothing matches that filter."}</td></tr>`}</tbody></table></div>
+    <tbody id="rows">${rows || `<tr><td colspan="7" class="empty">${S.loading || S.all === "loading" ? "Loading…" : S.loadSetup ? `<div style="display:grid;gap:10px;justify-items:center">${setupBox()}</div>` : "Nothing matches that filter."}</td></tr>`}</tbody></table></div>
     <div style="padding:12px;display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--rule);gap:10px;flex-wrap:wrap"><span class="muted" id="info">${info}</span>
-    <button class="btn" data-more ${S.page >= S.pages || S.loading || S.all === "ready" ? "hidden" : ""}>Load 100 more</button></div></div></section>
+    <button class="btn" data-more ${S.page >= S.pages || S.loading || S.loadSetup || S.all === "ready" ? "hidden" : ""}>Load 100 more</button></div></div></section>
     <aside class="card tray" id="tray" aria-label="Print queue">${tray()}</aside></div>`;
 }
 function tray() {
@@ -372,10 +374,10 @@ function tray() {
     <button class="btn primary big" data-make>Make labels (${q.length})</button></div>`;
 }
 async function loadMore() {
-  if (S.loading) return; S.loading = true; S.loadErr = ""; refreshList(true);
+  if (S.loading) return; S.loading = true; S.loadErr = ""; S.loadSetup = false; refreshList(true);
   try {
     const j = await jget("/api/collection?page=" + (S.page + 1));
-    if (j.error) S.loadErr = "Discogs: " + j.error;
+    if (j.error) { S.loadErr = "Discogs: " + j.error; S.loadSetup = !!j.setup; }
     else { S.page = j.page; S.pages = j.pages; S.total = j.total; j.items.forEach(i => { S.byId[i.id] = i; if (!S.items.some(x => x.id === i.id)) S.items.push(i); }); }
   } catch (e) { S.loadErr = "Error: " + e; }
   S.loading = false; if (S.view === "collection") refreshList(true);
@@ -387,11 +389,11 @@ async function loadAll() {
   for (;;) {
     let j;
     try { j = await jget("/api/collection/all"); } catch (e) { j = {error: String(e)}; }
-    if (j.state !== "ready" && j.error) { S.all = ""; S.allMsg = ""; S.loadErr = "Whole collection: " + j.error + " (try again in a few minutes)"; break; }
+    if (j.state !== "ready" && j.error) { S.all = ""; S.allMsg = ""; S.loadSetup = !!j.setup; S.loadErr = "Whole collection: " + j.error + (j.setup ? "" : " (try again in a few minutes)"); break; }
     if (j.state === "ready") {
       if (j.error) toast("Could not refresh the collection from Discogs; showing the saved copy");
       S.items = j.items; j.items.forEach(i => { S.byId[i.id] = i; });   // merge: keeps stand-ins for releases outside the collection
-      S.total = j.total; S.page = S.pages; S.all = "ready"; S.allMsg = ""; S.loadErr = ""; S.allAt = j.fetched_at || 0; break;
+      S.total = j.total; S.page = S.pages; S.all = "ready"; S.allMsg = ""; S.loadSetup = false; S.loadErr = ""; S.allAt = j.fetched_at || 0; break;
     }
     S.allMsg = `Loading the whole collection for search… page ${j.done || 0} of ${j.pages || "?"}`;
     if (S.view === "collection") refreshList(true);
@@ -492,6 +494,7 @@ function panel() {
   if (m.step === "edit") return editPanel(m);
   if (m.step === "check") {
     if (!m.checked) return `<p><span class="spin"></span>Checking the BPMs of ${m.ids.length} release${m.ids.length === 1 ? "" : "s"}…</p><p class="muted">New releases can take a few minutes the first time.</p>`;
+    if (m.err && m.setup) return setupBox();
     if (m.err) return `<h2>The BPM check did not finish</h2><p class="hint-err">${esc(m.err)}</p><p class="muted">You can still make the labels. Tracks without a BPM keep empty circles.</p><div class="actions"><button class="btn primary big" data-print>Make labels anyway</button></div>`;
     const unk = m.unknown.length ? `<div class="note"><strong>Not found on Discogs:</strong> ${m.unknown.map(id => `<a href="https://www.discogs.com/release/${encodeURIComponent(id)}" target="_blank" rel="noopener">${esc(id)}</a>`).join(", ")}. Discogs does not know ${m.unknown.length === 1 ? "this ID" : "these IDs"} (or did not answer), so no label can be made. Check the number or link.</div>` : "";
     if (m.unknown.length >= m.ids.length) return `<h2>Not found on Discogs</h2>${unk}<p class="muted">Releases that are on Discogs but not in your collection work: they get labels, and you can add them to your collection at the end.</p><div class="actions"><button class="btn link" data-go="${m.src === "collection" ? "collection" : "new-arrivals"}">‹ Back</button></div>`;
@@ -538,7 +541,7 @@ function panel() {
       <button class="btn primary big" data-rec ${rc.phase !== "idle" ? "disabled" : ""}>${rc.phase === "rec" ? "Recording…" : rc.phase === "calc" ? "Computing…" : rc.result ? "Record again" : "Record " + SECS + " s"}</button>
       <button class="btn big" data-skiptrack>Skip this track</button></div>${res}${manual}<div class="altrow"><button class="btn link" data-tapmode>‹ Back to tap tempo</button></div></div>`;
   }
-  if (m.step === "review") return m.err ? `<h2>The BPMs could not be checked</h2><p class="hint-err">${esc(m.err)}</p><div class="actions"><button class="btn primary big" data-review>Try again</button><button class="btn big" data-print>Make labels anyway</button></div>` : `<p><span class="spin"></span>Checking the BPMs before printing…</p>`;
+  if (m.step === "review") return m.err && m.setup ? setupBox() : m.err ? `<h2>The BPMs could not be checked</h2><p class="hint-err">${esc(m.err)}</p><div class="actions"><button class="btn primary big" data-review>Try again</button><button class="btn big" data-print>Make labels anyway</button></div>` : `<p><span class="spin"></span>Checking the BPMs before printing…</p>`;
   if (m.step === "suspect") {
     const t = m.suspects[0], who = `<div class="rel"><div><div class="who">${esc(t.pos || "–")} · ${esc(t.artist)} – ${esc(t.release)}</div><div class="what">${esc(t.track)}${t.rpm ? " · " + esc(t.rpm) + " rpm" : ""} · ${esc(t.styles)}</div></div></div>`;
     if (m.confirmKeep) return `<h2>Print ${t.bpm} BPM although it is likely wrong?</h2>${who}<div class="actions"><button class="btn primary big" data-goback>No, go back</button><button class="btn big" data-fix="${t.bpm}">Yes, print ${t.bpm}</button></div>`;
@@ -572,7 +575,7 @@ async function startCheck() {
   try {
     const j = await jget("/missing?ids=" + encodeURIComponent(m.ids.join(",")));
     if (S.make !== m) return;
-    if (j.error) m.err = j.error; else { m.missing = j.missing || []; m.speeds = j.speeds || []; m.unknown = j.unknown || []; }
+    if (j.error) { m.err = j.error; m.setup = !!j.setup; } else { m.setup = false; m.missing = j.missing || []; m.speeds = j.speeds || []; m.unknown = j.unknown || []; }
   } catch (e) { if (S.make !== m) return; m.err = String(e); }
   m.checked = true; if (S.view === "make-labels") setPanel();
 }
@@ -595,8 +598,8 @@ async function review() {
   let j;
   try { j = await jget("/missing?ids=" + encodeURIComponent(m.ids.join(","))); } catch (e) { j = {error: String(e)}; }
   if (S.make !== m || m.step !== "review") return;
-  if (j.error) { m.err = j.error; return setPanel(); }
-  m.missing = j.missing || []; m.partial = j.partial || []; m.suspects = j.suspects || []; m.unknown = j.unknown || [];
+  if (j.error) { m.err = j.error; m.setup = !!j.setup; return setPanel(); }
+  m.setup = false; m.missing = j.missing || []; m.partial = j.partial || []; m.suspects = j.suspects || []; m.unknown = j.unknown || [];
   if (m.unknown.length >= m.ids.length) { m.step = "check"; return setPanel(); }   // nothing to print: never reach "No PDF"
   if (m.suspects.length) m.step = "suspect"; else if (m.partial.length) m.step = "partial"; else return toMake();
   setPanel();
@@ -856,8 +859,8 @@ document.addEventListener("click", e => {
   if ((el = q("[data-pick]"))) { const id = el.dataset.pick; el.checked ? S.sel.add(id) : S.sel.delete(id); return refreshList(); }
   if ((el = q("[data-row]")) && !q("button") && !q("input")) { const id = el.dataset.row; S.sel.has(id) ? S.sel.delete(id) : S.sel.add(id); return refreshList(); }
   if ((el = q("[data-drop]"))) { S.sel.delete(el.dataset.drop); return refreshList(); }
-  if ((el = q("[data-mode]"))) { S.mode = el.dataset.mode; return refreshList(true); }
-  if ((el = q("[data-sort]"))) { S.sort = el.dataset.sort; return refreshList(true); }
+  if ((el = q("[data-mode]"))) { S.mode = el.dataset.mode; if (S.mode !== "all") loadAll(); return refreshList(true); }
+  if ((el = q("[data-sort]"))) { S.sort = el.dataset.sort; if (S.sort === "shelf") loadAll(); return refreshList(true); }
   if (q("[data-more]")) return loadMore();
   if (q("[data-make]")) return openMake("collection");
   if (q("[data-arrmake]")) { parseIds(S.arr).forEach(id => { rel(id); }); S.sel = new Set(parseIds(S.arr)); return openMake("arrivals"); }

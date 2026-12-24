@@ -2,7 +2,9 @@
 
 **labClaudio prints labels for your vinyl records, with the BPM of every track, straight from your Discogs collection.**
 It is part of **soundClaudio**, a small family of tools for record collectors and DJs. labClaudio runs on your own Mac:
-you use it in your web browser, but nothing leaves your computer except the calls to Discogs.
+you use it in your web browser, and your records, BPMs and settings are stored on your computer.
+To do its work it contacts Discogs, and for BPMs, previews, fonts and update checks also MusicBrainz, AcousticBrainz, Bandcamp,
+YouTube, SoundCloud, Google Fonts and GitHub. If you connect your shop mail, it also reads your Gmail and the shops' preview pages.
 
 What it can do:
 
@@ -46,7 +48,7 @@ You do **not** need the Terminal, Homebrew, Docker or Python for the main instal
 ### 1. Download
 
 Go to **<https://github.com/mrc107/labclaudio/releases/latest>** (no GitHub account needed).
-Under **Assets**, click **`Install-labClaudio-<version>.zip`** (for example `Install-labClaudio-0.3.0.zip`).
+Under **Assets**, click **`Install-labClaudio-<version>.zip`** (for example `Install-labClaudio-0.3.1.zip`).
 It goes to your **Downloads** folder.
 
 The Releases page lists other files too. You only need that one:

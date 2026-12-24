@@ -34,6 +34,7 @@ input[type=search]{background:var(--card);border:1px solid var(--line);color:var
 .tfilter[hidden],.tfilter [hidden]{display:none}.tfilter input[type=number]{width:5em}
 .chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 main{padding:0 max(3vw,12px);display:grid;gap:8px}
+.side{margin:10px max(3vw,12px)}
 .card{display:grid;grid-template-columns:72px minmax(0,1fr) auto;gap:12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px;cursor:pointer}
 .card:focus-visible,.card.sel{border-color:var(--acc)}
 /* dimmed (done/skipped) cards: no opacity, so text keeps its contrast: --mute on --bg is 6.9:1 */
@@ -129,7 +130,7 @@ button:focus-visible,a:focus-visible,.trk:focus-visible,.card:focus-visible{outl
     <span id="tCustom" hidden>from <input type="number" id="tFromN" min="0" max="1200" step="1" aria-label="From, amount ago"> <select id="tFromU" aria-label="From, unit"><option value="days">days</option><option value="weeks">weeks</option><option value="months" selected>months</option></select>
       to <input type="number" id="tToN" min="0" max="1200" step="1" aria-label="To, amount ago"> <select id="tToU" aria-label="To, unit"><option value="days">days</option><option value="weeks">weeks</option><option value="months" selected>months</option></select> ago</span></div>
 </header>
-<section id="syncPanel" hidden style="margin:8px 0;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card)">
+<section id="syncPanel" class="side" hidden style="padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card)">
   <div class="row" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
     <button class="btn" id="syncBtn" type="button" style="min-height:44px">Check for new mail</button>
     <button class="btn o" id="syncApply" type="button" hidden style="min-height:44px">Add them</button>
@@ -139,7 +140,7 @@ button:focus-visible,a:focus-visible,.trk:focus-visible,.card:focus-visible{outl
   <ul id="syncList" style="margin:8px 0 0;padding-left:20px;color:var(--mute);font-size:14px"></ul>
 </section>
 <main id="list"><p class="empty">Loading the crate…</p></main>
-<section id="nmPanel" hidden style="margin:12px 0;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card)">
+<section id="nmPanel" class="side" hidden style="padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card)">
   <p id="nmInfo" style="margin:0 0 8px;color:var(--mute)">News history loaded back to …</p>
   <div class="row" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
     <button class="btn" id="nmBtn" type="button" disabled style="min-height:44px">Load one more month</button>
@@ -239,7 +240,7 @@ const K = window.InboxKeys;
 let shortcutsOn = true;
 try { shortcutsOn = K.shortcutsFromStorage(localStorage.getItem('us_shortcuts')); } catch (e) {}
 
-function firstRunBox() { let b = document.getElementById('firstrun'); if (!b) { b = document.createElement('div'); b.id = 'firstrun'; $('list').parentNode.insertBefore(b, $('list')); } return b; }
+function firstRunBox() { let b = document.getElementById('firstrun'); if (!b) { b = document.createElement('div'); b.id = 'firstrun'; b.className = 'side'; $('list').parentNode.insertBefore(b, $('list')); } return b; }
 function load() {
   gs('api_list').then(d => { $('syncPanel').hidden = !d.mail; $('nmPanel').hidden = !d.mail; if (TrackerFirstRun.goToSettings(d, TrackerFirstRun.seenSettings(localStorage), localStorage)) { location.replace('/ui/tracker/settings.html'); return; } cards = d.cards; sendOrders = K.sendOnDevice(d.sendOrders, TOUCH); paintSend(); chips(); render(); if (d.setup || !d.mail) { gs('api_getSettings').then(c => TrackerFirstRun.show(firstRunBox(), { saved: !d.setup, shops: (c.shops || []).length, discogsUser: c.discogsUser || '', mail: !!d.mail })).catch(() => {}); } })
     .catch(e => { $('list').innerHTML = '<p class="empty">Error: ' + esc(e.message) + '</p>'; if (TrackerSetup.isNoMail(e.message)) TrackerSetup.show($('list')); });

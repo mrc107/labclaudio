@@ -39,6 +39,7 @@
     var r = x.r, img = "cover" in r ? web(r.cover) : "/shelves/art?id=" + encodeURIComponent(r.id);
     return '<li class="sc-s-row sc-s-mine"><button type="button" role="option" class="sc-s-go" data-play="' + esc(r.id) + '" title="Play it">' + (img ? '<img alt="" loading="lazy" src="' + esc(img) + '">' : "<i></i>") +
       "<span><b>" + esc(r.artist) + "</b> " + esc(r.release) + "<small>" + (x.track ? esc(x.track.pos + " " + x.track.track) + " · " : "") + esc([r.label, r.catno, r.year].filter(Boolean).join(" · ")) + "</small></span></button>" +
+      (root.SoundQueue ? root.SoundQueue.buttons(r.id, x.track ? x.track.pos : "", x.track ? x.track.track : r.release) : "") +
       (r.cube ? '<a class="sc-s-tag" href="/shelves?cube=' + encodeURIComponent(r.cube) + "&sel=" + encodeURIComponent(r.id) + '" title="Show it in its crate">Crate ' + esc(r.cube) + "</a>" : '<em class="sc-s-tag">No crate yet</em>') + "</li>";
   }
   function newsRow(c) {
@@ -95,8 +96,12 @@
   /* Settings and the setup pages do not load the player: it comes when it is first needed */
   function play(r) {
     if (root.SoundPlayer) return root.SoundPlayer.record(r);
-    var s = doc.createElement("script"); s.src = "/ui/player.js"; s.onload = function () { root.SoundPlayer.record(r); }; doc.head.appendChild(s);
+    var add = function (u, then) { var s = doc.createElement("script"); s.src = u; s.onload = then; doc.head.appendChild(s); };
+    add("/ui/queue.js", function () { bind(); add("/ui/player.js", function () { root.SoundPlayer.record(r); }); });
   }
+  var bound = false;
+  function bind() { if (bound || !root.SoundQueue) return; bound = true; root.SoundQueue.bind(panel, function (id) { return byId[id] && root.SoundShell.player().fromRelease(byId[id]); }); }
+  bind();
   panel.addEventListener("click", function (e) {
     var b = e.target.closest("[data-play]"); if (b && byId[b.dataset.play]) { play(byId[b.dataset.play]); return show(false); }
     if (e.target.closest("a[href]")) show(false);

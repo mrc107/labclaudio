@@ -738,24 +738,24 @@ class MailClient:
         """Archive in Gmail = remove the \\Inbox label."""
         return self._store(uids, "-", "\\Inbox", folder, dry_run)
 
-    def build_reply_draft(self, original, body, to=None, now=None):
+    def build_reply_draft(self, original, body, to=None, now=None, subject=None):
         if not original.message_id:
             raise MailError("Cannot build a threaded reply: the original mail has no Message-ID.")
         m = EmailMessage(policy=policy.SMTP)
         m["From"] = self.user
         m["To"] = to or original.reply_to or original.from_
         subj = original.subject or ""
-        m["Subject"] = subj if re.match(r"(?i)^re:", subj) else f"Re: {subj}"
+        m["Subject"] = subject or (subj if re.match(r"(?i)^re:", subj) else f"Re: {subj}")   # an order has its own subject
         m["Date"] = formatdate(now.timestamp(), localtime=True) if now else formatdate(localtime=True)
         m["In-Reply-To"] = original.message_id
         m["References"] = " ".join([*original.references, original.message_id])
         m.set_content(body)
         return m.as_bytes()
 
-    def append_draft(self, original, body, to=None, folder=None, dry_run=True, now=None):
+    def append_draft(self, original, body, to=None, folder=None, dry_run=True, now=None, subject=None):
         """Save a reply to `original` as a DRAFT (APPEND with \\Draft). Nothing is sent; there is no SMTP here."""
         self._require_write()
-        raw = self.build_reply_draft(original, body, to, now)
+        raw = self.build_reply_draft(original, body, to, now, subject)
         name = self.resolve_folder(folder or "\\Drafts")  # LIST is a read, allowed in dry run too
         cmd = f"APPEND {_q(name)} (\\Draft) {{{len(raw)}}}\r\n" + raw.decode("utf-8", "replace")
         if dry_run:

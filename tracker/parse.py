@@ -340,6 +340,18 @@ def ordered_urls(subject, body):
     return [u for u in urls if any(w in u.lower() for w in words)]
 
 
+def order_subject(title, catno="", label=""):
+    """Subject of an order mail: "Artist - Title // Label || Cat#". A part nobody knows is left out (P.orderSubject)."""
+    def one(v):
+        return re.sub(r"\s+", " ", str(v or "")).strip()
+    cat, lab, t = one(catno), one(label), one(title)
+    if cat:
+        t = one(t.replace(f"[{cat}]", "").replace(f"({cat})", ""))
+    t = re.sub(r" [\u2013\u2014] ", " - ", t, count=1)
+    tail = (f" // {lab}" if lab else "") + (f" || {cat}" if cat else "")
+    return t[:max(0, 200 - len(tail))].strip() + tail
+
+
 def is_order_confirmation(subject, body):
     """Is this mail a shop's order confirmation (not a promo)? Needs a confirmation phrase, not just "your order"."""
     t = _s(subject) + "\n" + _to16(_s(body))[:600]       # slice(0, 600) counts UTF-16 units

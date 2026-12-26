@@ -87,7 +87,6 @@ tbody tr.on td{background:var(--accent-soft)}
 .who{font:600 15px/1.2 var(--cond)}
 .what{color:var(--ink-2);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:360px}
 .cb{width:18px;height:18px;accent-color:var(--accent)}
-.bpmr{font-weight:500;white-space:nowrap}.bpmr small{color:var(--ink-2);font-weight:400;margin-left:5px}
 .bpmbox{position:relative}.bpmbox>summary{list-style:none;cursor:pointer;border:1px solid var(--rule);background:var(--stock);border-radius:999px;padding:5px 11px;font-size:13px;display:inline-flex;align-items:center;min-height:32px}
 .bpmbox>summary::-webkit-details-marker{display:none}
 .bpmbox[open]>summary,.bpmbox.on>summary{background:var(--ink);color:var(--stock);border-color:var(--ink)}
@@ -100,12 +99,6 @@ tbody tr.on td{background:var(--accent-soft)}
 .pill.ok{background:var(--ok-soft);color:var(--ok)}.pill.warn{background:var(--warn-soft);color:var(--warn)}.pill.none{background:var(--paper);color:var(--ink-2);border:1px solid var(--rule)}
 .shelf{font:600 13px var(--cond);letter-spacing:.03em;background:var(--paper);border:1px solid var(--rule);border-radius:5px;padding:1px 6px;white-space:nowrap}
 
-.coll{table-layout:fixed}
-.coll td{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.coll td.who{font-size:15px}
-.coll th{padding:0}.coll th button{display:flex;gap:4px;align-items:center;width:100%;border:0;background:none;color:inherit;font:inherit;padding:9px 10px;cursor:pointer;text-align:left}
-.coll th button:hover,.coll th[aria-sort] button{color:var(--ink)}
-.k-pick{width:38px}.k-art{width:50px}.coll td.art{padding:4px 0 4px 6px}.coll td.art img{display:block;width:38px;height:38px;object-fit:cover;border-radius:4px;background:var(--paper)}.coll td.art img.no{visibility:hidden}
-.k-added{width:116px}.k-catno{width:112px}.k-year{width:60px}.k-bpm{width:196px}.k-status{width:122px}.k-shelf{width:78px}
 
 /* right side: the print queue */
 .side{position:sticky;top:20px;display:flex;flex-direction:column;gap:14px;max-height:calc(100vh - 100px);min-width:0}
@@ -226,15 +219,15 @@ select{max-width:100%}
 .notes .note{background:var(--paper);color:var(--ink);border:1px solid var(--rule);border-left:4px solid var(--ink-2);border-radius:10px;padding:9px 34px 9px 12px;box-shadow:var(--shadow);font-size:13.5px;position:relative}
 .notes .note.ok{border-left-color:#2f8f4e}.notes .note.err{border-left-color:#c0392b}.notes .note button{position:absolute;top:5px;right:6px;border:0;background:none;cursor:pointer;font-size:15px;color:inherit}
 
-@media (max-width:1040px){.wrap{grid-template-columns:minmax(0,1fr)}.side{position:static;max-height:none}.tray{max-height:none}.hide-md{display:none}}
-@media (max-width:640px){.coll{min-width:600px}.top{padding:0 12px;gap:10px}.svc{display:none}.wrap{padding:12px}.panel{padding:16px}.steps li span.t{display:none}.sizes{grid-template-columns:1fr}.hide-sm{display:none}.win .body{padding:20px}.win .foot{padding:12px 20px}}
+@media (max-width:1040px){.wrap{grid-template-columns:minmax(0,1fr)}.side{position:static;max-height:none}.tray{max-height:none}}
+@media (max-width:640px){.top{padding:0 12px;gap:10px}.svc{display:none}.wrap{padding:12px}.panel{padding:16px}.steps li span.t{display:none}.sizes{grid-template-columns:1fr}.win .body{padding:20px}.win .foot{padding:12px 20px}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 
 .hint-err{color:var(--bad);font-weight:500}
 .pbar{display:none}
 [hidden]{display:none!important}
 /* collection: views, to-do chips, playing row */
-.vseg button{min-height:36px}
+.views{margin:0 0 14px}.vseg button{min-height:36px}
 @media (max-width:640px){.tools .chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;max-width:100%}.tools .chips .fchip{flex:none}}   /* phone: one line you push sideways, so the covers start higher */
 tbody tr[aria-current="true"] td{background:var(--accent-soft)}tbody tr[aria-current="true"] td.who{box-shadow:inset 3px 0 0 var(--accent)}
 .cfoot{padding:12px;display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--rule);gap:10px;flex-wrap:wrap}
@@ -252,10 +245,11 @@ tbody tr[aria-current="true"] td{background:var(--accent-soft)}tbody tr[aria-cur
 .todolist{display:flex;gap:10px;flex-wrap:wrap}.todolist a{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border:1px solid var(--rule);border-radius:999px;background:var(--stock);color:var(--ink);text-decoration:none}.todolist a:hover{border-color:var(--ink-2)}.todolist b{font-family:var(--cond)}
 </style>
 <link rel="stylesheet" href="/ui/covers.css">
-<link rel="stylesheet" href="/ui/looks.css">
+<link rel="stylesheet" href="/ui/looks.css"><link rel="stylesheet" href="/ui/layouts.css">
 </head>
 <body>
 <script src="/ui/shell.js" data-css="nav" data-current="collection"></script>
+<script src="/ui/queue.js"></script>
 <script src="/ui/player.js"></script>
 <div id="root" style="display:flex;flex-direction:column;flex:1;min-height:0"></div>
 <div class="toast" id="toast" role="status" hidden></div>
@@ -273,7 +267,7 @@ const S = {
   items: [], byId: {}, page: 0, pages: 1, total: 0, loading: false, loadErr: "", loadSetup: false, all: "", allMsg: "",
   sel: new Set(), arr: "", make: null, info: {},
   bf: {text: "", label: "", range: null, mode: "exact"}, bpmOpen: false,      // BPM filter: ready-made or typed range; mode exact | pitch | slow
-  cview: "covers", show: 0, need: "", flick: null, flickAt: "", hits: [], home: {}                // cview: covers | flick | list; show: rows drawn (0 = SHOW_MAX); need: bpm | label | crate
+  cview: "covers", show: 0, need: "", flick: null, flickAt: "", hits: [], home: {}                // cview: covers | flick; show: rows drawn (0 = SHOW_MAX); need: bpm | label | crate
 };
 let timers = [];
 const later = (fn, ms) => { const t = setTimeout(fn, ms); timers.push(t); return t; };
@@ -359,13 +353,6 @@ const logo = '<svg width="34" height="14" viewBox="0 0 34 14" aria-hidden="true"
 const statusPill = r => r.store === "stored" ? `<span class="pill ok" title="A label is made. If its data changed since, it is drawn again.">${I.ok}Label made</span>` : `<span class="pill none">${I.none}Not made</span>`;
 const srcName = s => s === "checked" ? "Confirmed by you" : s;
 const Rec = window.Records, SHARED = document.body.classList.contains("shared");
-const bpmCell = r => {                            // the BPM as a number range; "3/4" when some tracks have none yet
-  const t = Rec.bpmText(r);
-  if (!t) return SHARED ? `<span class="muted" title="${r.recorded ? "" : "not in the records file yet"}">${Rec.NO_BPM}</span>`
-    : `<button class="btn link" data-editbpm="${esc(r.id)}" title="${r.recorded ? "No track has a BPM yet" : "not in the records file yet"}" aria-label="Add a BPM to ${esc(r.artist)}, ${esc(r.title)}">${Rec.ADD_BPM}</button>`;
-  const why = r.best ? "all from Rekordbox" : r.with_bpm < r.tracks ? "BPM missing on some tracks" : "all set; least precise method: " + (r.worst || "?"), part = Rec.bpmPart(r);
-  return `<span class="bpmr num" title="${esc(why)}">${t}${part ? `<small>${part}</small>` : ""}</span>`;
-};
 const bfActive = () => !!S.bf.range;
 const bfSummary = () => "BPM" + (bfActive() ? " " + (S.bf.label || S.bf.text.trim()) + (S.bf.mode === "pitch" ? " ±" + Rec.PITCH + "%" : S.bf.mode === "slow" ? " 45 at 33 ±" + Rec.PITCH + "%" : "") : "");
 const bpmFilterBox = () => `<details class="bpmbox${bfActive() ? " on" : ""}" id="bpmbox" ${S.bpmOpen ? "open" : ""}><summary>${esc(bfSummary())}</summary><div class="bpmpop">
@@ -397,6 +384,7 @@ function route() {
   else if (!h && (location.pathname === "/" || location.pathname === "/index.html")) S.view = "home";
   else if (h === "print" || ((!h || h === "make-labels") && location.pathname === "/print")) S.view = "print";
   else S.view = "collection";
+  if (window.SoundShell && SoundShell.setView) SoundShell.setView(S.view === "collection" ? "covers" : "other");     // the record column is for pages with records to click
   if ((S.view === "collection" || S.view === "print") && S.prevSel) { S.sel = S.prevSel; S.prevSel = null; }   // restore what was ticked before "Make labels" from the editor / Add records / Shelves
   render();
 }
@@ -411,9 +399,6 @@ function render() {
 }
 
 /* ---------- collection + queue ---------- */
-/* The table's columns: key, heading, class that hides it on small screens. A click on a heading sorts by it, a second click turns the order round. */
-const COLS = [["added", "Added", "hide-sm"], ["artist", "Artist", ""], ["title", "Title", ""], ["label", "Record label", "hide-md"], ["catno", "Cat#", "hide-md"], ["year", "Year", "hide-md"],
-  ["bpm", "BPM", ""], ["status", "Label status", ""], ["shelf", "Crate", "hide-sm"]];
 const COLLATE = new Intl.Collator("en", {numeric: true, sensitivity: "base"});   // X9 before X10, capitals ignored
 function sortVal(r, k) {                          // null = nothing there: always last, in both directions
   if (k === "shelf") return r.order == null || r.order >= 1e9 ? null : r.order;
@@ -443,7 +428,7 @@ function fromAddress(search) {                  // /collection?need=bpm|label|cr
   const p = new URLSearchParams(search), n = p.get("need") || "";
   return {need: ["bpm", "label", "crate"].includes(n) ? n : "", q: (p.get("q") || "").slice(0, 200)};
 }
-const VIEWS = [["covers", "Covers"], ["flick", "Flick"], ["list", "List"]];
+const VIEWS = [["covers", "Wall"], ["flick", "Flick"]];      // the list is its own page: /shelves?view=list
 const viewGet = () => { try { const v = localStorage.getItem("collection.view"); return VIEWS.some(x => x[0] === v) ? v : "covers"; } catch (e) { return "covers"; } };
 const hasCrates = () => Cv.hasCrates(S.items);
 const coverUrl = r => "/shelves/art?id=" + encodeURIComponent(r.id);
@@ -457,25 +442,16 @@ function todo() {                                 // two more chips, app only; c
 }
 function collection() {
   const hits = S.hits = filtered(), lim = S.show || SHOW_MAX, shown = hits.slice(0, lim), view = S.cview;
-  const rows = view !== "list" ? "" : shown.map(r => `<tr data-row="${r.id}" data-rid="${r.id}" class="${S.sel.has(r.id) ? "on" : ""}">
-    <td><input class="cb" type="checkbox" data-pick="${r.id}" ${S.sel.has(r.id) ? "checked" : ""} aria-label="Select ${esc(r.artist)}, ${esc(r.title)}"></td>
-    <td class="art"><img src="/shelves/art?id=${esc(r.id)}" alt="" width="38" height="38" loading="lazy" decoding="async"></td>
-    <td class="num hide-sm" style="color:var(--ink-2)">${esc(r.added)}</td>
-    <td class="who" title="${esc(r.artist)}">${esc(r.artist)}</td><td title="${esc(r.title)}">${esc(r.title)}</td>
-    <td class="hide-md" title="${esc(r.label)}">${esc(r.label)}</td><td class="hide-md num" title="${esc(r.catno)}">${esc(r.catno)}</td><td class="hide-md num">${esc(r.year)}</td>
-    <td>${bpmCell(r)}${Rec.bpmText(r) ? ` <button class="btn link" data-editbpm="${esc(r.id)}" aria-label="Edit the BPMs of ${esc(r.artist)}, ${esc(r.title)}">Edit</button>` : ""}</td><td>${statusPill(r)}</td><td class="hide-sm">${r.shelf ? `<span class="shelf">${esc(r.shelf)}</span>` : `<span class="muted">${Rec.NO_CRATE}</span>`}</td></tr>`).join("");
   const chip = (m, t) => `<button class="fchip" data-mode="${m}" aria-pressed="${S.mode === m}">${t}<span class="c num">${m === "all" ? (S.all === "ready" ? S.items.length : S.total || S.items.length) : S.all === "ready" ? cnt[m]() : "…"}</span></button>`;
   const empty = S.loading || S.all === "loading" ? "Loading…" : S.loadSetup ? `<div style="display:grid;gap:10px;justify-items:center">${setupBox()}</div>` : "Nothing matches that filter.";
   const more = view !== "flick" && hits.length > shown.length ? ` · showing ${shown.length} of ${hits.length} matches` : "";
   const info = S.loadSetup ? (S.items.length ? setupInline : "") : S.loadErr ? `<span class="hint-err">${esc(S.loadErr)}</span>` : S.allMsg ? esc(S.allMsg) : S.loading ? "loading from Discogs…"
     : S.all === "ready" ? `Whole collection: ${S.items.length} releases${S.allAt ? `, as of ${new Date(S.allAt * 1000).toLocaleString([], {dateStyle: "short", timeStyle: "short"})}` : ""}${S.q.trim() || S.need ? ` · ${hits.length} match` : ""}${more}` : `${S.items.length} of ${S.total} loaded · searching loads the whole collection${more}`;
-  const body = !hits.length ? `<div class="empty">${empty}</div>` : view === "covers" ? Cv.wall(shown, wallOpts()) : view === "flick" ? `<div id="flick"></div>`
-    : `<div class="tablewrap"><table class="coll"><thead><tr><th class="k-pick"><span class="sr">Select</span></th><th class="k-art"><span class="sr">Cover</span></th>${COLS.map(([k, n, hide]) => `<th class="k-${k} ${hide}" ${S.sort === k ? `aria-sort="${S.dir > 0 ? "ascending" : "descending"}"` : ""}><button data-sortk="${k}" title="Sort by ${n.toLowerCase()}">${n}${S.sort === k ? `<span aria-hidden="true">${S.dir > 0 ? "▲" : "▼"}</span>` : ""}</button></th>`).join("")}</tr></thead>
-    <tbody id="rows">${rows}</tbody></table></div>`;
-  return `<div class="head"><div><h1 id="h-coll">Collection</h1>
+  const body = !hits.length ? `<div class="empty">${empty}</div>` : view === "covers" ? Cv.wall(shown, wallOpts()) : `<div id="flick"></div>`;
+  return `<div class="views">${SoundShell.viewsHtml("covers")}</div><div class="head"><div><h1 id="h-coll">Collection</h1>
     <p class="muted">Your Discogs collection. Click a record to hear it; tick the box to add it to the print queue.</p></div>
     <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button class="btn" data-go="new-arrivals">Add records</button>
-    <div class="seg2 vseg" role="group" aria-label="View">${VIEWS.map(([v, t]) => `<button data-cview="${v}" aria-pressed="${view === v}">${t}</button>`).join("")}</div>
+    <div class="seg2 vseg" role="group" aria-label="Covers as">${VIEWS.map(([v, t]) => `<button data-cview="${v}" aria-pressed="${view === v}">${t}</button>`).join("")}</div>
     <div class="seg2" role="group" aria-label="Sort"><button data-sort="added" aria-pressed="${S.sort === "added" && S.dir < 0}">Newest added</button><button data-sort="shelf" aria-pressed="${S.sort === "shelf" && S.dir > 0}">Shelf order</button></div></div></div>
     <div class="card"><div class="tools"><div class="chips">${chip("all", "All")}${chip("nolabel", "Not made")}${chip("bpm", "BPM missing")}${chip("stored", "Label made")}${SHARED ? "" : todo()}</div>${bpmFilterBox()}</div>
     ${body}
@@ -494,10 +470,12 @@ function afterColl() {
 /* ---------- play: a click on a record only plays it (the bar at the bottom); ticking is a separate box ---------- */
 function playRec(id) {
   const r = rel(id), P = player(); if (!P) return;
-  P.open({key: r.id, title: r.artist, sub: r.title, meta: [r.label, r.catno, r.year, r.cube].filter(Boolean).join(" · "), cover: coverUrl(r), href: "https://www.discogs.com/release/" + encodeURIComponent(r.id),
-    clips: "/shelves/clips?id=" + encodeURIComponent(r.id), tracks: null});              // the player reads the tracks itself
+  P.open(recOf(r));
   markPlaying();
 }
+const recOf = r => ({key: r.id, title: r.artist, sub: r.title, meta: [r.label, r.catno, r.year, r.cube].filter(Boolean).join(" · "), cover: coverUrl(r), href: "https://www.discogs.com/release/" + encodeURIComponent(r.id),
+    clips: "/shelves/clips?id=" + encodeURIComponent(r.id), tracks: null});              // the player reads the tracks itself
+SoundQueue.bind(document.body, id => S.byId[id] ? recOf(S.byId[id]) : null);
 function markPlaying() { const m = $("#main"); if (m) Cv.mark(m, playingKey()); }
 addEventListener("soundplayer", markPlaying);
 function tray() {
@@ -559,7 +537,6 @@ function refreshList(full) {
   if (S.view !== "collection") return;
   if (full) { const keepMain = $("#main") ? $("#main").scrollTop : 0, fid = document.activeElement && ["q", "bq"].includes(document.activeElement.id) ? document.activeElement.id : "", f = !!fid; const pos = f ? $("#" + fid).selectionStart : 0;
     $("#coll").innerHTML = collection(); $("#tray").innerHTML = tray(); afterColl(); $("#main").scrollTop = keepMain; if (f) { const n = $("#" + fid); n.focus(); n.setSelectionRange(pos, pos); } return; }
-  document.querySelectorAll("tbody tr[data-row]").forEach(tr => { const on = S.sel.has(tr.dataset.row); tr.classList.toggle("on", on); tr.querySelector("input").checked = on; });
   document.querySelectorAll(".cv-tick,.fk-tk input").forEach(c => { const on = S.sel.has(c.dataset.pick); c.checked = on; const t = c.closest(".cv-t"); if (t) t.classList.toggle("on", on); });   // covers + flick: only the ticks change, so Flick keeps its place
   $("#tray").innerHTML = tray();
 }
@@ -579,7 +556,7 @@ function homePage() {
     ${!S.items.length ? `<p class="muted">Loading…</p>` : `<div class="figs">${figs}</div>
     <section class="hsec" aria-labelledby="h-last"><div class="hh"><h2 id="h-last">Last added</h2><a href="/collection">All records</a></div>${Cv.wall(last, Object.assign(wallOpts(), {one: true, readonly: true}))}</section>
     ${shops}${left}`}
-    <section class="hsec">${SoundShell.looksHtml()}</section></div>`;
+    <section class="hsec">${SoundShell.looksHtml()}${SoundShell.layoutsHtml()}</section></div>`;
 }
 function homeRedraw() { if (S.view !== "home") return; const m = $("#main"); if (m) { m.innerHTML = homePage(); markPlaying(); } }
 async function homeLoad() {                       // once: the first page, then the crates, the tracker and the whole collection in the background
@@ -988,22 +965,19 @@ function tapNow() {
 }
 /* ---------- listen online + Discogs tracklist (service: /shelves/clips, /bpm/tracks); never blocks tapping ---------- */
 const PLAYER = {tab: -1e9};   // when the Tab key was last pressed: that is someone moving into the player on purpose, not a click on play
-function videoFor(t, videos) {   // the video whose title has the track's name in it, as whole words; "" when none does
-  const norm = x => " " + String(x || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim() + " ";
-  const name = norm(t.track), hit = name.trim().length >= 3 && videos.find(v => norm(v.title).includes(name));
-  return hit ? hit.id : "";
-}
-const LISTEN = {clips: {}, tl: {}, vid: {}, failed: {}};   // failed: asked once this visit, not asked again on every render
+const LISTEN = {clips: {}, tl: {}, vid: {}, from: {}, failed: {}};   // failed: asked once this visit, not asked again on every render
 function listenHtml(t) {
   const id = t.discogs_id, c = LISTEN.clips[id], tl = LISTEN.tl[id];
   if (!c) return '<div class="muted">Listen online: looking for a player…</div>';
   let pl;
-  if (c.bandcamp) pl = `<iframe title="Bandcamp player" style="height:${SoundShell.bandcampHeight(tl && tl.length)}px" src="${esc(c.bandcamp)}" loading="lazy"></iframe>`;
-  else if (c.videos && c.videos.length) { const v = LISTEN.vid[id + "|" + t.pos] || videoFor(t, c.videos) || LISTEN.vid[id] || c.videos[0].id;
-    pl = `<iframe title="YouTube player" src="https://www.youtube-nocookie.com/embed/${esc(v)}${LISTEN.auto ? "?autoplay=1" : ""}" allow="autoplay; encrypted-media" allowfullscreen></iframe><div class="vids">${c.videos.map(x => `<button data-lvid="${esc(id)}|${esc(x.id)}" aria-pressed="${x.id === v}">${esc(x.title)}</button>`).join("")}</div>`; }
+  const yts = c.videos || [], bc = c.bandcamp && (LISTEN.from[id] === "bandcamp" || !yts.length);      // YouTube first; the switch is there when the record is on both
+  if (bc) pl = `<iframe title="Bandcamp player" style="height:${SoundShell.bandcampHeight(tl && tl.length)}px" src="${esc(c.bandcamp)}" loading="lazy"></iframe>`;
+  else if (yts.length) { const v = LISTEN.vid[id + "|" + t.pos] || SoundQueue.videoFor(t.track, yts, tl) || LISTEN.vid[id] || c.videos[0].id;
+    pl = `<iframe title="YouTube player" src="${esc(player().youtube(v, LISTEN.auto))}" allow="autoplay; encrypted-media" allowfullscreen></iframe><div class="vids">${c.videos.map(x => `<button data-lvid="${esc(id)}|${esc(x.id)}" aria-pressed="${x.id === v}">${esc(x.title)}</button>`).join("")}</div>`; }
   else pl = '<div class="muted" style="flex:1">No online player for this release: use the turntable.</div>';
   const list = tl && tl.length ? `<div class="tl"><div class="muted">Discogs tracklist</div>${tl.map(x => `<div${x.pos === t.pos ? ' class="now"' : ""}>${esc(x.pos)} ${esc(x.track)}</div>`).join("")}</div>` : "";
-  return `<div class="muted">Listen online</div><div class="lrow">${pl}${list}</div>${c.bandcamp || (c.videos && c.videos.length) ? `<div class="muted">Check that the player's title matches ${esc(t.pos || "")} ${esc(t.track)} before tapping.</div>` : ""}`;
+  const sw = c.bandcamp && yts.length ? ` <span class="vids" style="display:inline-flex" role="group" aria-label="Player">${[["youtube", "YouTube"], ["bandcamp", "Bandcamp"]].map(([k, n]) => `<button data-lfrom="${esc(id)}|${k}" aria-pressed="${(k === "bandcamp") === !!bc}">${n}</button>`).join("")}</span>` : "";
+  return `<div class="muted">Listen online${sw}</div><div class="lrow">${pl}${list}</div>${c.bandcamp || (c.videos && c.videos.length) ? `<div class="muted">Check that the player's title matches ${esc(t.pos || "")} ${esc(t.track)} before tapping.</div>` : ""}`;
 }
 async function listenLoad() {
   const m = S.make, t = m && m.missing && m.missing[m.qi]; if (!t || m.step !== "bpm") return;
@@ -1062,10 +1036,9 @@ function arrivals() {
 /* ---------- events ---------- */
 document.addEventListener("click", e => {
   const t = e.target, q = sel => t.closest(sel); let el;
-  if ((el = q("[data-go]"))) return go(el.dataset.go);
+  if ((el = q("[data-go]"))) { if (S.fromList && S.make && S.make.src === "edit") { location.href = "/shelves?view=list&back=1"; return; } return go(el.dataset.go); }
   if ((el = q("[data-pick]"))) { const id = el.dataset.pick; el.checked ? S.sel.add(id) : S.sel.delete(id); return queueChanged(); }   // only the tick box changes the print queue
   if ((el = q("[data-play]"))) return playRec(el.dataset.play);
-  if ((el = q("[data-row]")) && !q("button") && !q("input") && !q("a")) return playRec(el.dataset.row);                  // a click on a row only plays it
   if ((el = q("[data-cview]"))) { S.cview = el.dataset.cview; try { localStorage.setItem("collection.view", S.cview); } catch (err) {} return refreshList(true); }
   if ((el = q("[data-need]"))) { S.need = S.need === el.dataset.need ? "" : el.dataset.need; S.show = 0; if (S.need) loadAll(); return refreshList(true); }
   if (q("[data-showmore]")) { S.show = (S.show || SHOW_MAX) + SHOW_MAX; return refreshList(true); }
@@ -1075,10 +1048,6 @@ document.addEventListener("click", e => {
   if (q("[data-bclear]")) { S.bf = {text: "", label: "", range: null, mode: "exact"}; return refreshList(true); }
   if ((el = q("[data-mode]"))) { S.mode = el.dataset.mode; if (S.mode !== "all") loadAll(); S.show = 0; return refreshList(true); }
   if ((el = q("[data-sort]"))) { S.sort = el.dataset.sort; if (S.sort === "shelf") loadAll(); S.dir = S.sort === "added" ? -1 : 1; return refreshList(true); }
-  if ((el = q("[data-sortk]"))) {
-    const k = el.dataset.sortk; S.dir = S.sort === k ? -S.dir : k === "added" ? -1 : 1; S.sort = k; loadAll();
-    refreshList(true); const b = $(`[data-sortk="${k}"]`); if (b) b.focus({preventScroll: true}); return;
-  }
   if (q("[data-more]")) return loadMore();
   if (q("[data-make]")) return openMake("collection");
   if (q("[data-make-print]")) return openMake("collection", "print");
@@ -1101,6 +1070,7 @@ document.addEventListener("click", e => {
       if (!Object.keys(sides).length) continue; const j = await jpost("/rpm/save", {id: r.discogs_id, sides}); if (!j.ok) return toast("Not saved: " + (j.error || "")); }
     next(); })(); }
   if (q("[data-tapfocus]")) return tapRefocus();
+  if ((el = q("[data-lfrom]"))) { const [i, k] = el.dataset.lfrom.split("|"), e = $("#listen"), m = S.make; LISTEN.from[i] = k; if (e && m) { LISTEN.auto = true; e.innerHTML = listenHtml(m.missing[m.qi]); LISTEN.auto = false; tapRefocus(); } return; }
   if ((el = q("[data-lvid]"))) { const [i, v] = el.dataset.lvid.split("|"); const e = $("#listen"), m = S.make; LISTEN.vid[i] = v; if (e && m) { const t = m.missing[m.qi]; LISTEN.vid[i + "|" + t.pos] = v; LISTEN.auto = true; e.innerHTML = listenHtml(t); LISTEN.auto = false; tapRefocus(); } return; }   // a clicked title plays at once
   if (q("[data-tap]")) return;                  // handled on pointerdown (more precise than click)
   if (q("[data-tapx2]")) { S.make.rec.scale *= 2; return tapShow(); }
@@ -1117,7 +1087,6 @@ document.addEventListener("click", e => {
   if (q("[data-manual]")) { const v = parseFloat($("#manual").value); if (v >= 40 && v <= 300) return useBpm(v, "manual"); return toast("Type a BPM between 40 and 300"); }
   if (q("[data-skiptrack]")) return advanceTrack();
   if (q("[data-retry]")) { const m = S.make; m.step = "make"; m.result = null; setPanel(); return assemble(); }
-  if ((el = q("[data-editbpm]"))) return openEditor([el.dataset.editbpm], "collection");
   if (q("[data-editbpm-arr]")) { parseIds(S.arr).forEach(id => { rel(id); }); return openEditor(parseIds(S.arr), "new-arrivals"); }
   if ((el = q("[data-ed-retap]"))) return editMeasure(+el.dataset.edRetap, "tap");
   if ((el = q("[data-ed-rescan]"))) return editMeasure(+el.dataset.edRescan, "mic");
@@ -1131,7 +1100,7 @@ document.addEventListener("click", e => {
   if (q("[data-nocollect]")) { S.make.collect = {state: "skipped", results: []}; return setPanel(); }
   if (q("[data-clear]")) { const back = S.make && S.make.from === "print" ? "print" : "collection"; S.sel.clear(); S.prevSel = null; S.make = null; persistQueue(); return go(back); }
 });
-document.addEventListener("error", e => { if (e.target.matches && e.target.matches(".art img, .cv-i")) e.target.classList.add("no"); }, true);   // no cover on Discogs: an empty space
+document.addEventListener("error", e => { if (e.target.matches && e.target.matches(".cv-i")) e.target.classList.add("no"); }, true);   // no cover on Discogs: an empty space
 document.addEventListener("input", e => {
   if (e.target.id === "bq") { S.bf.text = e.target.value; S.bf.label = ""; S.bf.range = S.bf.text.trim() ? ShelfFilter.parseRange(S.bf.text) : null; if (S.bf.range) loadAll(); refreshList(true); }
   if (e.target.id === "ta") { S.arr = e.target.value; const p = e.target.selectionStart; $("#main").innerHTML = arrivals(); const n = $("#ta"); n.focus(); n.setSelectionRange(p, p); }
@@ -1157,6 +1126,7 @@ addEventListener("hashchange", route);
     openMake(qs.get("src") === "collection" ? "collection" : "arrivals"); return;
   }
   route();
+  const ed = SHARED ? "" : (qs.get("edit") || "").replace(/\D/g, ""); if (ed) { S.fromList = qs.get("from") === "list"; openEditor([ed], "collection"); }      // from the list: /collection?edit=<release id>
 })();
 </script>
 </body>

@@ -52,7 +52,7 @@ If your Mac is older than macOS 12, or the Mac app does not work on your Mac, us
 ### 1. Download
 
 Go to **<https://github.com/mrc107/labclaudio/releases/latest>** (no GitHub account needed).
-Under **Assets**, click **`Install-labClaudio-<version>.zip`** (for example `Install-labClaudio-0.4.0.zip`).
+Under **Assets**, click **`Install-labClaudio-<version>.zip`** (for example `Install-labClaudio-0.5.0.zip`).
 It goes to your **Downloads** folder.
 
 The Releases page lists other files too. You only need that one:

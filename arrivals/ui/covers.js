@@ -32,6 +32,7 @@
   function hasCrates(list) { return list.some(function (r) { return !!r.cube; }); }      // none has a crate: the shelves are not set up, "No crate" means nothing
 
   /* ---------- the wall ---------- */
+  function qb(r) { return root.SoundQueue ? root.SoundQueue.buttons(r.id, "", r.artist + ", " + r.title) : ""; }     // "Play next" and "Add to queue" (queue.js)
   function tile(r, o) {
     var id = esc(r.id), name = esc(r.artist) + ", " + esc(r.title), u = src(o.cover ? o.cover(r) : ""), sub = (o.sub || defSub)(r);
     var on = o.ticked && o.ticked(r.id), play = o.playing != null && String(o.playing) === String(r.id);
@@ -39,7 +40,7 @@
       '<span class="cv-img"><span class="cv-ph" aria-hidden="true">' + esc(r.artist) + "</span>" +
       (u ? '<img class="cv-i" src="' + esc(u) + '" alt="" width="132" height="132" loading="lazy" decoding="async">' : "") + "</span>" +
       '<span class="cv-a">' + esc(r.artist) + '</span><span class="cv-n">' + esc(r.title) + '</span><span class="cv-m">' + esc(sub) + "</span></button>" +
-      (o.readonly ? "" : '<label class="cv-tickl" title="Add to the print queue"><input class="cb cv-tick" type="checkbox" data-pick="' + id + '"' + (on ? " checked" : "") + ' aria-label="Select ' + name + '"></label>') + "</div>";
+      (o.readonly ? "" : '<label class="cv-tickl" title="Add to the print queue (labels)"><input class="cb cv-tick" type="checkbox" data-pick="' + id + '"' + (on ? " checked" : "") + ' aria-label="Select ' + name + '"></label>') + qb(r) + "</div>";
   }
   function wall(list, o) { o = o || {}; return '<div class="cv-wall' + (o.one ? " cv-one" : "") + '">' + list.map(function (r) { return tile(r, o); }).join("") + "</div>"; }
 
@@ -101,7 +102,7 @@
     inst.paint = function () {
       var r = L[cur], on = playing() === String(r.id), tk = o.ticked && o.ticked(r.id);
       card.innerHTML = "<h2>" + esc(r.artist) + "</h2><p>" + esc(r.title) + '</p><p class="muted">' + esc((o.sub || defSub)(r)) + '</p><div class="fk-act"><button type="button" class="btn primary" data-fkplay aria-pressed="' + on + '">' + (on ? "Playing" : "Play") + "</button>" +
-        (o.readonly ? "" : '<label class="fk-tk"><input class="cb" type="checkbox" data-pick="' + esc(r.id) + '"' + (tk ? " checked" : "") + "> Add to print queue</label>") + "</div>";
+        (o.readonly ? "" : '<label class="fk-tk"><input class="cb" type="checkbox" data-pick="' + esc(r.id) + '"' + (tk ? " checked" : "") + "> Add to print queue</label>") + qb(r) + "</div>";
       mark(el, playing());
     };
     inst.go = function (i) {

@@ -99,10 +99,11 @@ button:focus-visible,a:focus-visible,.trk:focus-visible,.card:focus-visible{outl
 @media(prefers-reduced-motion:no-preference){.card{transition:border-color .15s}}
 @media(prefers-reduced-motion:reduce){header.pg{transition:none}}
 </style>
-<link rel="stylesheet" href="/ui/looks.css">
+<link rel="stylesheet" href="/ui/looks.css"><link rel="stylesheet" href="/ui/layouts.css">
 </head>
 <body>
 <script src="/ui/shell.js" data-css="nav" data-current="tracker"></script>
+<script src="/ui/queue.js"></script>
 <script src="/ui/player.js"></script>
 <svg style="display:none" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
 <symbol id="ic-play" viewBox="0 0 24 24"><path d="M7 5l12 7-12 7z"/></symbol>
@@ -551,12 +552,12 @@ function renderTracker() {
     const name = [r.artist, r.title].filter(Boolean).join(' – '), sl = storeLink(r), nx = TNEXT[r.status];
     const pp = v => { const m = String(v || '').match(/^([\d.]+)\s*([A-Z]{3})?/); return m ? money(m[1], m[2] || 'EUR') : ''; };
     const price = r.price_charged ? '€' + r.price_charged + ' paid to the shop' : r.price ? pp(r.price) + (r.best_price ? ' (' + pp(r.best_price) + ' · ' + esc(r.best_shop) + ')' : '') : '';
-    const exp = r.status === 'ordered' ? (r.expected_arrival || r.release_date) : '';
+    const due = r.status === 'ordered' || r.status === 'shipped', exp = due ? (r.expected_arrival || r.release_date) : '';   // every order still on its way says when
     const cq = encodeURIComponent(r.catno || name);
     const cmp = r.status === 'ordered' ? `<details class="cmp"><summary>compare prices</summary>${[['deejay.de', 'deejay.de'], ['Juno', 'juno.co.uk'], ['Decks', 'decks.de'], ['Redeye', 'redeyerecords.co.uk'], ['Yoyaku', 'yoyaku.io'], ['Clone', 'clone.nl'], ['Boomkat', 'boomkat.com']].map(([n, d]) => `<a href="https://www.google.com/search?q=${encodeURIComponent('site:' + d + ' ')}${cq}" target="_blank" rel="noopener">${n}</a>`).join('')}</details>` : '';
     const day = x => x ? String(x).slice(0, 10) : '';
     return `<div class="trow"><div>${sl ? `<a class="t" href="${esc(sl)}" target="_blank" rel="noopener">${esc(name)}</a>` : `<div class="t">${esc(name)}</div>`}
-      <div class="meta">${r.catno ? `<span class="tag">${esc(r.catno)}</span>` : ''}${r.label ? `<span>${esc(r.label)}</span>` : ''}${price ? `<span class="tag price">${r.price_charged ? esc(price) : price}</span>` : ''}${exp ? `<span>expected ${esc(day(exp))}</span>` : ''}
+      <div class="meta">${r.catno ? `<span class="tag">${esc(r.catno)}</span>` : ''}${r.label ? `<span>${esc(r.label)}</span>` : ''}${price ? `<span class="tag price">${r.price_charged ? esc(price) : price}</span>` : ''}${due ? `<span class="tag">${exp ? 'expected ' + esc(day(exp)) : 'expected date not known'}</span>` : ''}
       ${r.order_date ? `<span>ordered ${esc(day(r.order_date))}</span>` : ''}${r.arrived_date ? `<span>arrived ${esc(day(r.arrived_date))}</span>` : ''}
       ${safeUrl(r.discogs) ? `<a href="${esc(r.discogs)}" target="_blank" rel="noopener">Discogs ↗</a>` : ''}
       ${safeUrl(r.order_link) ? `<a href="${esc(r.order_link)}" target="_blank" rel="noopener">Order ↗</a>` : safeUrl(r.promo_link) ? `<a href="${esc(r.promo_link)}" target="_blank" rel="noopener">Promo ↗</a>` : ''}

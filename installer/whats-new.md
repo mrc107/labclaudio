@@ -1,13 +1,8 @@
-# 0.4.0
+# 0.5.0
 
-- New look: one player that keeps playing when you change tab, one search box for everything, and a wall of covers.
-- Choose how the app looks in Settings: Standard, White label or Booth.
-- Five tabs with new names: Collection, Print, Shelves, Shops and Settings, in one row with line icons. Your print queue is saved.
-- Shelves: covers that grow under the mouse, a "Date added" column, a player bar at the bottom, whole shelves on a phone, and a link to Discogs for each record.
-- New filters: BPM within 8 %, and 45s played at 33.
-- "What next?" suggests records that mix well with the one you are playing.
-- Shops: "Check for new mail" now connects to Gmail by itself and reads your mail. In 0.3.1 it could not. "Load one more month" works too.
-- Clear messages when Gmail refuses a password.
-- More records have a player: a YouTube search for the ones with no link, a taller Bandcamp player, and more Bandcamp albums found, also with an apostrophe or an accent in the title.
-- Bandcamp stays logged in after you close the app.
-- The Tap page: the player sits above the Tap button, and tapping works as soon as the music starts.
+- Three layouts to choose from in Settings or on the start page: Classic (list first, player on the right), Tidy, and One desk (your shelves on the left, the open record on the right). One desk and Classic need a wide window.
+- Collection now has four views: List (records or tracks), Covers, Crates and Tempo map. Shelves is part of it.
+- Tempo map: your records laid out by BPM, with "What next?" beside it.
+- A queue: "Play next" and "Add to queue" on records and tracks, reordered by dragging or with the arrow keys.
+- The player starts with YouTube, with a switch to Bandcamp when the record is there too.
+- Orders: the mail subject now reads "Artist - Title // Label || Cat#", and every order on its way shows its expected date, or says it is not known.

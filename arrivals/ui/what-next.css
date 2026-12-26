@@ -65,3 +65,8 @@
   .wn-table td.wn-c-pitch{grid-area:p;text-align:right}.wn-table td.wn-c-bpm{grid-area:b;text-align:right;color:var(--ink-2)}
   .wn-table td.wn-c-styles{grid-area:y}.wn-table td.wn-c-crate{display:none}.wn-table td.wn-c-next{grid-area:n;justify-self:end}.wn-next{min-height:36px;padding:4px 10px}
 }
+.wn-tools{display:flex;align-items:center;gap:8px;margin-top:10px}
+.wn-tracks{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.wn-tr{min-height:36px;padding:4px 12px;background:var(--stock);border:1px solid var(--rule);border-radius:8px;cursor:pointer}
+.wn-tr small{color:var(--ink-2)}
+.wn-tr[aria-pressed="true"]{background:var(--sec-soft);border-color:var(--sec)}

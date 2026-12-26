@@ -118,9 +118,9 @@ def sources(clips, guess=None):
     """Bandcamp and YouTube players from {"bandcamp": embed address, "videos": [{"id"}]}; `guess` marks them as not certain."""
     maybe = " (maybe)" if guess else ""
     out, bc = [], str((clips or {}).get("bandcamp") or "")
+    yt = playlist([v.get("id") for v in (clips or {}).get("videos") or [] if isinstance(v, dict)])
+    if yt:    # YouTube first, Bandcamp beside it. A video found by YouTube search is named as such: its title was matched, not taken from Discogs
+        out.append({"src": ("youtube, found by search" if clips.get("found") == "youtube" else "youtube via Discogs") + maybe, "embed": yt})
     if bc.startswith("https://bandcamp.com/EmbeddedPlayer/"):
         out.append(dict({"src": "Bandcamp" + maybe, "embed": bc}, **({"ntracks": _count(clips.get("tracks"))} if _count(clips.get("tracks")) else {})))   # as tall as the tracklist
-    yt = playlist([v.get("id") for v in (clips or {}).get("videos") or [] if isinstance(v, dict)])
-    if yt:    # a video found by YouTube search is named as such: its title was matched, not taken from Discogs
-        out.append({"src": ("youtube, found by search" if clips.get("found") == "youtube" else "youtube via Discogs") + maybe, "embed": yt})
     return [dict(s, **guess) for s in out] if guess else out

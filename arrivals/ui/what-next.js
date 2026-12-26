@@ -107,10 +107,13 @@
       (s.canSlow ? btn("at33", s.at33, `This one at 33 (−${Math.round((1 - SLOW) * 100)}%), ±${PITCH}%`, rangeText(s.baseBpm * SLOW, "pitch") + " BPM") : "") + `</div>`;
   }
 
-  function headHtml(r, t, bpm) {
-    const st = splitList(r.styles).join(", ");
+  /** tools: also Play, the queue buttons, and the record's other tracks with a BPM, to go on from one of those. */
+  function headHtml(r, t, bpm, tools) {
+    const st = splitList(r.styles).join(", "), many = tools ? (r.tracks || []).filter(x => num(x.bpm) != null) : [];
     return `<div class="wn-head"><div class="wn-title"><span class="wn-kicker">What next after</span> <strong>${esc(t.artist || r.artist)}</strong> – ${esc(t.track)} <span class="wn-pos">${esc(t.pos)}</span></div>` +
-      `<div class="wn-meta">${bpm != null ? `<span>${esc(bpmTxt(bpm))} BPM</span>` : ""}${st ? `<span>${esc(st)}</span>` : ""}${r.cube ? `<span>Crate ${esc(r.cube)}</span>` : ""}</div></div>`;
+      `<div class="wn-meta">${bpm != null ? `<span>${esc(bpmTxt(bpm))} BPM</span>` : ""}${st ? `<span>${esc(st)}</span>` : ""}${r.cube ? `<span>Crate ${esc(r.cube)}</span>` : ""}</div>` +
+      (tools ? `<div class="wn-tools"><button type="button" class="wn-btn" data-wn-act="playbase">Play</button>${root.SoundQueue ? root.SoundQueue.buttons(r.id, t.pos, t.track) : ""}</div>` : "") +
+      (many.length > 1 ? `<div class="wn-tracks" role="group" aria-label="Go on from">${many.map(x => `<button type="button" class="wn-tr" data-wn-act="pick" data-wn-id="${esc(r.id)}" data-wn-pos="${esc(x.pos)}" aria-pressed="${x.pos === t.pos}" title="${esc(x.track)}">${esc(x.pos)} <small>${esc(bpmTxt(num(x.bpm)))}</small></button>`).join("")}</div>` : "") + `</div>`;
   }
 
   function searchBoxHtml(q) {
@@ -146,18 +149,18 @@
       `<td class="wn-c-track"><button type="button" class="wn-play" data-wn-act="play" data-wn-id="${id}" data-wn-pos="${pos}">${esc(t.track)}</button> <small class="wn-pos">${pos}</small></td>` +
       `<td class="wn-c-pitch">${esc(pitchText(x.pct, x.speed))}${x.out ? ` <small>outside range</small>` : ""}</td><td class="wn-c-bpm">${esc(bpmTxt(x.bpm))}</td>` +
       `<td class="wn-c-styles">${esc(st)}</td><td class="wn-c-crate">${esc(r.cube || "")}</td>` +
-      `<td class="wn-c-next"><button type="button" class="wn-btn wn-next" data-wn-act="next" data-wn-id="${id}" data-wn-pos="${pos}">What next?</button></td></tr>`;
+      `<td class="wn-c-next">${root.SoundQueue ? root.SoundQueue.buttons(r.id, t.pos, t.track) : ""}<button type="button" class="wn-btn wn-next" data-wn-act="next" data-wn-id="${id}" data-wn-pos="${pos}">What next?</button></td></tr>`;
   }
   const tableHtml = (heading, rows, o) => rows.length ? `<h3 class="wn-h">${esc(heading)}</h3><table class="wn-table"><thead><tr><th></th><th></th><th>Artist</th><th>Track</th><th>Pitch</th><th>BPM</th><th>Styles</th><th>Crate</th><th></th></tr></thead><tbody>${rows.map(x => rowHtml(x, o)).join("")}</tbody></table>` : "";
 
   function emptyHtml(kind) {
-    const m = {nobase: "Search for a track above to see which tracks can follow it.", nobpm: "This track has no BPM yet. Add one to see what fits.",
+    const m = {map: "Click a cover on the map, or search for a track, to see what mixes with it.", nobase: "Search for a track above to see which tracks can follow it.", nobpm: "This track has no BPM yet. Add one to see what fits.",
       none: "Nothing fits with these settings. Try the other tempo button, or tick fewer styles."};
     return `<p class="wn-empty">${esc(m[kind])}</p>`;
   }
 
   // ---------------------------------------------------------------- the page part
-  /** mount(el, {data, base, readonly, onplay(row), onpick(base), pairs, savePair(a, b, on) -> Promise<pairs>, cover(r) -> url|""}). Returns {setBase, setPairs, refresh}. */
+  /** mount(el, {data, base, readonly, onplay(row), onpick(base), pairs, savePair(a, b, on) -> Promise<pairs>, cover(r) -> url|"", tools, ondraw(base, rows, tempo)}). Returns {setBase, setPairs, refresh}. */
   function mount(el, opt) {
     const rels = all(opt.data && opt.data.releases !== undefined ? opt.data.releases : opt.data);
     const map = styleMap(rels), byId = new Map(rels.map(r => [String(r.id), r]));
@@ -173,11 +176,12 @@
       const same = x => d.wnStyle != null ? x.dataset.wnStyle === d.wnStyle : x.dataset.wnAct === d.wnAct && x.dataset.wnId === d.wnId && x.dataset.wnPos === d.wnPos;
       const to = d.wnStyle != null || d.wnAct ? [...el.querySelectorAll(d.wnStyle != null ? "[data-wn-style]" : "[data-wn-act]")].find(same) : null; if (to) to.focus({preventScroll: true});
     }
+    const tellMap = (base, rows, tempo) => { if (opt.ondraw) opt.ondraw(base, rows, tempo); };
     function paint() {
       const b = baseOf(), search = searchBoxHtml(s.q);
-      if (!b) { el.innerHTML = `<div class="wn">${search}${emptyHtml("nobase")}</div>`; return; }
-      const bpm = num(b.t.bpm), head = headHtml(b.r, b.t, bpm);
-      if (bpm == null) { el.innerHTML = `<div class="wn">${head}${search}${emptyHtml("nobpm")}</div>`; return; }
+      if (!b) { el.innerHTML = `<div class="wn">${search}${emptyHtml(opt.tools ? "map" : "nobase")}</div>`; return tellMap(null, [], 0); }
+      const bpm = num(b.t.bpm), head = headHtml(b.r, b.t, bpm, opt.tools);
+      if (bpm == null) { tellMap(null, [], 0); el.innerHTML = `<div class="wn">${head}${search}${emptyHtml("nobpm")}</div>`; return; }
       if (!R.is45(b.r)) s.at33 = false;
       const own = splitList(b.r.styles), sim = similar(own, map);
       const base = {id: b.r.id, pos: b.t.pos}, args = {releases: rels, base, at33: s.at33, modes: {pitch: s.pitch, slow: s.slow}, pairs: s.pairs, map};
@@ -192,6 +196,7 @@
         `<p class="wn-msg" role="status">${esc(s.msg)}</p>` +
         (rows.length ? tableHtml("Your good pairings", marked, o) + tableHtml("Fits by tempo", rest.slice(0, s.shown), o) +
           (rest.length > s.shown ? `<button type="button" class="wn-btn wn-more" data-wn-act="more">Show more (${rest.length - s.shown} left)</button>` : "") : emptyHtml("none")) + `</div>`;
+      tellMap(base, rows, baseTempo(bpm, s.at33));
     }
     function setBase(b, silent) { s.base = b; s.shown = LIMIT; s.styles = new Set(); s.filter = ""; s.q = ""; s.msg = ""; draw(); if (!silent && opt.onpick) opt.onpick(b); }
     const pick = (id, pos) => setBase({id: String(id), pos: String(pos)});
@@ -219,6 +224,7 @@
       }
       const act = a.dataset.wnAct, id = a.dataset.wnId, pos = a.dataset.wnPos;
       if (act === "pick" || act === "next") return pick(id, pos);
+      if (act === "playbase") { const b = baseOf(); if (b && opt.onplay) opt.onplay(b); return; }
       if (act === "play") { const x = rowOf(id, pos); if (x && opt.onplay) opt.onplay(x); return; }
       if (act === "mode-pitch" || act === "mode-slow") {
         const k = act === "mode-pitch" ? "pitch" : "slow";
@@ -261,7 +267,7 @@
     el.addEventListener("toggle", ev => { if (ev.target.matches && ev.target.matches("[data-wn-details]")) s.open = ev.target.open; }, true);    // toggle does not bubble
 
     draw();
-    return {setBase: b => setBase(b, true), setPairs: p => { s.pairs = p || []; draw(); }, refresh: draw};
+    return {setBase: b => setBase(b, true), setPairs: p => { s.pairs = p || []; draw(); }, pick, refresh: draw};
   }
 
   const api = {esc, pairKey, isPair, styleMap, similar, baseTempo, find, pitchText, controlsHtml, headHtml, searchBoxHtml, searchResultsHtml, styleMenuHtml, rowHtml, emptyHtml, mount};

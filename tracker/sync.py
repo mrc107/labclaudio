@@ -715,9 +715,8 @@ class SyncEngine:
                     orig = m
         if orig is None:
             raise _ActionError("the promo mail was not found in Gmail")
-        orig = dataclasses.replace(orig, subject=a.get("subject") or orig.subject)
         body = "ordino\n" + str(a.get("url") or row["url"] or "")
-        cmd = self._preview(self.mail.append_draft, dry, orig, body)
+        cmd = self._preview(self.mail.append_draft, dry, orig, body, subject=a.get("subject") or None)
         note = "draft only: this tool never sends mail" + (" (sending was requested; it was NOT sent)" if a.get("send") else "")
         return {"done": True, "commands": [cmd if len(cmd) < 400 else cmd[:400] + "..."], "note": note}
 

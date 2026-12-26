@@ -12,7 +12,7 @@ Current interface version: **api 1** (`GET /ping` → `"api": 1`).
 `GET http://127.0.0.1:8766/ping`
 
 ```json
-{"ok": true, "app": "labClaudio", "aliases": ["djadmin-labels"], "version": "0.4.0", "api": 1, "features": ["labels"],
+{"ok": true, "app": "labClaudio", "aliases": ["djadmin-labels"], "version": "0.5.0", "api": 1, "features": ["labels"],
  "capabilities": ["labels", "missing-bpm", "bpm-record", "rpm-sides", "collection", "bpm-discogs"], "generator": "make_labels_v15"}
 ```
 

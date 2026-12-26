@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="referrer" content="strict-origin-when-cross-origin"><title>YouTube player</title>
+<style>html,body{margin:0;height:100%;background:#000}iframe{display:block;width:100%;height:100%;border:0}</style></head><body>
+<!-- YouTube refuses many music videos to a page at http://127.0.0.1 (error 150: 6 of 30 on 2026-12-25), but not at http://localhost (1 of 30).
+     So the app, which lives at 127.0.0.1, opens its videos in this small page at localhost. It only passes messages on (player.js). -->
+<script>
+(function () {
+  var q = new URLSearchParams(location.search), YT = "https://www.youtube-nocookie.com", ID = /^[\w-]{11}$/, app = "http://127.0.0.1:" + location.port, v = q.get("v") || "";
+  if (!ID.test(v)) return;
+  var list = (q.get("playlist") || "").split(",").filter(function (x) { return ID.test(x); }), f = document.createElement("iframe");
+  f.title = "YouTube player"; f.allow = "autoplay; encrypted-media; fullscreen"; f.allowFullscreen = true;
+  f.src = YT + "/embed/" + v + "?enablejsapi=1&playsinline=1&origin=" + encodeURIComponent(location.origin) + (q.get("autoplay") === "1" ? "&autoplay=1" : "") + (list.length ? "&playlist=" + list.join(",") : "");
+  addEventListener("message", function (e) {
+    if (e.source === f.contentWindow && e.origin === YT) parent.postMessage(e.data, app);
+    else if (e.source === parent && e.origin === app) f.contentWindow.postMessage(e.data, YT);
+  });
+  document.body.appendChild(f);
+})();
+</script></body></html>

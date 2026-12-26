@@ -313,17 +313,14 @@ ART_LOCK = threading.Lock()                   # Discogs calls are paced: one cov
 
 
 def shelves_data():
-    """The shelf map: cubes (unit, column, row, sections, release ids) + every release with its tracks and BPMs. Local files only."""
+    """The whole collection: cubes (unit, column, row, sections, release ids) + every release with its tracks and BPMs. Local files only.
+    A record that is on no shelf has cube "". needs_setup: no shelves are planned yet (cubes is empty; the records may still be there)."""
     import csv
-    if not Path(A.SHELF_PLAN).exists():                 # a new user: nothing planned yet, the page offers the shelf setup
-        return {"cubes": [], "releases": {}, "needs_setup": True}
-    plan = list(csv.DictReader(open(A.SHELF_PLAN, newline="", encoding="utf-8")))
-    if not plan:                                         # header only: the first run's starter file (setup_wizard.starter_files)
-        return {"cubes": [], "releases": {}, "needs_setup": True}
+    plan = list(csv.DictReader(open(A.SHELF_PLAN, newline="", encoding="utf-8"))) if Path(A.SHELF_PLAN).exists() else []      # none, or header only: the first run's starter file
     recs = {}
     rec = A.newest_records()
     for r in (csv.DictReader(open(rec, newline="", encoding="utf-8")) if rec else []):
-        d = recs.setdefault(r["discogs_id"], {"genres": r["genres"], "rpm": r.get("rpm") or "", "tracks": []})
+        d = recs.setdefault(r["discogs_id"], {"genres": r["genres"], "styles": r.get("styles") or "", "country": r.get("country") or "", "rpm": r.get("rpm") or "", "tracks": []})
         d["tracks"].append({"pos": r["pos"].strip(), "track": r["track"], "artist": r["track_artist"], "bpm": r["bpm"], "source": r["bpm_source"]})
     cubes, rels = {}, {}
     for x in plan:
@@ -337,7 +334,18 @@ def shelves_data():
                                  "genres": recs.get(x["discogs_id"], {}).get("genres", ""), "rpm": recs.get(x["discogs_id"], {}).get("rpm", ""), "tracks": recs.get(x["discogs_id"], {}).get("tracks", [])}
     for c in cubes.values():
         c["sections"] = [{"name": n, "count": v} for n, v in c["sections"].items()]
-    return {"cubes": list(cubes.values()), "releases": rels, "needs_setup": False}
+    try:
+        owned = json.loads(COLL_CACHE.read_text(encoding="utf-8")).get("items") or []
+    except (OSError, ValueError, AttributeError):        # the collection was not read from Discogs yet
+        owned = []
+    for it in owned:
+        i = str(it.get("id") or "")
+        if i and i not in rels:
+            m = recs.get(i, {})
+            rels[i] = {"id": i, "cube": "", "artist": it.get("artist") or "", "release": it.get("title") or "", "label": it.get("label") or "", "catno": it.get("catno") or "",
+                       "year": str(it.get("year") or ""), "country": m.get("country", ""), "styles": m.get("styles", ""), "added": it.get("added") or "", "order": 10**9, "section": "",
+                       "genres": m.get("genres", ""), "rpm": m.get("rpm", ""), "tracks": m.get("tracks", [])}
+    return {"cubes": list(cubes.values()), "releases": rels, "needs_setup": not plan}
 
 
 # ---------------------------------------------------------------- shelf planner (layout, plan, pins, undo)
@@ -1134,11 +1142,17 @@ DESIGN_FILES = {                                    # url path -> (file in ui/, 
     "/ui/covers.js": ("covers.js", "text/javascript; charset=utf-8"),     # cover wall + flick view (Collection now, Shelves later)
     "/ui/covers.css": ("covers.css", "text/css; charset=utf-8"),
     "/ui/records.js": ("records.js", "text/javascript; charset=utf-8"),     # BPM as a range, ready-made BPM filters, what the pitch fader reaches (pure, node-tested)
+    "/ui/queue.js": ("queue.js", "text/javascript; charset=utf-8"),     # the rules of "Playing next" (pure, node-tested)
+    "/ui/yt.html": ("yt.html", "text/html; charset=utf-8"),     # YouTube at localhost: it refuses many videos to a page at 127.0.0.1
     "/ui/player.js": ("player.js", "text/javascript; charset=utf-8"),
     "/ui/search.js": ("search.js", "text/javascript; charset=utf-8"),
     "/ui/shelf-filter.js": ("shelf-filter.js", "text/javascript; charset=utf-8"),     # filters, BPM parsing, selection, move preview (pure, node-tested)
     "/ui/shelf-digital.js": ("shelf-digital.js", "text/javascript; charset=utf-8"),     # Digital column logic + Bandcamp helpers (pure, node-tested)
     "/ui/shelf-digital-ui.js": ("shelf-digital-ui.js", "text/javascript; charset=utf-8"),     # its page glue
+    "/ui/layouts.css": ("layouts.css", "text/css; charset=utf-8"),     # Classic and One desk (picker in shell.js)
+    "/ui/desk.js": ("desk.js", "text/javascript; charset=utf-8"),     # One desk: shelves and to-do on the left, the open record on the right
+    "/ui/tempo-map.js": ("tempo-map.js", "text/javascript; charset=utf-8"),     # Tempo map of Collection (pure part node-tested)
+    "/ui/tempo-map.css": ("tempo-map.css", "text/css; charset=utf-8"),
     "/ui/what-next.js": ("what-next.js", "text/javascript; charset=utf-8"),     # "What next?": tracks that can follow one track (pure part node-tested)
     "/ui/what-next.css": ("what-next.css", "text/css; charset=utf-8"),
     "/ui/nav.css": ("nav.css", "text/css; charset=utf-8"),     # section colours + nav bar only (app.html, setup.html keep their own look)

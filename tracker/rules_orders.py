@@ -243,15 +243,24 @@ def parseSubject(subject=UNDEF):
     """"Artist - Title", "Label - Artist - Title", "... - CLONE.NL", "Fwd: ANNA[Artist]-[Title]", "Re: SW37"."""
     s = _SUBJ_PREFIX.sub("", js_str_or_empty(subject), count=1)
     s = js_trim(_WS_RUN.sub(" ", s))
+    tail, c = {}, re.match(r"^(.*?)\s*\|\|\s*([^|]*)\Z", s)         # our own order subject: "Artist - Title // Label || Cat#"
+    if c:
+        s = js_trim(c.group(1))
+        if js_trim(c.group(2)):
+            tail["catno"] = js_trim(c.group(2))
+    lab = rx("^(.*?)" + S + "+//" + S + "+(.+)\\Z").match(s)             # "OUT NOW // Artist - Title" is a shop's, not ours
+    dash = rx(" [-\u2013\u2014] ")
+    if lab and (c or (dash.search(lab.group(1)) and not dash.search(lab.group(2)))):
+        s, tail["label"] = js_trim(lab.group(1)), js_trim(lab.group(2))
     who = _WHO.match(s)
     if who:
-        return {"artist": js_trim(who.group(2)), "title": js_trim(who.group(3)), "forWhom": who.group(1).upper()}
+        return {"artist": js_trim(who.group(2)), "title": js_trim(who.group(3)), "forWhom": who.group(1).upper(), **tail}
     parts = [p for p in (js_trim(x) for x in _SUBJ_SPLIT.split(s)) if p]
     if len(parts) > 1 and _SHOP_SUFFIX.search(parts[-1]):
         parts.pop()
     if len(parts) >= 2:
-        return {"artist": parts[-2], "title": parts[-1], "forWhom": ""}
-    return {"artist": "", "title": parts[0] if parts else "", "forWhom": ""}
+        return {"artist": parts[-2], "title": parts[-1], "forWhom": "", **tail}
+    return {"artist": "", "title": parts[0] if parts else "", "forWhom": "", **tail}
 
 
 def _link_column(u):
@@ -291,7 +300,9 @@ def _new_row(m, sub, own):
     r[ci("status")] = "ordered"
     r[ci("artist")] = _as_text(sub["artist"])
     r[ci("title")] = _as_text(sub["title"])
-    r[ci("catno")] = guessCatno([sub["title"], subject] + urls)
+    r[ci("catno")] = _as_text(sub["catno"]) if sub.get("catno") else guessCatno([sub["title"], subject] + urls)
+    if sub.get("label"):
+        r[ci("label")] = _as_text(sub["label"])
     for u in urls:
         c = ci(_link_column(u))
         r[c] = r[c] + " " + u if r[c] else u
@@ -332,7 +343,7 @@ def planOrders(existing, mails, processed):
         subject = m.get("subject", UNDEF)
         sub = parseSubject(subject)
         # Not a release subject (a totale/ordini thread, empty): leave it unlogged for the daily cloud run / skill.
-        if not sub["title"] or _NOT_RELEASE.search(js_str(subject)):
+        if not sub["title"] or _NOT_RELEASE.search(sub["artist"] + " " + sub["title"] if sub.get("label") or sub.get("catno") else js_str(subject)):
             continue
         key = releaseKey(sub["artist"], sub["title"])
         t = key.split("|")[1]

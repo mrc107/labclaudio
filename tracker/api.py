@@ -34,6 +34,7 @@ import time
 from datetime import datetime, timedelta, timezone
 from urllib.parse import quote, unquote
 
+from . import parse as _parse
 from . import previews as _pv
 from . import store as _store
 from . import totali as _totali
@@ -755,10 +756,9 @@ class Api:
                     ch["notes"] = _trim500((r["notes"] + " | " if r["notes"] else "") + f"opened {shop['name']}, waiting for its confirmation mail")
                 else:
                     ch["status"] = "ordered"
-                    title = re.sub(r"\s+", " ", _s(r["title"] or r["context"] or r["url"])).strip()
-                    if r["catno"] and r["catno"].upper() not in title.upper():
-                        title += " " + r["catno"]
-                    actions.append({"type": "create_order_draft", "link_id": id, "msg_id": _s(r["msg_id"]), "subject": title[:200],
+                    cat = _s(r["catno"]).upper()                   # the label is one a tracked release with this cat# already has
+                    label = next((_s(x["label"]) for x in tx.rows("Releases") if cat and _s(x["catno"]).strip().upper() == cat.strip() and x["label"]), "")
+                    actions.append({"type": "create_order_draft", "link_id": id, "msg_id": _s(r["msg_id"]), "subject": _parse.order_subject(r["title"] or r["context"] or r["url"], r["catno"], label),
                                     "url": _s(r["url"]), "send": self._send_orders(tx) and not draftOnly})
                     out["queued"] = True
             elif action == "skip":

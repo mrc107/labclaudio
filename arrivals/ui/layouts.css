@@ -1,0 +1,85 @@
+/* The layouts people can choose (picker in shell.js, saved in this browser as "sc.layout"). Tidy is the app without any rule of this file:
+   every rule is about a chosen layout or the picker (a test enforces it). shell.js sets data-layout only while the window is wide enough for it, and
+   data-wide when there is also room for a column on the right; pages shown above the music (.sc-in-frame) get the same marks from the page around them.
+   The player is moved with CSS only: moving its iframe in the page would reload the music. */
+
+/* ---- One desk: tabs, to-do and shelves on the left; the open record on the right; one player below ---- */
+html[data-layout="desk"]:not(.sc-in-frame) body{box-sizing:border-box;padding-left:204px!important}
+html[data-layout="desk"] .sc-nav{position:fixed;z-index:30;left:0;top:0;bottom:var(--sc-player-h,0px);width:204px;box-sizing:border-box;flex-direction:column;align-items:stretch;gap:14px;padding:16px 12px;border:0;border-right:1px solid var(--rule);background-image:none}
+html[data-layout="desk"] .sc-nav .sc-brand{align-self:flex-start}
+html[data-layout="desk"] .sc-nav .sc-search{order:1;flex:none;align-self:stretch;min-width:0}
+html[data-layout="desk"] .sc-nav .sc-results{right:auto;left:0}
+html[data-layout="desk"] .sc-nav .sc-tabs{order:2;flex:none;flex-direction:column;align-items:stretch;gap:2px;overflow:visible}
+html[data-layout="desk"] .sc-nav .sc-tab{height:auto;min-height:40px;box-sizing:border-box;padding:8px 12px;border:0;border-radius:8px;background:none;gap:10px}
+html[data-layout="desk"] .sc-nav .sc-tab::before,html[data-layout="desk"] .sc-nav .sc-tab::after{display:none}
+html[data-layout="desk"] .sc-nav .sc-tab[aria-current="page"]{background:var(--sec-soft);color:var(--ink)}
+html[data-layout="desk"] .sc-nav .sc-count{margin-left:auto}
+html[data-layout="desk"] .sc-rail{order:3;flex:1;min-height:0;overflow:auto;scrollbar-width:thin}
+html[data-layout="desk"] .sc-rail h2{margin:14px 0 4px;padding:0 12px;font:600 13px var(--cond);color:var(--ink-2)}
+html[data-layout="desk"] .sc-rail ul{list-style:none;margin:0;padding:0}
+html[data-layout="desk"] .sc-rail li a{display:flex;justify-content:space-between;gap:8px;padding:7px 12px;border-radius:8px;color:var(--ink);text-decoration:none}
+html[data-layout="desk"] .sc-rail li a:hover{background:var(--sec-soft)}
+html[data-layout="desk"] .sc-rail b{font-variant-numeric:tabular-nums}
+html[data-layout="desk"] .sc-mini{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:3px;margin:0 2px 8px}
+html[data-layout="desk"] .sc-mini a{display:grid;place-items:center;min-height:26px;border:1px solid var(--rule);border-radius:4px;color:var(--ink-2);font:600 11px var(--cond);text-decoration:none;overflow:hidden}
+html[data-layout="desk"] .sc-mini a:hover{border-color:var(--sec);color:var(--ink)}
+html[data-layout="desk"] .sc-mini a[aria-current]{background:var(--sec);border-color:var(--sec);color:var(--sec-ink)}
+html[data-layout="desk"] .sc-mini-t{margin:0;padding:0 2px;font-size:12px;color:var(--ink-2)}
+html[data-layout="desk"] :is(.sc-rail,.sc-rec) :focus-visible{outline:2px solid var(--sec);outline-offset:-2px}
+/* the open record: in Collection only, and not beside the Tempo map, which has its own column */
+html[data-layout] .sc-rec{display:none}
+html[data-layout="desk"][data-wide][data-section="collection"]:is([data-collview="list"],[data-collview="crates"],[data-collview="covers"]):not(.sc-in-frame) body{padding-right:316px!important}
+html[data-layout="desk"][data-wide][data-section="collection"]:is([data-collview="list"],[data-collview="crates"],[data-collview="covers"]) .sc-rec{display:block}
+html[data-layout="desk"] .sc-rec{position:fixed;z-index:10;right:0;top:0;bottom:var(--sc-player-h,0px);width:316px;box-sizing:border-box;padding:16px;overflow:auto;border-left:1px solid var(--rule);background:var(--stock);color:var(--ink);font:400 14px/1.4 var(--font);outline:0}
+html[data-layout="desk"] .sc-rec :is(p,h2,h3){margin:0}
+html[data-layout="desk"] .sc-rec-0,html[data-layout="desk"] .sc-rec-m,html[data-layout="desk"] .sc-rec small{color:var(--ink-2)}
+html[data-layout="desk"] .sc-rec-h img{display:block;width:100%;aspect-ratio:1;object-fit:cover;border-radius:var(--r-md,8px);margin-bottom:12px;background:var(--rule)}
+html[data-layout="desk"] .sc-rec-h h2{font:600 19px/1.2 var(--cond)}
+html[data-layout="desk"] .sc-rec-m{font-size:13px}
+html[data-layout="desk"] .sc-rec-b{display:flex;align-items:center;flex-wrap:wrap;gap:4px 14px;margin:8px 0 0 -6px}
+html[data-layout="desk"] .sc-rec a{color:var(--sec)}
+html[data-layout="desk"] .sc-rec h3{margin:18px 0 4px;font:600 15px var(--cond)}
+html[data-layout="desk"] .sc-rec ol{list-style:none;margin:0;padding:0}
+html[data-layout="desk"] .sc-rec li{display:flex;align-items:center;gap:6px;border-top:1px solid var(--rule)}
+html[data-layout="desk"] .sc-rec li a{flex:none;font-variant-numeric:tabular-nums}
+html[data-layout="desk"] .sc-rec button{font:inherit;color:inherit;cursor:pointer}
+html[data-layout="desk"] .sc-rec [data-open]{flex:1;min-width:0;display:flex;gap:8px;min-height:36px;align-items:center;padding:0;border:0;background:none;text-align:left}
+html[data-layout="desk"] .sc-rec [data-open] :is(span,b){min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html[data-layout="desk"] .sc-rec-n{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+html[data-layout="desk"] .sc-rec-n>:is(button,p){display:block!important;padding:8px 10px!important;border:1px solid var(--rule)!important;border-radius:8px;overflow:hidden}
+html[data-layout="desk"] .sc-rec-n :is(small,b,span){display:block}
+/* what the open record already shows is left out of the page and the player; the print queue is on Print, with its number beside the tab */
+html[data-layout="desk"][data-wide][data-section="collection"]:is([data-collview="list"],[data-collview="crates"],[data-collview="covers"])[data-rec-plays] .sc-p-tracks{display:none}
+html[data-layout="desk"][data-section="collection"] .wrap{grid-template-columns:minmax(0,1fr)}
+html[data-layout="desk"][data-section="collection"] .wrap .side{display:none}
+html[data-layout="desk"][data-wide] main.coll #stack,html[data-layout="desk"][data-wide] [data-pane="s"]{display:none}
+html[data-layout="desk"][data-wide] .cres .sc-table{min-width:880px}
+html[data-layout="desk"][data-wide] .v-releases :is(.c-country,.c-styles,.c-genres,.c-catno){display:none}
+html[data-layout="desk"] .sc-q::placeholder{text-overflow:ellipsis}
+html[data-layout="desk"] #drawer{width:min(1240px,calc(100vw - 204px))}
+html[data-layout="desk"].sc-in-frame #drawer{width:min(1240px,100vw)}
+
+/* ---- Classic: the list first, search inside the page, the player in a column on the right ---- */
+html[data-layout="classic"] .sc-nav{flex-wrap:wrap}
+html[data-layout="classic"] .sc-nav .sc-search{order:3;flex:0 0 100%;max-width:560px;padding:10px 0}
+html[data-layout="classic"] .sc-nav .sc-search>.sc-ico{top:50%}
+html[data-layout="classic"] .sc-nav .sc-results{right:auto;left:0;top:54px}
+html[data-layout="classic"]:is([data-collview="list"],[data-collview="crates"],[data-collview="map"]) .sc-nav .sc-search{display:none}
+html[data-layout="classic"][data-wide]{--sc-player-h:0px!important}
+html[data-layout="classic"][data-wide].sc-playing:not(.sc-in-frame) body{box-sizing:border-box;padding-right:360px!important}
+html[data-layout="classic"][data-wide].sc-playing:not(.sc-in-frame) .sc-nav{margin-right:-360px}
+html[data-layout="classic"][data-wide] .sc-player{left:auto;top:var(--sc-nav-h,54px);width:360px;max-height:none;border-top:0;border-left:1px solid var(--rule);box-shadow:none}
+html[data-layout="classic"][data-wide].sc-playing:not(.sc-in-frame) #drawer{right:360px;width:min(1240px,calc(100vw - 360px))}
+html[data-layout="classic"][data-wide].sc-playing:not(.sc-in-frame) #drawer:not(.open){transform:translateX(calc(105% + 360px))}      /* closed: still all the way out */
+html[data-layout="classic"][data-wide] .sc-p-main{flex-wrap:wrap;gap:12px}
+html[data-layout="classic"][data-wide] .sc-p-who{flex:1 1 0}
+html[data-layout="classic"][data-wide] .sc-p-end{order:1;flex:1 1 100%;margin:0;flex-wrap:wrap}
+html[data-layout="classic"][data-wide] :is(.sc-p-media,.sc-p-youtube,.sc-p-deck){order:2;flex:1 1 100%;max-width:none}
+html[data-layout="classic"][data-wide] .sc-p-from{order:3;flex:1 1 100%;flex-direction:row}
+html[data-layout="classic"][data-wide] :is(.sc-p-vids,.sc-p-tracks,.sc-p-none,.sc-p-pitch){order:4;flex:1 1 100%;max-height:none}
+html[data-layout="classic"][data-wide] .sc-p-pitch{flex-wrap:wrap}
+
+/* ---- the picker ---- */
+.sc-layouts{margin-top:22px}
+.sc-look-pic{grid-column:1/-1;display:block;width:100%;height:64px;margin-bottom:8px;border:1px solid var(--rule);background:var(--paper)}
+.sc-look-pic rect{fill:var(--rule)}.sc-look-pic .on{fill:var(--accent)}
